@@ -1160,9 +1160,19 @@ const camS = { x: 0, y: 30, z: 30, yaw: 0, pitch: .32, drag: false, lastLook: 0,
 // ============ peleas ============
 const brawlers = [];
 let camShake = 0;
+const BACK_MAT = {};
+function backLabel(g, gc) {
+  const k = gc ? 'gc' : 'pol';
+  if (!BACK_MAT[k]) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const x = cv.getContext('2d');
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (gc) { x.font = 'bold 40px Arial'; x.fillText('GUARDIA', 128, 28); x.fillText('CIVIL', 128, 70); } else { x.fillStyle = '#ffd400'; x.font = 'bold 56px Arial'; x.fillText('POLICÍA', 128, 50); }
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; BACK_MAT[k] = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.3, .115), BACK_MAT[k]); m.position.set(0, 1.27, -.128); m.rotation.y = Math.PI; m.rotation.x = -.06; g.add(m);
+}
 function newCop(x, z, gc) {
   const g = personMesh(gc ? '#2f5d3a' : '#1f3a78', pickM(SKINS), gc ? '#2a4a30' : '#16264d', '#1b130d', { cap: gc ? '#22452b' : '#132a5c', belt: '#111' });
   const b = { g, x, z, yaw: 0, hp: 100, st: 'fight', cd: mr(.5, 1.5), ph: Math.random() * 6, punchT: 0, vx: 0, vz: 0, y: 0, vy: 0, tm: 0, cop: true, gc, hx: x, hz: z };
+  backLabel(g, gc);
   g.position.set(x, hgt(x, z), z); brawlers.push(b); return b;
 }
 function clearBrawlers() { for (const b of [...brawlers]) if (b.mission) { scene.remove(b.g); brawlers.splice(brawlers.indexOf(b), 1); } }
@@ -3280,7 +3290,7 @@ function buildChars2() {
     cachDay = { x: cc.hx, z: cc.hz, lines: cc.lines };
     cc.nightLines = ['¿Qué pasa, máquina? ¿Cómo va la noche? Yo aquí, saludando a la peña.', 'Psst… si necesitas algo para aguantar la noche, yo llevo. Coca y cristal, de lo bueno.', 'Ayer estuve en el Lillo\'s, luego en el Ortiz, luego en el Valleyglesias… y hoy igual.', '¡Ey, tú! ¿Qué te cuentas? Bueno, da igual, ¿quieres algo?'];
     const old = cc.extra;
-    cc.extra = c => nightActive() ? [['¿Qué llevas encima?', () => { closeDlg(); openShop('cacharra'); }]] : old(c);
+    cc.extra = c => nightActive() ? [['¿Qué llevas encima?', () => { closeDlg(); openShop('cacharra'); }], ...(c.extra2 ? c.extra2(c) : [])] : (c.extra2 ? c.extra2(c) : old(c));
     cc.nextWp = c => {
       if (c.room) { const now = performance.now(); if (c.talkUntil && now < c.talkUntil) return { x: c.x + .01, z: c.z }; const list = inNPC.filter(n => n.room === c.room); if (!list.length) return { x: c.hx, z: c.hz }; const n = pickM(list); c.talkUntil = now + mr(2500, 5000); return { x: n.x + mr(-.9, .9), z: n.z + mr(.7, 1) }; }
       return { x: c.hx + mr(-3, 3), z: c.hz + mr(-3, 3) };
@@ -4591,7 +4601,7 @@ const HOUSES = [
 ];
 PROPS.push({ id: 'casa_pilar', name: 'Casa de pueblo en la Calle del Pilar', price: 8500, kind: 'casa', p: () => ({ x: -70, z: 20 }) }, { id: 'atico', name: 'Ático con vistas al castillo', price: 12000, kind: 'casa', p: () => ({ x: POI.castillo.x + 40, z: POI.castillo.z + 45 }) });
 for (const h of HOUSES) { const p = PROPS.find(q => q.id === h.id); if (p) { p.price = h.price; p.name = h.name; p.room = h.room; } }
-Object.assign(ROOM_NAMES, { hogares: 'Hogares · Inmobiliaria', h_estudio: 'Tu estudio', h_piso: 'Tu piso', h_casa: 'Tu casa de pueblo', h_atico: 'Tu ático', h_chalet: 'Tu chalet' });
+Object.assign(ROOM_NAMES, { hogares: 'Hogares · Inmobiliaria (Marco)', h_estudio: 'Tu estudio', h_piso: 'Tu piso', h_casa: 'Tu casa de pueblo', h_atico: 'Tu ático', h_chalet: 'Tu chalet' });
 // ---------- muebles ----------
 function rug(G, x, z, w, d, c) { G.box(x, IY, z, w, .015, d, 1, 0, col(c)); }
 function bed(G, x, z, ang, dbl) { const c = Math.cos(ang), s = Math.sin(ang), w = dbl ? .8 : .5, P = (lx, lz) => [x + lx * c - lz * s, z + lx * s + lz * c];
@@ -4689,7 +4699,9 @@ function buildHogares() {
   finishRoom(R); glow(ox - 2, IY + 3.38, oz, 1.4, .3); glow(ox + 2, IY + 3.38, oz, 1.4, .3);
   wallSign('HOGARES\nInmobiliaria · San Martín', ox, IY + 2.6, oz - 3.47, 0, 3, .9, '#ffffff', '#00695c');
   HOUSES.forEach((h, i) => wallSign(h.name + '\n' + h.price.toLocaleString('es-ES') + ' €', ox - 4.47, IY + 2.4 - i * .45, oz - 2.2 + i * 1, Math.PI / 2, .95, .38, '#004d40', '#e0f2f1'));
-  const a = roomNPC('hogares', ox, oz - 2.1, 0, ['#00695c', '#e0ac83', '#263238', '#3b2a1f'], 'Agente de Hogares');
+  const a = roomNPC('hogares', ox, oz - 2.1, 0, ['#1c1f2b', '#e0ac83', '#1c1f2b', '#2b1d14'], 'Marco');
+  a.g.scale.set(.92, .84, .92); // bajito
+  { const tie = new THREE.Mesh(merge([[BOX, M4(0, 1.26, .128, 0, 0, 0, .1, .26, .012), col('#ffffff')], [BOX, M4(0, 1.24, .136, 0, 0, 0, .04, .24, .01), col('#8b0000')]]), matV); a.g.add(tie); } // camisa y corbata
   a.talk = hogaresDlg;
   const d = roadPointNear({ x: -186, z: 138 }); DOORS_POS.hogares = d;
   const g = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(.9, .07, 6, 24), new THREE.MeshBasicMaterial({ color: 0x5ec8ff })); ring.rotation.x = Math.PI / 2; ring.position.y = .1; g.add(ring);
@@ -4698,7 +4710,7 @@ function buildHogares() {
   POI.d_hogares = { id: 'd_hogares', name: 'Hogares · Inmobiliaria', x: d.x, z: d.z, kind: 'shop', rp: d };
 }
 function hogaresDlg() {
-  openDlg({ name: 'Agente de Hogares', text: 'Bienvenido a Hogares. Tenemos casas para todos los bolsillos. ¿Cuál te interesa?', opts: [...HOUSES.map(h => [(S.props[h.id] ? '✓ ' : '') + h.name + ' · ' + h.price.toLocaleString('es-ES') + ' €', () => houseDlg(h)]), ['Solo miraba', closeDlg]] });
+  openDlg({ name: 'Marco · Hogares', text: pickM(['Buenas, soy Marco, de Hogares. Traje a medida, casas a medida. ¿Cuál te interesa?', 'Bienvenido. Aquí no vendemos casas, vendemos estilo de vida. ¿Qué buscas?', 'Pase, pase. Siéntese. Tengo justo lo que necesita, aunque usted todavía no lo sepa.']), opts: [...HOUSES.map(h => [(S.props[h.id] ? '✓ ' : '') + h.name + ' · ' + h.price.toLocaleString('es-ES') + ' €', () => houseDlg(h)]), ['Solo miraba', closeDlg]] });
 }
 function houseDlg(h) {
   const own = S.props[h.id], pr = PROPS.find(p => p.id === h.id);
@@ -6213,12 +6225,38 @@ function quevedoExtra() {
 }
 
 // ---------- El Valde, Mesut y Gusa, y un polideportivo con más deportes ----------
+const CACH_DAY = ['¿Qué pasa, máquina? Aquí, en la Bola, viendo pasar la vida.', '¿Fútbol? Bah. Háblame de lo que sea menos de eso.', 'Siéntate un rato, que te cuento una cosa.', 'Hoy estoy filosófico. No me preguntes por qué.'];
+const CACH_TALK = {
+  'De la noche y lo que corre': ['El dry de ahora no es el de antes. Antes con uno te ibas a Marte, ahora ni a Pelayos.', 'El polen sucio es como la lotería: a veces toca, a veces te toca a ti.', 'Yo no vendo, yo… reparto felicidad. A buen precio, eso sí.', 'Cuidado con el cristal, que he visto a gente buena irse por ahí. Yo lo llevo, pero no lo toco.'],
+  'De música': ['Mamelo pincha bien, pero le pierde el ego. Eso sí, cuando suelta el temazo, se cae el Lillo\'s.', 'Lo que más me flipa es el flamenco de madrugada, cuando ya no queda nadie. Eso es verdad pura.', 'El reguetón de ahora todo suena igual. Dame algo de antes, algo con alma.', 'Una vez estuve a punto de montar un grupo. Se llamaba «Los del Pantano». Duramos un ensayo.'],
+  'De arte': ['El castillo de la Coracera es arte, tío. Lo miras de noche con la luna y flipas.', 'Yo de chaval pintaba. Paredes, sobre todo. La Guardia Civil no lo veía como arte.', 'Un cuadro bueno es el que te mira de vuelta. Como el del castillo en casa de la abuela de Gary.', '¿Sabes qué es arte? Liarte un porro perfecto a la primera. Eso no lo enseñan en ningún museo.'],
+  'De pelis': ['La mejor peli es una de gánsteres de las de antes. Todo el mundo traiciona a todo el mundo, como aquí.', 'Si hicieran una peli de San Martín, yo saldría. De secundario, pero el que roba la escena.', 'Las de miedo no me van. Bastante miedo da el Melilla con las gafas esas.', 'Me gustan las pelis en las que el malo tiene sus motivos. Porque todos los tenemos, ¿no?'],
+  'De series': ['Me he visto una serie de narcos entera en dos días. Para documentarme, ya sabes.', 'Las series de ahora tienen 8 capítulos y te dejan a medias. Eso es maltrato.', 'Daperez debería tener su serie. Con lo que graba, ya tiene material para tres temporadas.', 'Estoy viendo una de un pueblo donde todos se conocen y todos se la lían. Me siento muy identificado.'],
+};
+function cachTalk() {
+  return Object.keys(CACH_TALK).map(k => [k, () => dlgText('Cacharra', pickM(CACH_TALK[k]))]).concat([['¿Y de fútbol?', () => dlgText('Cacharra', pickM(['¿Fútbol? Yo no he pegado una patada a un balón en mi vida. Pregúntale a Mesut.', 'De eso no hablo. Siguiente tema.', 'Paso. Siguiente tema, que hay muchos.']))]]);
+}
+
+// ---------- Igli, ludópata de nacimiento ----------
+const IGLI_L = ['¿Has visto el Betis-Getafe? Me ha jodido la combinada en el minuto 93. Como siempre.', 'Tengo un método infalible para la ruleta. Bueno, infalible no, pero casi.', 'Mañana me toca. Lo noto en los huesos. Préstame 20, que te devuelvo 200.', 'Me he jugado el sueldo a un caballo que se llamaba «Seguro». No era seguro.', 'Esta noche, si gano, me voy al club de la carretera y pago yo la ronda. Si pierdo, también, pero fiado.', 'Las chicas del club ya me conocen. Dicen que soy el único que llora más cuando pierde que cuando paga.', '¿Sabes cuál es la mejor apuesta? La siguiente. Siempre la siguiente.', 'Un empate a cero en la liga turca. Me lo ha dicho un primo. Fijo.'];
+function buildIgli() {
+  const d = DOORS_POS.estanco; if (!d) return;
+  const c = mkChar({ id: 'igli', name: 'Igli', x: d.x + 3, z: d.z + 2, look: ['#6a1b9a', '#d9a066', '#263238', '#111'],
+    lines: IGLI_L.slice(),
+    extra: () => [
+      ['¿Una apuesta?', () => { if (S.money < 20) return dlgText('Igli', '¿Sin 20 pavos? Hermano, así no se puede vivir.'); openDlg({ name: 'Igli', text: 'Cara o cruz. 20 € a doble o nada. Venga, que hoy tengo el día.', opts: [['Cara', () => igliBet()], ['Cruz', () => igliBet()], ['Mejor no', () => dlgText('Igli', 'Cobarde. Así no se hace uno rico.')]] }); }],
+      ['Préstame algo', () => dlgText('Igli', pickM(['¿Yo? ¿Prestar? Si debo dinero hasta en Pelayos.', 'Cuando gane la combinada te hago rico. Bueno, te invito a una caña.']))],
+      ['¿Dónde vas esta noche?', () => dlgText('Igli', pickM(['Primero al estanco a por rascas, luego a Donde Gorito, y si la cosa va bien… al club de la carretera.', 'Hoy al club no, que ya debo dos noches. Bueno, igual sí.']))],
+    ] });
+  c.nextWp = cc => ({ x: cc.hx + mr(-2.5, 2.5), z: cc.hz + mr(-2.5, 2.5) });
+}
+function igliBet() { const win = Math.random() < .47; S.money += win ? 20 : -20; updMoney(); save(); uiSnd(win ? 'cash' : 'fail'); dlgText('Igli', win ? pickM(['¡NOOO! ¿Cómo puede ser? Toma, toma tus 20. Mañana revancha.', 'Me has dado suerte para la siguiente, lo noto.']) : pickM(['¡JAJA! Lo sabía. Hoy es mi día. Esto va directo a la combinada.', 'Gracias, socio. Con esto me voy al club de la carretera.'])); }
 const SPORT = { lap: null, hoops: [], streak: 0, run: null };
 function buildSports2() {
   const F = ball.F; if (!F) return;
   // Cacharra ya no va al campo: de día está en el Parque de la Bola
-  const ca = chr('cacharra'); if (ca && POI.bola2) { const p = roadPointNear({ x: POI.bola2.x + 6, z: POI.bola2.z + 4 }); ca.x = ca.hx = p.x; ca.z = ca.hz = p.z; ca.g.position.set(p.x, hgt(p.x, p.z) + .08, p.z); ca.lines = ['¿Qué pasa? Aquí, tomando el sol en la Bola.', '¿Fútbol yo? Yo no he chutado un balón en mi vida.', 'De noche me ves por los garitos. De día, aquí, de tranquis.']; ca.extra = () => []; }
-  if (typeof cachDay !== 'undefined' && cachDay && ca) { cachDay.x = ca.x; cachDay.z = ca.z; }
+  const ca = chr('cacharra'); if (ca && POI.bola2) { const p = roadPointNear({ x: POI.bola2.x + 6, z: POI.bola2.z + 4 }); ca.x = ca.hx = p.x; ca.z = ca.hz = p.z; ca.g.position.set(p.x, hgt(p.x, p.z) + .08, p.z); ca.lines = CACH_DAY; ca.extra2 = () => cachTalk(); }
+  if (typeof cachDay !== 'undefined' && cachDay && ca) { cachDay.x = ca.x; cachDay.z = ca.z; cachDay.lines = CACH_DAY; }
   const base = { x: F.x - F.hw - 4, z: F.z + F.hd + 2 };
   mkChar({ id: 'mesut', name: 'Mesut', x: F.x - 6, z: F.z + F.hd + 3.5, look: ['#0b6e3a', '#c68a5e', '#111', '#111'], opt: { cap: '#ffffff' },
     lines: ['Soy Mesut, entrenador de El Valde. Aquí se viene a sudar.', '¡Esa defensa, coño! Perdón, me sale solo.', 'El domingo jugamos en casa. Ven a animar.'],
@@ -6319,7 +6357,7 @@ function importSave() { const code = prompt('Pega aquí tu código de partida:')
 
 // ---------- arranque y bucle ----------
 function buildBlock17() {
-  hookCombat(); hookExplosions(); hookDeath(); wireInv17(); buildRealPlaces(); buildDealerHouses(); buildQuevedo(); buildSports2(); betterTextures(); hookSave();
+  hookCombat(); hookExplosions(); hookDeath(); wireInv17(); buildRealPlaces(); buildDealerHouses(); buildIgli(); buildQuevedo(); buildSports2(); betterTextures(); hookSave();
   $('mExp').onclick = exportSave; $('mImp').onclick = importSave; wrapDoorHours();
   if (window.__game) Object.assign(window.__game, { exitRoom: () => exitRoom(), openWheel, damageCar, quevedoToday, applySave, exportSave, SPORT, get CLOUD() { return CLOUD; } });
 }
