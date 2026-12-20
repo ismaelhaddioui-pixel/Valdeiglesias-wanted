@@ -261,6 +261,17 @@ body.phoneon #top,body.phoneon #feed,body.phoneon #ctl{visibility:hidden}
 <div id="mapLeg"><span><i style="background:#ff3b3b"></i>Tú</span><span><i style="background:#ffd23f"></i>Misión</span><span><i style="background:#5ec8ff"></i>Locales</span><span><i style="background:#2ecc71;border-radius:2px"></i>Control</span><span><i style="background:#1d6b3a;border-radius:2px"></i>Bus</span><span><i style="background:#3cff6a"></i>JakiCar</span></div>
 </div></div>
 <div class="ov" id="ovMis"><div class="panel"><h2>Misiones</h2><ul class="ml" id="mList"></ul><button class="close" id="mClose">Cerrar</button></div></div>
+<div class="ov" id="ovPause"><div class="panel ppanel">
+  <h2>Pausa</h2>
+  <button class="close" id="pResume">SEGUIR JUGANDO</button>
+  <div class="pgrid">
+    <button class="pb" data-go="mMap">Mapa</button><button class="pb" data-go="mMis">Misiones</button><button class="pb" data-go="mInv">Inventario</button>
+    <button class="pb" data-go="mPhone">Móvil</button><button class="pb" data-go="mCam">Cámara</button><button class="pb" data-go="mGfx">Gráficos</button>
+    <button class="pb" data-go="mSnd">Sonido</button><button class="pb" data-go="mExp">Guardar (código)</button><button class="pb" data-go="mImp">Cargar (código)</button>
+  </div>
+  <h3>Controles</h3>
+  <div class="keys" id="pKeys"></div>
+</div></div>
 
 <style>
 #start{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;
@@ -410,6 +421,60 @@ body:not(.touch) #mCtl{display:none!important}
 #mgS{font-size:15px;color:#ddd;min-height:20px}
 .sb.sel{background:#e84393;color:#fff}
 @media (max-width:600px),(max-height:520px){#dpad{width:156px;height:156px}#dpad button{width:52px;height:52px}#dpad [data-d=u],#dpad [data-d=d]{left:52px}#dpad [data-d=l],#dpad [data-d=r]{top:52px}.touch #cons{font-size:13px}}
+</style>
+<style>
+/* ---- bloque 18: arreglos de interfaz ---- */
+/* el aviso de la derecha ya no asoma por el borde cuando está vacío */
+#feed{visibility:hidden;transform:translateX(calc(100% + 40px));transition:transform .35s,visibility .35s}
+#feed.on{visibility:visible;transform:none}
+/* texto de la misión legible sobre paredes claras */
+#mis:not(:empty){background:linear-gradient(90deg,#000a,#0006 70%,#0000);padding:6px 14px 7px 10px;border-radius:8px}
+/* portada: el título ya no pisa «WANTED» y los controles se leen de un vistazo */
+#start h1 span{margin-top:.14em}
+#keys{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;line-height:1.3}
+.kh{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.kh kbd{font:inherit;font-weight:700;font-size:.9em;background:#0006;border:1px solid #fff5;border-bottom-width:3px;border-radius:6px;padding:1px 7px;color:#fff}
+#go:not(:disabled):hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 #000}
+#go:not(:disabled):active{transform:translate(3px,3px);box-shadow:2px 2px 0 #000}
+#go:disabled{cursor:progress}
+#start h1 span{text-shadow:4px 4px 0 #000}
+@media (max-height:520px){#start h1{text-shadow:4px 4px 0 #000;-webkit-text-stroke:2px #000}#start h1 span{margin-top:.18em;-webkit-text-stroke:1.5px #000;text-shadow:3px 3px 0 #000}#keys{gap:4px 12px}}
+/* pausa */
+#ovPause{z-index:7;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.ppanel{max-width:560px;text-align:center}
+.ppanel h2{font-size:44px;margin-bottom:6px}
+.ppanel h3{font-family:Anton,Impact,sans-serif;font-weight:400;color:#ffe9a6;margin:18px 0 8px;font-size:20px;letter-spacing:.04em}
+#pResume{font-family:Anton,Impact,sans-serif;font-size:24px;padding:10px 30px;margin:4px 0 14px;width:100%}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pb{background:#262a33;border:2px solid #fff2;border-radius:8px;padding:10px 6px;font-weight:700;font-size:16px;min-height:44px}
+.pb:hover,.pb:focus-visible{border-color:var(--y);background:#33303a}
+.ppanel .keys{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;text-align:left;font-size:15px;color:#ddd}
+.ppanel .kh{white-space:normal}
+@media (max-height:520px){.ppanel{padding:12px 16px}.ppanel h2{font-size:30px}#pResume{font-size:20px;margin-bottom:10px}.pb{min-height:38px;padding:6px;font-size:14px}}
+/* botones: se nota cuál tiene el foco con teclado */
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+/* móvil en vertical: la misión va debajo del radar, no encima */
+@media (orientation:portrait){
+ .touch #mis{top:calc(max(10px,env(safe-area-inset-top)) + 196px);left:max(10px,env(safe-area-inset-left));max-width:68vw}
+ body.dpad.touch #mis{left:max(10px,env(safe-area-inset-left))}
+}
+/* menú en pantallas bajas (móvil en horizontal): dos columnas para que quepa todo sin hacer scroll */
+@media (max-height:520px){
+ body.menuopen #menu{display:grid;grid-template-columns:repeat(2,minmax(140px,1fr));gap:6px;max-height:calc(100% - 16px)}
+ body.menuopen #menu button{min-width:0;min-height:38px;padding:4px 10px;font-size:14px}
+ body.menuopen #menu #mTog{grid-column:1/-1;width:100%}
+}
+body.menuopen #menu::after{content:'Juego en pausa · toca fuera para seguir';grid-column:1/-1;font-size:12px;color:#ffe08a;text-align:center;padding-top:2px}
+body.menuopen:not(.touch) #menu::after{content:'Juego en pausa'}
+/* móvil del personaje: las apps caben aunque la pantalla sea baja */
+.phv{overflow:auto}
+@media (max-height:520px){
+ #phone .bar{padding:6px 14px 2px;font-size:12px}
+ .phh{font-size:20px}
+ .apps{grid-template-columns:repeat(3,1fr);gap:8px 10px;margin-top:4px}
+ .app{font-size:11px;gap:3px}.app i{width:44px;height:44px;border-radius:12px;font-size:17px}
+ #phClose{margin-top:6px;padding:6px 22px;min-height:34px}
+}
 </style>
 </body>
 </html>

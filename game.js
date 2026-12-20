@@ -18,9 +18,12 @@ const pickR = a => a[Math.floor(R() * a.length)];
 const pickM = a => a[Math.floor(Math.random() * a.length)];
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 if (TOUCH) document.body.classList.add('touch');
-$('keys').textContent = TOUCH
-  ? 'Joystick izquierdo para andar o conducir (arriba acelera, abajo frena). Arrastra en la mitad derecha para mirar. ENTRAR para robar coches, PEGAR para pelear.'
-  : 'Haz clic en el juego para mirar con el ratón · WASD: moverse/conducir · Shift: correr · E: entrar/salir del coche · Clic o Q: pegar · Espacio: freno de mano · H: claxon · I: inventario · P: móvil · R / 1-4: cambiar de arma · M: mapa · C: cámara · Esc: soltar el ratón';
+// ayuda de controles (portada y pausa)
+const KEYS_HELP = TOUCH
+  ? [['Joystick izquierdo', 'andar'], ['Arrastrar a la derecha', 'mirar'], ['ENTRAR / COCHE', 'robar un coche'], ['PEGAR', 'pelear'], ['ACELERAR / FRENO', 'conducir'], ['☰', 'menú y pausa']]
+  : [['WASD', 'moverse y conducir'], ['Ratón', 'mirar (haz clic en el juego)'], ['Shift', 'correr'], ['E', 'entrar / salir del coche'], ['Clic · Espacio', 'pegar'], ['Espacio', 'freno de mano'], ['Q · Tab', 'rueda de armas'], ['1-4 · R', 'cambiar de arma'], ['H · N', 'claxon · radio'], ['M · J', 'mapa · misiones'], ['I · P', 'inventario · móvil'], ['C', 'cámara'], ['Esc', 'pausa y menú']];
+function keysHelpHTML() { return KEYS_HELP.map(([k, v]) => `<span class="kh"><kbd>${k}</kbd>${v}</span>`).join(''); }
+$('keys').innerHTML = keysHelpHTML();
 
 let STAMP = 1;
 class Grid {
@@ -2318,19 +2321,22 @@ function mapClick(e) {
 const keys = {};
 const inp = { x: 0, y: 0, hand: false, run: false };
 let actQ = false, hornQ = false, punchQ = false;
+// no hacer caso al teclado mientras se escribe (nombre, buscador del mapa…) ni antes de empezar
+const typing = e => !!(e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'));
 addEventListener('keydown', e => {
+  if (typing(e) || !running) return;
   keys[e.code] = true; if (e.repeat) return;
   if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'Enter') actQ = true;
   if (e.code === 'KeyH') hornQ = true;
   if (e.code === 'KeyN' && player.car) setRadio((radioI + 1) % RADIO.length);
-  if (e.code === 'KeyQ' || (e.code === 'Space' && !player.car)) punchQ = true;
+  if (e.code === 'Space' && !player.car) punchQ = true; // Q abre la rueda de armas
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'KeyC') S.cam = (S.cam + 1) % 3;
   if (e.code === 'KeyI') { if ($('ovInv').classList.contains('on')) $('ovInv').classList.remove('on'); else openInv(); }
   if (e.code === 'KeyR') cycleWeap();
   if (e.code === 'KeyX' && !uiOpen()) cycleCons(1);
   if (e.code === 'KeyZ' && !uiOpen()) useCons();
-  if (e.code === 'KeyJ') { if ($('ovMis').classList.contains('on')) $('ovMis').classList.remove('on'); else { renderMisList2(); $('ovMis').classList.add('on'); } }
+  if (e.code === 'KeyJ') { if ($('ovMis').classList.contains('on')) $('ovMis').classList.remove('on'); else { if (document.pointerLockElement) document.exitPointerLock(); renderMisList2(); $('ovMis').classList.add('on'); } }
   if (e.code === 'KeyP') { if ($('phone').classList.contains('on')) closePhone(); else openPhone(); }
   if (/Digit[1-4]/.test(e.code)) equip(['puno', 'porra', 'taser', 'pistola'][+e.code.slice(5) - 1]);
   if (e.code === 'Escape') { for (const id of ['ovMap', 'ovMis', 'ovShop', 'ovInv']) $(id).classList.remove('on'); closeDlg(); closePhone(); }
@@ -2375,7 +2381,7 @@ $('mMap').onclick = () => toggleMap(); $('bigmap').onclick = mapClick; $('mapClo
 $('mPhone').onclick = () => openPhone(); $('phClose').onclick = closePhone;
 for (const b of document.querySelectorAll('[data-app]')) b.onclick = () => phoneApp(b.dataset.app);
 $('jakiCall').onclick = callJaki; $('liveBack').onclick = () => phoneApp('zamb');
-$('mMis').onclick = () => { renderMisList2(); $('ovMis').classList.add('on'); }; $('mClose').onclick = () => $('ovMis').classList.remove('on');
+$('mMis').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); renderMisList2(); $('ovMis').classList.add('on'); }; $('mClose').onclick = () => $('ovMis').classList.remove('on');
 $('mCam').onclick = () => S.cam = (S.cam + 1) % 3;
 addEventListener('wheel', e => { if (!running || uiOpen() || cine || mg || e.target.closest('.ov,#phone,#dlg,#menu')) return; cycleWeapDir(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 $('consN').onclick = () => cycleCons(1); $('consK').onclick = () => useCons();
@@ -6092,6 +6098,7 @@ renderInv = function () {
   const st = $('invStats'); if (st) st.textContent = `${S.money.toLocaleString('es-ES')} € · Vida ${Math.round(S.hp)} · Balas ${S.ammo}`;
 };
 function openWheel() {
+  if (document.pointerLockElement) document.exitPointerLock();
   if (uiOpen() || cine) return; const el = $('wheel'), own = W_ORDER.filter(w => w === 'puno' || S.weap[w]), N = own.length;
   el.innerHTML = own.map((w, i) => { const a = i / N * 6.283 - Math.PI / 2, x = Math.cos(a) * 112, y = Math.sin(a) * 112; return `<button class="wsl${S.eq === w ? ' on' : ''}" data-w="${w}" style="transform:translate(${x}px,${y}px)"><i>${WEAP[w].ic}</i><span>${WEAP[w].n}</span></button>`; }).join('') + `<div class="wc">${WEAP[S.eq].n}<small>${WEAP[S.eq].gun ? S.ammo + ' balas' : ''}</small></div>`;
   el.querySelectorAll('[data-w]').forEach(b => b.onclick = e => { e.stopPropagation(); equip2(b.dataset.w); closeWheel(); });
@@ -6101,7 +6108,7 @@ function closeWheel() { $('wheel').classList.remove('on'); fxS.wheel = 0; }
 function wireInv17() {
   $('weap').onclick = () => openWheel();
   $('wheel').addEventListener('click', e => { if (e.target.id === 'wheel') closeWheel(); });
-  addEventListener('keydown', e => { if (e.code === 'Tab' || e.code === 'KeyQ') { e.preventDefault(); if ($('wheel').classList.contains('on')) closeWheel(); else openWheel(); } if (e.code === 'Escape') closeWheel(); });
+  addEventListener('keydown', e => { if (typing(e) || !running) return; if (e.code === 'Tab' || e.code === 'KeyQ') { e.preventDefault(); if ($('wheel').classList.contains('on')) closeWheel(); else openWheel(); } if (e.code === 'Escape') closeWheel(); });
   const bw = $('bWeap'); if (bw) { let t = 0; bw.addEventListener('pointerdown', () => { t = setTimeout(() => { openWheel(); t = -1; }, 350); }); bw.addEventListener('pointerup', () => { if (t !== -1) clearTimeout(t); }); }
   const oAdd = addItem; addItem = (id, n = 1) => { if (id.startsWith('w_')) { const w = id.slice(2); S.weap[w] = true; if (WEAP[w].gun && S.ammo < 12) S.ammo += 12; save(); hint('Nueva arma: ' + WEAP[w].n + '. Cámbiala con la rueda (Tab o tocando el arma)', 3); return; } oAdd(id, n); };
   // el melee usa el alcance y la fuerza de cada arma
@@ -6467,14 +6474,66 @@ function updBlock17(dt) {
   cloudT -= dt; if (cloudT <= 0) { cloudT = 20; if (cloudDirty) cloudPush(); }
 }
 
+// ---------- bloque 18: pausa, menú de pausa y resolución automática ----------
+let pauseOn = false, lockedOnce = false;
+// el juego se para con el menú, el mapa, las misiones, el inventario o la pantalla de pausa
+function isPaused() { const c = document.body.classList; return pauseOn || c.contains('menuopen') || $('ovMis').classList.contains('on') || $('ovInv').classList.contains('on') || $('ovMap').classList.contains('on') || $('wheel').classList.contains('on'); }
+function canPause() { return running && !uiOpen() && !$('wheel').classList.contains('on') && $('start').style.display === 'none' && !document.body.classList.contains('dying'); }
+function openPause() {
+  if (!canPause()) return;
+  pauseOn = true; $('pKeys').innerHTML = keysHelpHTML(); $('ovPause').classList.add('on');
+  if (AC && master) master.gain.setTargetAtTime(S.snd ? .18 : 0, AC.currentTime, .1);
+}
+function closePause(relock) {
+  if (!pauseOn) return; pauseOn = false; $('ovPause').classList.remove('on');
+  if (AC && master) master.gain.setTargetAtTime(S.snd ? .6 : 0, AC.currentTime, .1);
+  if (relock && !TOUCH) lockMouse();
+}
+function lockMouse() { const fail = () => hint('Haz clic en el juego para volver a mirar con el ratón', 2.5); try { const r = canvas.requestPointerLock(); r && r.catch && r.catch(fail); } catch (e) { fail(); } }
+// al cerrar una ventana con el ratón, vuelve a capturarlo para seguir jugando sin otro clic
+function relockSoon() { if (TOUCH || !running) return; setTimeout(() => { if (!uiOpen() && !isPaused() && document.pointerLockElement !== canvas) { lockMouse(); } }, 0); }
+function buildBlock18() {
+  $('pResume').onclick = () => closePause(true);
+  $('ovPause').addEventListener('click', e => { if (e.target.id === 'ovPause') closePause(true); });
+  const STAY = { mCam: 'Cámara', mSnd: 0, mGfx: 0 }; // estos se cambian sin salir de la pausa
+  const syncPB = () => { for (const b of document.querySelectorAll('#ovPause [data-go]')) if (b.dataset.go in STAY) { const t = $(b.dataset.go); b.textContent = b.dataset.go === 'mCam' ? 'Cámara ' + (S.cam + 1) + '/3' : t ? t.firstChild.textContent : b.textContent; } };
+  for (const b of document.querySelectorAll('#ovPause [data-go]')) b.onclick = () => { const id = b.dataset.go, t = $(id); if (!(id in STAY)) closePause(false); if (t) t.click(); document.body.classList.remove('menuopen'); syncPB(); };
+  const oOpen = openPause; openPause = () => { oOpen(); syncPB(); };
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === canvas) { closePause(false); if (!lockedOnce) { lockedOnce = true; hint('Esc: pausa y menú', 3); } return; }
+    setTimeout(() => { if (document.pointerLockElement !== canvas && canPause()) openPause(); }, 60);
+  });
+  addEventListener('keydown', e => { if (e.code === 'Escape' && pauseOn) { e.preventDefault(); closePause(true); } else if (pauseOn && ['KeyP', 'KeyM', 'KeyJ', 'KeyI'].includes(e.code)) closePause(false); });
+  for (const id of ['invClose', 'mClose', 'mapClose', 'shopClose']) { const b = $(id); if (b) b.addEventListener('click', relockSoon); }
+  // en el móvil, si sales de la app el juego te espera con el menú abierto
+  addEventListener('visibilitychange', () => { if (document.hidden && TOUCH && canPause()) document.body.classList.add('menuopen'); });
+  window.__game && Object.assign(window.__game, { renderer, openPause, closePause, isPaused, get resScale() { return resScale; } });
+}
+// resolución automática: si el móvil no llega a ~40 fps baja un poco la resolución, y la sube si va sobrado
+let resScale = 1, resAcc = 0, resN = 0, resT = 0;
+function basePR() { return Math.min(devicePixelRatio, S.hq ? (TOUCH ? 1.5 : 1.75) : 1); }
+function applyRes() { renderer.setPixelRatio(Math.max(Math.min(.75, basePR()), basePR() * resScale)); resize(); }
+function autoRes(ms) {
+  if (!running || isPaused() || uiOpen() || document.hidden || ms > 250) { resAcc = resN = resT = 0; return; }
+  resAcc += ms; resN++; resT += ms; if (resT < 3000) return;
+  const avg = resAcc / resN; resAcc = resN = resT = 0; let ns = resScale;
+  if (avg > 25) ns = Math.max(.6, resScale - .1); else if (avg < 17.5 && resScale < 1) ns = Math.min(1, resScale + .1);
+  if (ns !== resScale) { resScale = ns; applyRes(); }
+}
+{ const oAQ = applyQuality; applyQuality = () => { oAQ(); resScale = 1; applyRes(); }; }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
-  const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
+  const raw = t - last; autoRes(raw);
+  const dt = Math.min(.05, raw / 1000 || .016); last = t;
   const t0 = performance.now();
-  if (running) { updFx(dt); update(dt * fxS.time * (slowT > 0 ? .35 : 1) * (typeof hitStop !== 'undefined' && hitStop > 0 ? .08 : 1)); }
+  const paused = running && isPaused();
+  if (running && !paused) { updFx(dt); update(dt * fxS.time * (slowT > 0 ? .35 : 1) * (typeof hitStop !== 'undefined' && hitStop > 0 ? .08 : 1)); }
+  else if (paused) updBlock14(dt);
   const t1 = performance.now();
-  renderer.render(scene, camera);
+  // el mapa grande tapa toda la pantalla: no hace falta pintar el pueblo debajo
+  if (!(running && $('ovMap').classList.contains('on'))) renderer.render(scene, camera);
   const t2 = performance.now();
   if (running) { renderStream(); drawRadar(); }
   PERF.u += t1 - t0; PERF.r += t2 - t1; PERF.x += performance.now() - t2; PERF.n++;
@@ -6497,7 +6556,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
     $('load').textContent = segs.length + ' tramos de calle · ' + blds.length + ' edificios';
