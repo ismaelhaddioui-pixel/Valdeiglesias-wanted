@@ -5709,7 +5709,7 @@ function updPerf(dt) {
   if (roomsIndexed && (S.inside || null) !== perfInside) { perfInside = S.inside || null; showRooms(perfInside); } // al salir por donde sea (hospital, comisaría, misión…), vuelve la calle
   if (S.inside && !player.g.visible && !player.car) player.g.visible = true;
   if (!roomsIndexed) { indexRooms(); roomsIndexed = true; perfInside = S.inside || null; showRooms(perfInside); }
-  shadowT -= dt; if (renderer.shadowMap.enabled && shadowT <= 0) { shadowT = TOUCH ? .2 : .1; renderer.shadowMap.needsUpdate = true; }
+  shadowT -= dt; if (renderer.shadowMap.enabled && shadowT <= 0) { const pc = player.car, fast = pc && Math.hypot(pc.vx || 0, pc.vz || 0) > 3; shadowT = fast ? (TOUCH ? .05 : 0) : (TOUCH ? .2 : .1); renderer.shadowMap.needsUpdate = true; } // conduciendo, la sombra del coche sigue al coche sin saltos
   farT -= dt; if (farT <= 0) { farT = .5; const f = S.inside ? 300 : Math.max(1100, scene.fog.far + 120); if (Math.abs(camera.far - f) > 30) { camera.far = f; camera.updateProjectionMatrix(); const sk = scene.userData.sky; if (sk) sk.scale.setScalar(f * .9 / 4500); } }
 }
 // radar recortado y a 20 fps
@@ -6477,8 +6477,8 @@ function updBlock17(dt) {
 // ---------- bloque 18: pausa, menú de pausa y resolución automática ----------
 let pauseOn = false, lockedOnce = false;
 // el juego se para con el menú, el mapa, las misiones, el inventario o la pantalla de pausa
-function isPaused() { const c = document.body.classList; return pauseOn || c.contains('menuopen') || $('ovMis').classList.contains('on') || $('ovInv').classList.contains('on') || $('ovMap').classList.contains('on') || $('wheel').classList.contains('on'); }
-function canPause() { return running && !uiOpen() && !$('wheel').classList.contains('on') && $('start').style.display === 'none' && !document.body.classList.contains('dying'); }
+function isPaused() { const c = document.body.classList; return pauseOn || c.contains('menuopen') || $('ovMis').classList.contains('on') || $('ovInv').classList.contains('on') || $('ovMap').classList.contains('on') || $('wheel').classList.contains('on') || $('ovSave').classList.contains('on'); }
+function canPause() { return running && !uiOpen() && !$('wheel').classList.contains('on') && !$('ovSave').classList.contains('on') && $('start').style.display === 'none' && !document.body.classList.contains('dying'); }
 function openPause() {
   if (!canPause()) return;
   pauseOn = true; $('pKeys').innerHTML = keysHelpHTML(); $('ovPause').classList.add('on');
@@ -6493,6 +6493,7 @@ function lockMouse() { const fail = () => hint('Haz clic en el juego para volver
 // al cerrar una ventana con el ratón, vuelve a capturarlo para seguir jugando sin otro clic
 function relockSoon() { if (TOUCH || !running) return; setTimeout(() => { if (!uiOpen() && !isPaused() && document.pointerLockElement !== canvas) { lockMouse(); } }, 0); }
 function buildBlock18() {
+  wireSaveBox();
   $('pResume').onclick = () => closePause(true);
   $('ovPause').addEventListener('click', e => { if (e.target.id === 'ovPause') closePause(true); });
   const STAY = { mCam: 'Cámara', mSnd: 0, mGfx: 0 }; // estos se cambian sin salir de la pausa
@@ -6504,11 +6505,47 @@ function buildBlock18() {
     setTimeout(() => { if (document.pointerLockElement !== canvas && canPause()) openPause(); }, 60);
   });
   addEventListener('keydown', e => { if (e.code === 'Escape' && pauseOn) { e.preventDefault(); closePause(true); } else if (pauseOn && ['KeyP', 'KeyM', 'KeyJ', 'KeyI'].includes(e.code)) closePause(false); });
+  $('shopL').addEventListener('click', e => { if (e.target.closest('[data-buy]')) setTimeout(markShop, 0); });
   for (const id of ['invClose', 'mClose', 'mapClose', 'shopClose']) { const b = $(id); if (b) b.addEventListener('click', relockSoon); }
   // en el móvil, si sales de la app el juego te espera con el menú abierto
   addEventListener('visibilitychange', () => { if (document.hidden && TOUCH && canPause()) document.body.classList.add('menuopen'); });
   window.__game && Object.assign(window.__game, { renderer, openPause, closePause, isPaused, get resScale() { return resScale; } });
 }
+// guardar y cargar con código, en una ventana propia (el prompt() del navegador es incómodo en el móvil)
+function openSaveBox(load) {
+  if (document.pointerLockElement) document.exitPointerLock();
+  const o = $('ovSave'), t = $('svCode'); o.classList.toggle('load', load); $('svM').textContent = ''; $('svM').className = '';
+  if (load) { $('svT').textContent = 'Cargar partida'; $('svP').textContent = 'Pega aquí el código que guardaste. Se cambiará la partida de este navegador por la del código.'; t.value = ''; t.readOnly = false; t.placeholder = 'Pega el código aquí'; }
+  else { save(); const sv = localStorage.getItem('valdeiglesias') || '{}'; $('svT').textContent = 'Guardar partida'; $('svP').textContent = 'Copia este código y guárdalo (en notas, WhatsApp…). Con «Cargar partida» recuperas la partida en cualquier móvil u ordenador.'; t.value = btoa(unescape(encodeURIComponent(sv))); t.readOnly = true; }
+  o.classList.add('on'); if (load) setTimeout(() => t.focus(), 50); else t.select();
+}
+function wireSaveBox() {
+  const t = $('svCode'), m = $('svM');
+  $('mExp').onclick = () => openSaveBox(false); $('mImp').onclick = () => openSaveBox(true);
+  $('svClose').onclick = () => { $('ovSave').classList.remove('on'); relockSoon(); };
+  $('ovSave').addEventListener('click', e => { if (e.target.id === 'ovSave') $('ovSave').classList.remove('on'); });
+  $('svCopy').onclick = async () => {
+    t.select(); let ok = false;
+    try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (e2) { } }
+    m.className = ok ? '' : 'bad'; m.textContent = ok ? 'Código copiado ✓' : 'No se pudo copiar solo: mantén pulsado el código y cópialo a mano.';
+  };
+  $('svLoad').onclick = () => {
+    const code = t.value.trim(); if (!code) { m.className = 'bad'; m.textContent = 'Primero pega el código.'; return; }
+    try { applySave(JSON.parse(decodeURIComponent(escape(atob(code))))); save(); $('ovSave').classList.remove('on'); hint('Partida cargada', 2.5); }
+    catch (e) { m.className = 'bad'; m.textContent = 'Ese código no vale. Comprueba que lo has pegado entero.'; }
+  };
+  addEventListener('keydown', e => { if (e.code === 'Escape' && $('ovSave').classList.contains('on')) $('ovSave').classList.remove('on'); });
+}
+// tiendas: se ve qué puedes pagar y cuántos tienes ya
+function markShop() {
+  for (const b of document.querySelectorAll('#shopL [data-buy]')) {
+    const id = b.dataset.buy, it = ITEMS[id], li = b.closest('li'); if (!it || !li) continue;
+    const poor = S.money < it.p; li.classList.toggle('poor', poor); b.textContent = poor ? 'Sin dinero' : 'Comprar';
+    let o = li.querySelector('.own'); if (!o) { o = document.createElement('small'); o.className = 'own'; b.before(o); }
+    const n = id === 'municion' ? S.ammo : S.inv[id] || 0; o.textContent = n ? (id === 'municion' ? n + ' balas' : 'Tienes ' + n) : '';
+  }
+}
+{ const oShop = openShop; openShop = id => { oShop(id); markShop(); }; }
 // resolución automática: si el móvil no llega a ~40 fps baja un poco la resolución, y la sube si va sobrado
 let resScale = 1, resAcc = 0, resN = 0, resT = 0;
 function basePR() { return Math.min(devicePixelRatio, S.hq ? (TOUCH ? 1.5 : 1.75) : 1); }

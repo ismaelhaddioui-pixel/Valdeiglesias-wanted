@@ -261,6 +261,14 @@ body.phoneon #top,body.phoneon #feed,body.phoneon #ctl{visibility:hidden}
 <div id="mapLeg"><span><i style="background:#ff3b3b"></i>Tú</span><span><i style="background:#ffd23f"></i>Misión</span><span><i style="background:#5ec8ff"></i>Locales</span><span><i style="background:#2ecc71;border-radius:2px"></i>Control</span><span><i style="background:#1d6b3a;border-radius:2px"></i>Bus</span><span><i style="background:#3cff6a"></i>JakiCar</span></div>
 </div></div>
 <div class="ov" id="ovMis"><div class="panel"><h2>Misiones</h2><ul class="ml" id="mList"></ul><button class="close" id="mClose">Cerrar</button></div></div>
+<div class="ov" id="ovSave"><div class="panel svpanel">
+  <h2 id="svT">Guardar partida</h2>
+  <p id="svP"></p>
+  <textarea id="svCode" rows="5" spellcheck="false" autocomplete="off"></textarea>
+  <div class="svrow"><button class="sb" id="svCopy">Copiar código</button><button class="sb" id="svLoad">Cargar partida</button></div>
+  <p id="svM"></p>
+  <button class="close" id="svClose">Cerrar</button>
+</div></div>
 <div class="ov" id="ovPause"><div class="panel ppanel">
   <h2>Pausa</h2>
   <button class="close" id="pResume">SEGUIR JUGANDO</button>
@@ -451,6 +459,20 @@ body:not(.touch) #mCtl{display:none!important}
 .ppanel .keys{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;text-align:left;font-size:15px;color:#ddd}
 .ppanel .kh{white-space:normal}
 @media (max-height:520px){.ppanel{padding:12px 16px}.ppanel h2{font-size:30px}#pResume{font-size:20px;margin-bottom:10px}.pb{min-height:38px;padding:6px;font-size:14px}}
+/* guardar / cargar con código */
+#svP{color:#ccc;font-size:15px;margin:0 0 8px}
+#svCode{width:100%;font:13px/1.35 ui-monospace,Consolas,monospace;background:#0b0c10;color:#e6e6e6;border:2px solid #fff3;border-radius:8px;padding:8px;resize:vertical;word-break:break-all;user-select:text;-webkit-user-select:text}
+#svCode:focus{outline:none;border-color:var(--y)}
+.svrow{display:flex;gap:8px;margin-top:8px}.svrow .sb{flex:1}
+#svM{min-height:20px;margin:8px 0 0;font-size:15px;color:#8be07a}#svM.bad{color:#ff7b7b}
+#ovSave.load #svCopy,#ovSave:not(.load) #svLoad{display:none}
+/* tiendas */
+.ml li .own{margin-left:auto;color:#8be07a;font-size:13px;font-weight:700}
+.ml li .own:empty{display:none}
+.ml li .own:not(:empty)+.sb{margin-left:0}
+.ml li.poor>b{opacity:.55}
+.ml li.poor .sb{background:#3a3d46;color:#aaa}
+#shopM{color:#ffe08a}
 /* botones: se nota cuál tiene el foco con teclado */
 button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 /* móvil en vertical: la misión va debajo del radar, no encima */
