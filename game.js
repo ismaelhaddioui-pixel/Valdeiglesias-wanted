@@ -153,7 +153,7 @@ const POI = {
   ies: ['IES Pedro de Tolosa', 40.3625776, -4.4050617, 'school'],
   nueva: ['CEIP Virgen de la Nueva', 40.3643109, -4.4000186, 'school'],
   tours: ['CEIP San Martín de Tours', 40.3669354, -4.4057243, 'school'],
-  corredera: ['Plaza de la Corredera', 40.3611828, -4.4005860, 'plaza'],
+  corredera: ['La Marquesina', 40.3611828, -4.4005860, 'plaza'],
   duena: ['Fuente de la Dueña', 40.3623973, -4.4031740, 'fountain'],
   concordia: ['Monumento a la Concordia', 40.3612838, -4.3970506, 'monument'],
   valder: ['Estatua de Andrés de Valderrábano', 40.3616714, -4.4035917, 'monument'],
@@ -1681,12 +1681,12 @@ function buildChars() {
     lines: ['¿Has visto a mi hermano el Buca? Siempre se pierde.', 'Aquí en el parque de la Estación se está de lujo.', '¿Tú sabes dónde se pilla buen material? Dicen que en la Subida del Castillo…'],
     extra: () => [['¿Dónde está La Oficina?', () => { routeTo(DOORS.find(d => d.id === 'piso')); dlgText('Joni Porroncho', 'En la Calle Subida del Castillo, subiendo hacia el castillo. Pregunta por El Oficinista. Te lo marco. ¡Que no te vea la poli!'); }]] });
   addChar({ id: 'buca', name: 'El Buca', ...at(P.estacion, 5, 3.5), look: ['#16a085', '#e0ac83', '#2c3e50', '#5a3a22'],
-    lines: ['Mi hermano Joni siempre dice que me pierdo, pero el que se pierde es él.', '¿Mi hermano? Estará en la Corredera con Daperez y el otro Joni, como siempre.', 'El Joni y yo somos como uña y carne. Bueno, él más uña.'] });
+    lines: ['Mi hermano Joni siempre dice que me pierdo, pero el que se pierde es él.', '¿Mi hermano? Estará en La Marquesina con Daperez y el otro Joni, como siempre.', 'El Joni y yo somos como uña y carne. Bueno, él más uña.'] });
   addChar({ id: 'calover', name: 'Calover', ...near({ x: P.castillo.x - 10, z: P.castillo.z + 25 }), look: ['#2980b9', '#f5d6bc', '#1e272e', '#111'],
     lines: ['Este castillo lo mandó construir Álvaro de Luna en el siglo XV, que lo sepas.', 'Desde la torre del homenaje se ve media sierra.', 'Yo aquí vengo a pensar. Y a no pensar.'] });
   addChar({ id: 'daperez', name: 'Daperez', ...at(plazaReal, -5, -4), tall: true, look: ['#34495e', '#f1c9a5', '#2c3e50', '#2b1d14'],
     lines: ['Lo que pasa en el pueblo, lo subo yo antes que nadie.', 'Ayer subí un vídeo y lo vio medio San Martín.', 'Si haces alguna locura, avísame que lo grabo.', 'Tengo exclusivas que ni te imaginas.'],
-    extra: () => [['¿Qué se cuenta en el pueblo?', () => dlgText('Daperez', pickM(['Dicen que en el Lillo\'s este finde hay fiesta gorda.', 'Me han chivado que la Guardia Civil anda patrullando por la Corredera.', 'Que si a Furti lo han visto otra vez con la moto por el monte.', 'La Lola sigue buscando a los Wisimis, la pobre.', `Tienes ${S.fame} seguidores gracias a mis vídeos. De nada.`]))]] });
+    extra: () => [['¿Qué se cuenta en el pueblo?', () => dlgText('Daperez', pickM(['Dicen que en el Lillo\'s este finde hay fiesta gorda.', 'Me han chivado que la Guardia Civil anda patrullando por La Marquesina.', 'Que si a Furti lo han visto otra vez con la moto por el monte.', 'La Lola sigue buscando a los Wisimis, la pobre.', `Tienes ${S.fame} seguidores gracias a mis vídeos. De nada.`]))]] });
   addChar({ id: 'papi', name: 'Papi', bench: 0, side: -1, dayOnly: true, look: ['#3a7d44', '#8d5a3b', '#2c3e50', '#111'],
     lines: ['Aquí en la Bola, de tranquis con el Fonsi 😹😹', 'Como venga la poli otra vez a tocar los huevos, se lía 😹', 'Este banco es nuestro, que lo sepas 😹😹😹', 'Jajajaja, ¿has oído al Fonsi? 😹'] });
   addChar({ id: 'fonsi', name: 'Fonsi', bench: 0, side: 1, dayOnly: true, look: ['#c0392b', '#f1c9a5', '#2c3e50', '#5a3a22'],
@@ -2188,9 +2188,9 @@ function updNightCrew(dt) { if (nightK < .6) return; const T = performance.now()
 // ---------- móvil ----------
 const phone = { app: 'home', live: null };
 const cam2 = new THREE.PerspectiveCamera(58, .75, .2, 3000);
-const STREAMERS = [['daperez', 'Daperez', 'Exclusiva en directo desde la Corredera'], ['joni', 'Joni Porroncho', 'De tranquis en la Corredera con los colegas'], ['jonif', 'Joni', 'En la Corredera con Daperez y el Porroncho'], ['papi', 'Papi', 'Desde el banco de la Bola'], ['furti', 'Furti', 'Con la motillo por el pueblo']];
+const STREAMERS = [['daperez', 'Daperez', 'Exclusiva en directo desde La Marquesina'], ['joni', 'Joni Porroncho', 'De tranquis en La Marquesina con los colegas'], ['jonif', 'Joni', 'En La Marquesina con Daperez y el Porroncho'], ['papi', 'Papi', 'Desde el banco de la Bola'], ['furti', 'Furti', 'Con la motillo por el pueblo']];
 const NICKS = ['sanmartineño_92', 'lacorredera', 'pantano_lover', 'castillo_coracera', 'gredosboy', 'fiestas_sm', 'zambombo_fan', 'pelayero_infiltrado', 'la_bola_crew', 'valdeiglesias_tv'];
-const CHAT = ['JAJAJAJA', '¡Saludos desde el pantano!', 'qué pasa {n}!!', 'esto es mejor que la tele', 'sube el volumen', 'el finde fiesta en el Lillo\'s', 'acaba de pasar Furti con la moto jajaja', 'dónde estás exactamente?', 'que se vea la cara!!', 'saludos a la Lola', '¿hay control de la Guardia Civil en la Corredera?', 'menudo personaje', 'los pelayeros no tienen nada que hacer', 'grande {n}'];
+const CHAT = ['JAJAJAJA', '¡Saludos desde el pantano!', 'qué pasa {n}!!', 'esto es mejor que la tele', 'sube el volumen', 'el finde fiesta en el Lillo\'s', 'acaba de pasar Furti con la moto jajaja', 'dónde estás exactamente?', 'que se vea la cara!!', 'saludos a la Lola', '¿hay control de la Guardia Civil en La Marquesina?', 'menudo personaje', 'los pelayeros no tienen nada que hacer', 'grande {n}'];
 function openPhone() { if (document.pointerLockElement) document.exitPointerLock(); $('phone').classList.add('on'); document.body.classList.add('phoneon'); phoneApp('home'); }
 function closePhone() { $('phone').classList.remove('on', 'live'); document.body.classList.remove('phoneon'); phone.live = null; }
 function phoneApp(a) {
@@ -2786,7 +2786,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -3512,8 +3512,8 @@ function buildProps() {
   const sp = textSprite('AUTOS VALDEIGLESIAS', .7, '#111', 'rgba(241,196,15,.95)'); sp.position.y = 3.2; g.add(sp);
   g.position.set(d.x, y, d.z); scene.add(g);
   for (let i = 0; i < 3; i++) { const c = CARSHOP[i + 1], m = new THREE.Mesh(carGeo2(c.color, c.v), matV); const a = Math.atan2(d.x - 310, d.z - 262); m.position.set(d.x + Math.cos(a) * 6 + (i - 1) * 3.2 * Math.sin(a), y + .3, d.z - Math.sin(a) * 6 + (i - 1) * 3.2 * Math.cos(a)); m.rotation.y = a + Math.PI / 2; scene.add(m); addCirc(m.position.x, m.position.z, 1.4, y + 1.5); }
-  DOORS.push({ id: 'dealer', x: d.x, z: d.z, r: 2.2, label: 'Concesionario Autos Valdeiglesias', short: 'VER', act: dealerDlg });
-  POI.d_dealer = { id: 'd_dealer', name: 'Autos Valdeiglesias', x: d.x, z: d.z, kind: 'shop', rp: d };
+  DOORS.push({ id: 'dealer', x: d.x, z: d.z, r: 2.2, label: 'Talleres Pasa y Monta', short: 'VER', act: dealerDlg });
+  POI.d_dealer = { id: 'd_dealer', name: 'Talleres Pasa y Monta', x: d.x, z: d.z, kind: 'shop', rp: d };
 }
 function refreshProp(pr) {
   const mk = propMk[pr.id]; if (!mk) return; if (mk.sp) mk.g.remove(mk.sp);
@@ -3524,7 +3524,7 @@ function refreshProp(pr) {
 function buy(price) { if (S.money < price) { $('dlgT').textContent = 'No te llega: te faltan ' + Math.ceil(price - S.money).toLocaleString('es-ES') + ' €.'; beep(120, .2, 'square', .15); return false; } S.money -= price; updMoney(); beep(880, .1, 'triangle', .2); setTimeout(() => beep(1320, .15, 'triangle', .2), 120); return true; }
 function propDlg(pr) {
   const own = S.props[pr.id];
-  if (!own) return openDlg({ name: pr.name, text: (pr.kind === 'casa' ? ((HOUSES.find(h => h.id === pr.id) || {}).desc || 'Casa con cama, ducha y sofá.') + ' También la puedes comprar en Hogares, junto a la Plaza de la Corredera.' : pr.kind === 'garaje' ? 'Garaje para guardar los coches que compres o robes. Aparca dentro del círculo verde para guardarlo.' : `Negocio que te deja unos ${pr.income} € por cada día del juego. Pásate a cobrar la caja.`) + ` Precio: ${pr.price.toLocaleString('es-ES')} €.`,
+  if (!own) return openDlg({ name: pr.name, text: (pr.kind === 'casa' ? ((HOUSES.find(h => h.id === pr.id) || {}).desc || 'Casa con cama, ducha y sofá.') + ' También la puedes comprar en Hogares, junto a la La Marquesina.' : pr.kind === 'garaje' ? 'Garaje para guardar los coches que compres o robes. Aparca dentro del círculo verde para guardarlo.' : `Negocio que te deja unos ${pr.income} € por cada día del juego. Pásate a cobrar la caja.`) + ` Precio: ${pr.price.toLocaleString('es-ES')} €.`,
     opts: [['Comprar (' + pr.price.toLocaleString('es-ES') + ' €)', () => { if (!buy(pr.price)) return; S.props[pr.id] = 1; if (pr.kind === 'negocio') S.biz[pr.id] = 0; save(); refreshProp(pr); closeDlg(); banner('¡COMPRADO!', pr.name, 2.6); gangAdd(pr.kind === 'negocio' ? 4 : 1); }], ['Ahora no', closeDlg]] });
   if (pr.kind === 'casa' && pr.room && ROOMS[pr.room]) return enterRoom(pr.room);
   if (pr.kind === 'casa') return openDlg({ name: pr.name, text: 'Tu casa. Huele a ti.', opts: [['Dormir hasta la mañana', () => sleepTo(.3)], ['Dormir hasta la noche', () => sleepTo(.86)], ['Guardar la partida', () => { save(); $('dlgT').textContent = 'Partida guardada.'; }], ['Salir', closeDlg]] });
@@ -3534,7 +3534,7 @@ function propDlg(pr) {
 }
 function sleepTo(f) { closeDlg(); $('fade').classList.add('on'); setTimeout(() => { clockT = DAY_LEN * f; updDayNight(0); S.hp = 100; S.tox = 0; save(); $('fade').classList.remove('on'); hint('Has dormido como un tronco. Partida guardada', 2.5); }, 900); }
 function dealerDlg() {
-  openDlg({ name: 'Autos Valdeiglesias', text: '¡Buenas! Coches con papeles y todo. Se entregan aquí mismo y quedan en tus garajes.', opts: [...CARSHOP.map(c => [`${c.n} · ${c.price.toLocaleString('es-ES')} €${S.cars[c.id] ? ' (ya es tuyo)' : ''}`, () => {
+  openDlg({ name: 'Talleres Pasa y Monta', text: '¡Buenas! Coches con papeles y todo. Se entregan aquí mismo y quedan en tus garajes.', opts: [...CARSHOP.map(c => [`${c.n} · ${c.price.toLocaleString('es-ES')} €${S.cars[c.id] ? ' (ya es tuyo)' : ''}`, () => {
     if (S.cars[c.id]) { closeDlg(); spawnOwned(c.id, DOORS_POS.dealer.x, DOORS_POS.dealer.z); return; }
     if (c.gang && (S.gang || 0) < c.gang) { $('dlgT').textContent = 'Este coche solo se lo vendo a gente con respeto en el pueblo. Vuelve cuando seas un Gánster de verdad.'; return; }
     if (!buy(c.price)) return; S.cars[c.id] = { n: c.n }; save(); closeDlg(); banner('¡COCHE NUEVO!', c.n, 2.6); spawnOwned(c.id, DOORS_POS.dealer.x, DOORS_POS.dealer.z);
@@ -3661,12 +3661,12 @@ const JOBS = {
       { t: 'El pedido gordo', pay: 500, cine: () => [faceShot(chr('buca'), 3.5, 'El Buca', '{n}, que hay cumpleaños en tres casas a la vez y todos quieren dürüm. ¡Vuela!', .3, 2.4)], steps: [{ to: 'd_kebab', txt: 'Carga los pedidos en el Kebab', k: 1.6 }, { to: 'q_d1', txt: 'Primer pedido', k: 1 }, { to: 'q_d2', txt: 'Segundo pedido', k: 1 }, { to: 'q_d3', txt: 'Tercer pedido', k: 1 }], prep() { randDest(DOORS_POS.kebab.x, DOORS_POS.kebab.z, 150, 350, 'q_d1'); randDest(POI.q_d1.x, POI.q_d1.z, 150, 350, 'q_d2'); randDest(POI.q_d2.x, POI.q_d2.z, 150, 350, 'q_d3'); } },
       { t: 'La competencia', pay: 900, cine: () => [orbitShot({ x: PEL.x, z: PEL.z }, 40, 18, 0, .8, 4, null, 'En Pelayos han abierto otro kebab y dicen que el de San Martín es una porquería. Hay que llevarles una muestra… y defenderla.')], steps: [{ to: 'd_kebab', txt: 'Recoge el dürüm especial', k: 1.6 }, { to: 'pelayos', txt: 'Llévalo a Pelayos de la Presa', k: 1.4 }, { gang: 1, at: 'pelayos', n: 4, txt: '¡A los de Pelayos no les ha gustado! Defiéndete' }] },
       { t: 'Tu propio negocio', pay: 1500, cine: () => [faceShot(chr('otmane'), 4, 'Otmane', 'Hermano, el del kebab se jubila y dice que el local es para quien más pedidos haya llevado. O sea, tú.', .3, 2.4)], steps: [{ to: 'd_kebab', txt: 'Ve al Kebab a firmar los papeles', k: 1.8 }], after: () => { S.props.neg_kebab = 1; const pr = PROPS.find(p => p.id === 'neg_kebab'); if (pr) refreshProp(pr); },
-        end: { t: 'FINAL · EMPRESARIO DEL KEBAB', txt: 'Kebab {n}: el local es tuyo y la cola llega hasta la Corredera. Hasta en Pelayos piden a domicilio.' } },
+        end: { t: 'FINAL · EMPRESARIO DEL KEBAB', txt: 'Kebab {n}: el local es tuyo y la cola llega hasta La Marquesina. Hasta en Pelayos piden a domicilio.' } },
     ] },
   taxi: { n: 'Taxista con la Goricar', d: 'Llevas a la gente del pueblo de un sitio a otro. Mejor con tu C15.', shift() { const c = randDest(player.x, player.z, 120, 320, 'q_cli'), d = randDest(c.x, c.z, 300, 750, 'q_dest'); return { name: 'Turno: taxi', pay: 60 + Math.round(Math.hypot(d.x - c.x, d.z - c.z) / 4), steps: [needCar, { to: 'q_cli', txt: 'Recoge al cliente en ' + c.name, k: 1.4, done: 'El cliente se sube: «¡Vamos, que llego tarde!»' }, { to: 'q_dest', txt: 'Lleva al cliente a ' + d.name, k: 1 }] }; },
     story: [
       { t: 'Cliente famoso', pay: 450, cine: () => [faceShot(chr('daperez'), 3.5, 'Daperez', '¡Taxi! Llévame al castillo, que hago un directo y no me da tiempo andando. Y no corras mucho, que grabo.', .3, 2.6)], steps: [needCar, { to: 'q_dape', txt: 'Recoge a Daperez en la Plaza Real', k: 1.5 }, { to: 'castillo', txt: 'Lleva a Daperez al castillo para su directo', k: 1.2 }], prep() { const c = chr('daperez'); POI.q_dape = { id: 'q_dape', name: 'Daperez', x: c.hx, z: c.hz, kind: 'q' }; } },
-      { t: 'Huida en taxi', pay: 800, cine: () => [orbitShot(POI.corredera, 20, 8, 0, .7, 4, 'El Virao', '¡Arranca, arranca! Que no he hecho nada, pero me buscan igual. Lo controlo, tú arranca.')], steps: [needCar, { to: 'corredera', txt: 'Recoge a El Virao en la Corredera', k: 1.5 }, { wanted: 2, txt: '¡La Guardia Civil os sigue! Despístalos' }, { to: 'sangre', txt: 'Deja a El Virao en la Ermita de la Sangre', k: 1.3 }] },
+      { t: 'Huida en taxi', pay: 800, cine: () => [orbitShot(POI.corredera, 20, 8, 0, .7, 4, 'El Virao', '¡Arranca, arranca! Que no he hecho nada, pero me buscan igual. Lo controlo, tú arranca.')], steps: [needCar, { to: 'corredera', txt: 'Recoge a El Virao en La Marquesina', k: 1.5 }, { wanted: 2, txt: '¡La Guardia Civil os sigue! Despístalos' }, { to: 'sangre', txt: 'Deja a El Virao en la Ermita de la Sangre', k: 1.3 }] },
       { t: 'El taxi oficial', pay: 1500, cine: () => [orbitShot(POI.ayto, 30, 12, 2, 2.7, 4, 'La Lola', 'Hijo, que vienen unos turistas al Pantano y el Ayuntamiento quiere un taxi decente. Bueno… el tuyo.')], steps: [needCar, { to: 'conchas', txt: 'Recoge a los turistas en el Hotel Las Conchas', k: 1.4 }, { to: 'pantano', txt: 'Llévalos al Pantano de San Juan', k: 1.2 }, { to: 'ayto', txt: 'Vuelve a la Plaza Real a cobrar', k: 1.3 }],
         end: { t: 'FINAL · EL TAXI OFICIAL', txt: 'La Goricar de {n}, taxi oficial de San Martín. La C15 sale hasta en el folleto de turismo del Ayuntamiento.' } },
     ] },
@@ -3852,9 +3852,9 @@ for (const m of [
 const evt = { cur: null, t: 0, next: 90, list: [], barFoes: [], lillo: null };
 const EVENTS = {
   partido: { n: '¡Partido en el campo de fútbol!', sub: 'Locales contra Pelayos. Si metes gol, 50 € por gol', day: true, at: () => POI.deportes },
-  toro: { n: '¡Se ha escapado un toro!', sub: 'Corre por la Plaza de la Corredera. Aguanta cerca 20 segundos sin que te pille', day: true, at: () => POI.corredera },
+  toro: { n: '¡Se ha escapado un toro!', sub: 'Corre por la La Marquesina. Aguanta cerca 20 segundos sin que te pille', day: true, at: () => POI.corredera },
   verbena: { n: '¡Verbena en la Plaza Real!', sub: 'Música, baile y DJ hasta tarde', night: true, at: () => ({ x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 }) },
-  visita: { n: '¡Los Pelayeros están en la Corredera!', sub: 'Han venido a buscar bronca. Échalos del pueblo', at: () => POI.corredera },
+  visita: { n: '¡Los Pelayeros están en La Marquesina!', sub: 'Han venido a buscar bronca. Échalos del pueblo', at: () => POI.corredera },
   carrera: { n: 'Carrera ilegal en la Avenida de Madrid', sub: 'Llega a la Ermita de la Sangre antes que Furti', day: true, at: () => DOORS_POS.dealer },
 };
 function startEvent(k) {
@@ -3945,7 +3945,7 @@ function updEvents(dt) {
       if (onFoot && dP < 1.7 && player.hitCd <= 0) { S.hp -= 24; player.hitCd = 1.2; player.x += Math.sin(b.yaw) * 3; player.z += Math.cos(b.yaw) * 3; camShake = .9; sfxHit(); hint('¡Te ha pillado el toro!', 2); c.near = Math.max(0, c.near - 6); b.st = 'walk'; b.tm = 2; }
       for (const p of peds) if (p.st !== 'down' && Math.hypot(p.x - b.x, p.z - b.z) < 1.5) knock(p, { vx: Math.sin(b.yaw) * 8, vz: Math.cos(b.yaw) * 8 }, 8);
     }
-    if (onFoot && dP < 14) { c.near += dt; if (c.near >= 20 && !c.won) { c.won = true; S.money += 250; S.fame += 100; updMoney(); save(); gangAdd(2); banner('¡RECORTADOR DE SAN MARTÍN!', '+250 € · Te aplaude toda la Corredera', 3); setTimeout(() => endEvent('Los mozos se llevan el toro a la plaza'), 3500); } }
+    if (onFoot && dP < 14) { c.near += dt; if (c.near >= 20 && !c.won) { c.won = true; S.money += 250; S.fame += 100; updMoney(); save(); gangAdd(2); banner('¡RECORTADOR DE SAN MARTÍN!', '+250 € · Te aplaude toda La Marquesina', 3); setTimeout(() => endEvent('Los mozos se llevan el toro a la plaza'), 3500); } }
     b.g.position.set(b.x, hgt(b.x, b.z), b.z); b.g.rotation.y = b.yaw; b.g.rotation.z = b.st === 'charge' ? Math.sin(T * 18) * .05 : 0;
     const box = $('mis'); if (!S.mission) box.innerHTML = `<div class="st">El toro suelto</div><div class="o">Aguanta cerca: ${Math.min(20, Math.floor(c.near))}/20 s · ${Math.ceil(c.t)} s</div>`;
   }
@@ -3955,10 +3955,10 @@ function updEvents(dt) {
     const [a1] = c.dj.userData.arms; a1.rotation.x = -1.2 + Math.sin(T * 8) * .3;
     const near = Math.hypot(player.x - c.x, player.z - c.z) < 45 && !S.inside; if (near && !musicT) startMusic(); if (!near && musicT && !S.inside && !mini) stopMusic();
   }
-  if (c.k === 'visita') { const up = c.foes.filter(b => b.st !== 'down').length; if (!S.mission) $('mis').innerHTML = `<div class="st">Los Pelayeros en la Corredera</div><div class="o">Quedan en pie: ${up}</div>`; if (!up) { S.money += 150; updMoney(); gangAdd(2); banner('¡FUERA DE SAN MARTÍN!', '+150 € · los vecinos te invitan a una caña', 3); endEvent(); } }
+  if (c.k === 'visita') { const up = c.foes.filter(b => b.st !== 'down').length; if (!S.mission) $('mis').innerHTML = `<div class="st">Los Pelayeros en La Marquesina</div><div class="o">Quedan en pie: ${up}</div>`; if (!up) { S.money += 150; updMoney(); gangAdd(2); banner('¡FUERA DE SAN MARTÍN!', '+150 € · los vecinos te invitan a una caña', 3); endEvent(); } }
   if (c.k === 'carrera') {
     if (!c.started && !S.mission && Math.hypot(player.x - c.x, player.z - c.z) < 8) { c.started = true; startMission(MISSIONS.find(m => m.id === 'furti')); endEvent(); }
-    else if (!S.mission) $('mis').innerHTML = `<div class="st">Carrera ilegal</div><div class="o">Ve al concesionario de la Avenida de Madrid · ${Math.ceil(c.t)} s</div>`;
+    else if (!S.mission) $('mis').innerHTML = `<div class="st">Carrera ilegal</div><div class="o">Ve a Talleres Pasa y Monta · ${Math.ceil(c.t)} s</div>`;
   }
 }
 // ---------- macropeleas y redadas en el Lillo's ----------
@@ -4079,8 +4079,8 @@ const RADIO = [
   { n: 'Apagada' },
   { n: 'Sierra Oeste FM · Rock y electrónica', files: ['thugs', 'syntheticity', 'defiance', 'retribution', 'now_or_never', 'reign_of_anarchy'], dj: ['Sierra Oeste FM, la que más suena de Gredos al Pantano', 'Saludos a los del Lillo\'s, ¡esta noche se lía!', 'Seguimos con más caña, que la Carretera de los Pantanos es larga'] },
   { n: 'Radio Pantano · Para ir tranquilo', files: ['daybreak', 'crossroads', 'honky-tonk_villain'], dj: ['Radio Pantano: buen día para bajar al Muro con la ventanilla abajo', 'Se ha perdido un Wisimi. Si lo ven, avisen a La Lola', 'Saludos a la Peña Taurina, ¡olé!'] },
-  { n: 'Sierra FM · Ritmos (generados)', bpm: 96, kind: 'dembow', dj: ['Sierra FM: dedicada a María Lastras, que la ha pedido doce veces', 'Ritmo pa\' la Corredera, que no pare'] },
-  { n: 'Radio Verbena (generada)', bpm: 120, kind: 'verbena', dj: ['Radio Verbena: aviso a los vecinos, la Corredera estará cortada por las fiestas'] },
+  { n: 'Sierra FM · Ritmos (generados)', bpm: 96, kind: 'dembow', dj: ['Sierra FM: dedicada a María Lastras, que la ha pedido doce veces', 'Ritmo pa\' La Marquesina, que no pare'] },
+  { n: 'Radio Verbena (generada)', bpm: 120, kind: 'verbena', dj: ['Radio Verbena: aviso a los vecinos, La Marquesina estará cortada por las fiestas'] },
   { n: 'Onda Pelayos · Tertulia', bpm: 0, kind: 'talk', dj: ['Hoy en la tertulia, Marcos Durante: «San Martín caerá esta semana». Llevamos 47 semanas', 'Un oyente pregunta si Marcos Durante ha ganado alguna pelea. Pasamos a deportes', 'Marcos Durante asegura que levanta 200 kilos. Nuestro equipo lo está verificando… desde 2021', 'Nos escribe El Topo: «Saludos a nadie de San Martín». Vale, Topo, vale'] },
   { n: 'Mi música', mine: true, dj: [] },
 ];
@@ -4377,7 +4377,7 @@ function tlRed(s, nodeId) { const o = TL.nodes.get(nodeId); if (!o || !s.tlGrp |
 // ---------- marquesinas del autobús 551 ----------
 const BUS_STOPS = [];
 function buildBusStops() {
-  const spots = [['Bajada de la Iglesia', { x: 224.5, z: 191.1 }], ['Avenida de Madrid', { x: 470, z: 318 }], ['Plaza de la Corredera', POI.corredera], ['Plaza Real', { x: POI.ayto.x - 25, z: POI.ayto.z + 30 }], ['Pelayos de la Presa', { x: PEL.x + 30, z: PEL.z - 30 }], ['Pantano · El Muro', { x: POI.pantano.x - 40, z: POI.pantano.z - 10 }]];
+  const spots = [['Bajada de la Iglesia', { x: 224.5, z: 191.1 }], ['Avenida de Madrid', { x: 470, z: 318 }], ['La Marquesina', POI.corredera], ['Plaza Real', { x: POI.ayto.x - 25, z: POI.ayto.z + 30 }], ['Pelayos de la Presa', { x: PEL.x + 30, z: PEL.z - 30 }], ['Pantano · El Muro', { x: POI.pantano.x - 40, z: POI.pantano.z - 10 }]];
   const G = new GB();
   for (const [name, p0] of spots) {
     const r = nearSeg(p0.x, p0.z, 80, s => s.drive); if (!r) continue; const s = r.s, off = s.w / 2 + 1.6;
@@ -4760,7 +4760,7 @@ const HOURS = {
   burger: { n: 'Burguer El Castillo', w: sch([0, 2, 3, 4, 5, 6], [[12.5, 16.5], [20, 24]]), t: '12:30–16:30 y 20:00–24:00 · martes cerrado' },
   supeco: { n: 'Carrefour', w: sch(LS, [[9, 21.5]]), t: 'lun–sáb 9:00–21:30 · dom cerrado' },
   hogares: { n: 'Hogares', w: sch(LV, [[10, 14], [17, 20]], [5], [[10, 13.5]]), t: 'lun–vie 10:00–14:00 y 17:00–20:00 · sáb 10:00–13:30' },
-  dealer: { n: 'Autos Valdeiglesias', w: sch(LV, [[9.5, 14], [16.5, 20]], [5], [[10, 14]]), t: 'lun–vie 9:30–14:00 y 16:30–20:00 · sáb 10:00–14:00' },
+  dealer: { n: 'Talleres Pasa y Monta', w: sch(LV, [[9.5, 14], [16.5, 20]], [5], [[10, 14]]), t: 'lun–vie 9:30–14:00 y 16:30–20:00 · sáb 10:00–14:00' },
 };
 function openAt(id, d, h) {
   const H = HOURS[id]; if (!H) return true;
@@ -4835,7 +4835,7 @@ function updOficina() {
 const TRIO = ['daperez', 'joni', 'jonif'];
 const TRIO_L = {
   daperez: {
-    day: ['Aquí en la Corredera con los dos Jonis. El contenido se graba solo.', 'Lo que pasa en el pueblo, lo subo yo antes que nadie.', 'Joni Porroncho y Joni, mis dos fichajes. Bueno, ellos dicen que el fichaje soy yo.', 'Si haces alguna locura, avísame que lo grabo.', 'De noche nos vamos de garitos. Los findes, al Lillo\'s; entre semana, al Valleyglesias.'],
+    day: ['Aquí en La Marquesina con los dos Jonis. El contenido se graba solo.', 'Lo que pasa en el pueblo, lo subo yo antes que nadie.', 'Joni Porroncho y Joni, mis dos fichajes. Bueno, ellos dicen que el fichaje soy yo.', 'Si haces alguna locura, avísame que lo grabo.', 'De noche nos vamos de garitos. Los findes, al Lillo\'s; entre semana, al Valleyglesias.'],
     lillos: ['¡Fiestón en el Lillo\'s! Esto lo estoy emitiendo en directo.', 'Los Jonis ya van tocados, y son las doce.', 'Si se lía, yo grabo y tú repartes.'],
     cueva: ['Entre semana, el Valleyglesias. Más tranquilo, pero con exclusivas igual.', 'Ese billar tiene más historias que el castillo.', 'Joni dice que te reta al billar. No le dejes ganar.'] },
   joni: {
@@ -4843,7 +4843,7 @@ const TRIO_L = {
     lillos: ['¡Esta noche no se duerme! ¡Porroncho en el Lillo\'s!', 'Que no me pongan otra copa, que mañana curro… ¡bueno, venga, la última!', 'Daperez lo está grabando todo. Mañana somos virales.'],
     cueva: ['Aquí en el Valleyglesias, una partidita de billar y a casa. Bueno, eso dije ayer.', 'El camarero ya nos pone lo de siempre sin preguntar.', 'Entre semana se está mejor aquí, sin tanto jaleo.'] },
   jonif: {
-    day: ['Estoy en directo en Pinchegram, ¡saluda a la peña!', 'Aquí en la Corredera con Daperez y el Porroncho, como cada día.', 'Si nos buscas de noche: el finde en el Lillo\'s y entre semana en el Valleyglesias.'],
+    day: ['Estoy en directo en Pinchegram, ¡saluda a la peña!', 'Aquí en La Marquesina con Daperez y el Porroncho, como cada día.', 'Si nos buscas de noche: el finde en el Lillo\'s y entre semana en el Valleyglesias.'],
     lillos: ['Esta noche el Lillo\'s está a reventar.', 'Mi hermana la Fabiola no para de bailar, mírala.', '¡Saluda, que estamos en directo desde el Lillo\'s!'],
     cueva: ['¿Echamos un billar? El que pierde paga la ronda.', 'Directo tranquilo hoy desde el Valleyglesias.', 'Entre semana el Valleyglesias es nuestra casa.'] },
 };
@@ -4936,7 +4936,7 @@ function updNightEvents(dt) {
   }
 }
 
-// ---------- Donde Gorito (pub de noche frente a la Corredera) ----------
+// ---------- Donde Gorito (pub de noche frente a La Marquesina) ----------
 let goritoDoor = null;
 const RED_N = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 function buildGorito() {
@@ -4968,7 +4968,7 @@ function buildGorito() {
   const ch = CHARS[CHARS.length - 1]; ch.y0 = IY; ch.hx = ch.x; ch.hz = ch.z; ch.g.position.set(ch.x, IY + .08, ch.z);
   DOORS.push({ room: 'gorito', x: ox + 3.4, z: oz + 1.3, r: 1.6, label: 'Jugar al billar (1 €)', short: 'BILLAR', act: () => openGame('billar') });
   DOORS.push({ room: 'gorito', x: ox - 3.5, z: oz + 3.3, r: 1.7, label: 'Jugar a la ruleta', short: 'RULETA', act: roulette });
-  // puerta en la calle, frente a la Plaza de la Corredera
+  // puerta en la calle, frente a la La Marquesina
   const p = roadPointNear({ x: POI.corredera.x + 14, z: POI.corredera.z + 10 }); goritoDoor = p; DOORS_POS.gorito = p;
   const g = new THREE.Group(), yy = hgt(p.x, p.z);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(.9, .07, 6, 24), new THREE.MeshBasicMaterial({ color: 0xff5cc8 })); ring.rotation.x = Math.PI / 2; ring.position.y = .1; g.add(ring);
@@ -5323,7 +5323,7 @@ function buildGary() {
   finishRoom(R); glow(ox, IY + 3.38, oz, 1, .3);
   wallSign('Casa de la abuela de Gary', ox - 1.6, y + 2.75, oz - HD + .03, 0, 2.2, .4, '#5d3b22', '#efe6d0');
   DOORS.push({ room: 'gary', x: ox, z: oz + .7, r: 1.3, label: 'Abrir los cajones (alijo)', short: 'ALIJO', act: stashDlg });
-  DOORS.push({ room: 'gary', x: ox + 3.7, z: oz - 1.6, r: 1.2, label: 'Salir al balcón', short: 'BALCÓN', act: () => { S.tox = Math.max(0, (S.tox || 0) - .1); hint('Sales al balcón: la Corredera a tus pies. Aire fresco.', 3); } });
+  DOORS.push({ room: 'gary', x: ox + 3.7, z: oz - 1.6, r: 1.2, label: 'Salir al balcón', short: 'BALCÓN', act: () => { S.tox = Math.max(0, (S.tox || 0) - .1); hint('Sales al balcón: La Marquesina a tus pies. Aire fresco.', 3); } });
   DOORS.push({ room: 'gary', x: ox - 2.2, z: oz + 2.3, r: 1.1, label: 'Ver la tele de la abuela', short: 'TELE', act: () => hint(pickM(['Echan un concurso de los de toda la vida. La abuela lo tendría puesto a todo volumen.', 'Noticias: «Aumentan los controles de la Guardia Civil en la Sierra Oeste».', 'Telenovela. Alguien ha descubierto que su hermano es su padre.']), 3.5) });
   const od = DOORS.find(d => d.id === 'ortiz'); const p = od ? { x: od.x + 3.2, z: od.z } : roadPointNear(POI.corredera);
   const g = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(.8, .06, 6, 24), new THREE.MeshBasicMaterial({ color: 0xc9a227 })); ring.rotation.x = Math.PI / 2; ring.position.y = .1; g.add(ring);
@@ -5389,14 +5389,14 @@ function buildNewChars() {
     o.push(['Pasarle la chusta', () => dlgText('Paco Alexis', fxS.list.some(f => f.id === 'maria' || f.id === 'polen' || f.id === 'dry') ? '¡Gracias, tío! Unos tiritos y como nuevo. Pagarte no te pago, que no tengo un duro.' : '¿Qué chusta? Si no llevas nada, mentiroso.')]);
     return o; }; al.lines = al.lines.concat(['No tengo un duro, pero tengo mucha conversación.']); }
 }
-const AARON_L = ['¿Tú te has fijado en que las palomas de la iglesia nunca duermen? Son drones, tío.', 'El pantano lo vaciaron en los 90 para esconder algo. Yo lo sé.', 'El castillo tiene un túnel hasta Pelayos. Lo usan los de Pelayos para venir a robarnos las fiestas.', 'Las farolas nuevas graban lo que dices. Por eso hablo bajito.', 'El 551 no va a Madrid. Da vueltas y te deja en el mismo sitio, y tú no te das cuenta.', 'Los reptilianos se reúnen en el Ayuntamiento los martes. Por eso cierran tarde.', 'Si miras el castillo desde la Corredera a las tres de la mañana, se ve una luz. Señales.', 'La Lola sabe cosas. Muchas cosas.'];
+const AARON_L = ['¿Tú te has fijado en que las palomas de la iglesia nunca duermen? Son drones, tío.', 'El pantano lo vaciaron en los 90 para esconder algo. Yo lo sé.', 'El castillo tiene un túnel hasta Pelayos. Lo usan los de Pelayos para venir a robarnos las fiestas.', 'Las farolas nuevas graban lo que dices. Por eso hablo bajito.', 'El 551 no va a Madrid. Da vueltas y te deja en el mismo sitio, y tú no te das cuenta.', 'Los reptilianos se reúnen en el Ayuntamiento los martes. Por eso cierran tarde.', 'Si miras el castillo desde La Marquesina a las tres de la mañana, se ve una luz. Señales.', 'La Lola sabe cosas. Muchas cosas.'];
 const AARON_M = [
   ['Las antenas del castillo', 'Ve al castillo y mira si la antena emite. Luego baja a la iglesia y comprueba si las palomas reaccionan.', ['castillo', 'iglesia']],
   ['El submarino del pantano', 'Hay un submarino en el pantano. Ve a mirar al muro, luego al chiringuito, y cuéntame.', ['pantano', 'chopera']],
   ['Los reptilianos del Ayuntamiento', 'Ve a fisgar al Ayuntamiento. Si te ven… corre.', ['ayto', 'WANTED']],
   ['El túnel a Pelayos', 'El túnel empieza en el castillo y sale por la ermita. Compruébalo antes de que lo tapen.', ['castillo', 'cristo']],
   ['Las luces de la plaza de toros', 'Anoche vi luces en la plaza de toros. Ve, y luego al polideportivo, que es donde aterrizan.', ['toros', 'deportes']],
-  ['El 551 fantasma', 'Coge nota: ve a la parada de la Corredera y luego a la piscina. Si el bus te sigue, es que tengo razón.', ['corredera', 'piscina']],
+  ['El 551 fantasma', 'Coge nota: ve a la parada de La Marquesina y luego a la piscina. Si el bus te sigue, es que tengo razón.', ['corredera', 'piscina']],
 ];
 let aaronN = 0, aaronT = 120, aaronOffer = null;
 function aaronNewOffer() {
@@ -6436,7 +6436,7 @@ function betterTextures() {
 let CLOUD = null, cloudT = 0, cloudDirty = false, cloudBusy = false;
 function applySave(sv) {
   S.money = sv.money || 0; S.done = sv.done || {}; if (sv.hq !== undefined) S.hq = sv.hq;
-  for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party', 'valde', 'petTrophy', 'samuInv']) if (sv[k] !== undefined) S[k] = sv[k];
+  for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party', 'valde', 'petTrophy', 'samuInv', 'bets', 'okupa', 'okupaDay']) if (sv[k] !== undefined) S[k] = sv[k];
   try { localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { }
   updMoney(); updWeapHUD(); if (typeof updMarkers === 'function') updMarkers();
 }
@@ -6455,7 +6455,7 @@ async function cloudPush() {
   cloudBusy = false;
 }
 function hookSave() {
-  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); sv.ts = Date.now(); sv.valde = S.valde; sv.petTrophy = S.petTrophy; sv.samuInv = S.samuInv; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } cloudDirty = true; };
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); sv.ts = Date.now(); sv.valde = S.valde; sv.petTrophy = S.petTrophy; sv.samuInv = S.samuInv; sv.bets = S.bets; sv.okupa = S.okupa; sv.okupaDay = S.okupaDay; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } cloudDirty = true; };
   addEventListener('visibilitychange', () => { if (document.hidden) { save(); cloudPush(); } });
   cloudInit();
 }
@@ -7016,7 +7016,7 @@ function buildIES() {
       { to: 'q_ies_porton', txt: 'Revienta el candado del portón y pinta «LIBERTAD» en la fachada', k: 1.2, done: '«LIBERTAD». El portón ya no cierra.', heat: 1 },
       { wanted: 1, txt: 'Los conserjes han llamado a la Guardia Civil. ¡Despístalos!' },
     ],
-    after: () => { S.fame = (S.fame || 0) + 300; if (typeof gangAdd === 'function') gangAdd(3); save(); banner('¡EL TOLOSA ES LIBRE!', 'Los alumnos te sacan a hombros por la Corredera', 3.5); iesFreed(); } });
+    after: () => { S.fame = (S.fame || 0) + 300; if (typeof gangAdd === 'function') gangAdd(3); save(); banner('¡EL TOLOSA ES LIBRE!', 'Los alumnos te sacan a hombros por La Marquesina', 3.5); iesFreed(); } });
   if (S.done && S.done.boicot) iesFreed();
 }
 function iesFreed() {
@@ -7030,6 +7030,465 @@ function iesFreed() {
 function buildBlock21() { try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); S.petTrophy = sv.petTrophy; S.samuInv = sv.samuInv; } catch (e) { }
   buildPetanca(); buildSamu(); fixBikes(); buildPiolinMission(); buildIES(); wrapDoorHours(); if (window.__game) Object.assign(window.__game, { PET, petStart, samuTonight, CHARS, POI }); }
 function updBlock21(dt) { updPetanca(dt); updSamu(); updBikes(dt); }
+
+
+// =====================================================================
+//  BLOQUE 22 · motos de verdad, BET SMV (ruleta, caballos, póker y
+//  apuestas deportivas con supercuotas de El Valde + app betsmv),
+//  okupas (Kaka), Talleres Pasa y Monta, La Lola por todo el pueblo
+// =====================================================================
+
+// ---------- motos y patinetes con cuerpo ----------
+bikeGeo = function (kind, color) {
+  const T = BIKE_T[kind], C = col(color), K = col('#151515'), G = col('#3a3d42'), Mt = col('#b8c0c6'), L = col('#fff6c8'), R = col('#d01010'), P = [];
+  const tyre = (r, w) => { const g = new THREE.CylinderGeometry(r, r, w, 16); g.rotateZ(Math.PI / 2); return g; };
+  const wheel = (z, r, w) => { P.push([tyre(r, w), M4(0, r, z, 0, 0, 0, 1, 1, 1), K], [tyre(r * .62, w + .01), M4(0, r, z, 0, 0, 0, 1, 1, 1), Mt]); };
+  const b = (x, y, z, rx, sx, sy, sz, c) => P.push([BOX, M4(x, y, z, rx, 0, 0, sx, sy, sz), c]);
+  if (kind === 'scooter') { // patinete eléctrico
+    wheel(.42, .11, .07); wheel(-.42, .11, .07);
+    b(0, .16, 0, 0, .19, .06, .86, C); b(0, .16, -.47, .5, .12, .04, .16, C); // plataforma y guardabarros
+    b(0, .62, .44, -.12, .07, 1.0, .07, G); b(0, 1.1, .5, 0, .56, .045, .045, G); // mástil y manillar
+    for (const x of [-.27, .27]) b(x, 1.1, .5, 0, .07, .06, .06, K); b(0, .98, .55, 0, .1, .07, .05, L); b(0, .3, -.47, 0, .08, .04, .04, R);
+    return merge(P);
+  }
+  const r = T.wr;
+  if (kind === 'ciclo') { // scooter tipo vespa
+    wheel(.62, r, .14); wheel(-.6, r, .16);
+    b(0, .32, 0, 0, .36, .08, .72, G); // suelo
+    b(0, .62, .43, -.18, .46, .7, .12, C); // escudo delantero
+    b(0, .5, -.38, 0, .42, .42, .62, C); b(0, .78, -.32, 0, .34, .1, .6, K); // carrocería trasera y asiento
+    b(0, .45, .62, 0, .18, .18, .3, C); // guardabarros delantero
+    b(0, 1.02, .5, 0, .6, .05, .05, G); b(0, .98, .56, 0, .2, .12, .1, C); b(0, .98, .62, 0, .12, .08, .03, L);
+    b(0, .6, -.72, 0, .24, .08, .04, R); b(.16, .22, -.55, 0, .07, .07, .32, Mt);
+    return merge(P);
+  }
+  if (kind === 'cross') { // moto de campo
+    wheel(.68, r, .12); wheel(-.62, r * .95, .15);
+    b(0, r + .2, 0, 0, .22, .3, .5, G); // motor
+    b(0, r * 2 + .2, .16, -.08, .26, .2, .42, C); b(0, r * 2 + .25, -.3, -.04, .24, .09, .68, K); // depósito y asiento largo
+    b(0, r * 2 + .25, .74, .35, .2, .03, .42, C); b(0, r * 2 + .22, -.72, -.3, .2, .03, .4, C); // guardabarros altos
+    b(0, r * 2 + .3, .58, -.3, .3, .26, .04, col('#ffffff')); // placa de número
+    for (const x of [-.09, .09]) b(x, r + .42, .62, -.35, .04, .78, .04, Mt); // horquilla
+    b(0, r * 2 + .48, .52, 0, .7, .04, .04, G); for (const x of [-.36, .36]) b(x, r * 2 + .48, .52, 0, .08, .06, .06, K);
+    b(.17, r + .45, -.38, -.25, .07, .07, .55, Mt); // escape
+    return merge(P);
+  }
+  // moto de carretera
+  wheel(.78, r, .15); wheel(-.72, r, .19);
+  b(0, r + .18, .02, 0, .3, .34, .56, G); // motor
+  b(0, r * 2 + .2, .22, -.1, .36, .24, .48, C); // depósito
+  b(0, r * 2 + .2, -.32, 0, .3, .1, .52, K); // asiento
+  b(0, r * 2 + .16, -.72, -.25, .24, .16, .36, C); b(0, r * 2 + .12, -.92, 0, .16, .06, .04, R); // colín y piloto
+  b(0, r * 2 + .3, .66, -.45, .44, .42, .16, C); b(0, r * 2 + .56, .6, -.8, .3, .02, .2, col('#8fb3c9')); // carenado y cúpula
+  b(0, r * 2 + .26, .75, 0, .16, .1, .04, L); // faro
+  for (const x of [-.11, .11]) b(x, r + .38, .72, -.4, .045, .7, .045, Mt); // horquilla
+  b(0, r * 2 + .42, .5, 0, .66, .04, .04, G); for (const x of [-.34, .34]) b(x, r * 2 + .42, .5, 0, .09, .06, .06, K);
+  b(0, r + .15, .8, -.3, .18, .04, .36, C); // guardabarros delantero
+  b(.2, r + .14, -.42, -.12, .1, .1, .62, Mt); // escape
+  return merge(P);
+};
+function rebuildBikes() { for (const c of cars) if (c.bike) { c.mesh.geometry = bikeGeo(c.bike, c.bikeColor || pickM(['#b71c1c', '#1a237e', '#111', '#ececec', '#f57c00', '#2e7d32'])); c.mesh.scale.setScalar(c.bike === 'scooter' ? 1.15 : 1.08); if (c.burnt) c.mesh.geometry = bikeGeo(c.bike, '#1c1c1c'); } }
+
+// ---------- La Marquesina (antes La Marquesina) ----------
+function renameMarquesina() { if (POI.corredera) POI.corredera.name = 'La Marquesina'; }
+
+// ---------- utilidades de fichas ----------
+let betAmt = 10;
+function chipOpt(back) { return ['Ficha: ' + betAmt + ' € (cambiar)', () => { betAmt = betAmt === 5 ? 10 : betAmt === 10 ? 20 : betAmt === 20 ? 50 : betAmt === 50 ? 100 : 5; back(); }]; }
+function canBet() { if (S.money < betAmt) { hint('No te llega para esa ficha', 2); return false; } S.money -= betAmt; updMoney(); return true; }
+function payWin(n) { S.money += n; updMoney(); save(); uiSnd('cash'); }
+
+// ---------- ruleta ----------
+const ROJOS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+function ruletaDlg() {
+  const bet = (k, pay, test) => () => { if (!canBet()) return; closeDlg(); const n = Math.floor(Math.random() * 37), c = n === 0 ? 'verde' : ROJOS.has(n) ? 'rojo' : 'negro'; uiSnd('click');
+    banner('🎡 …', 'No va más', 1.4); setTimeout(() => { const w = test(n); banner(`${n} ${c.toUpperCase()}`, w ? `¡Ganas ${betAmt * pay} €!` : 'La banca gana', 2.4); if (w) payWin(betAmt * pay); else save(); setTimeout(ruletaDlg, 2500); }, 1500); };
+  openDlg({ name: 'Ruleta · BET SMV', text: `Hagan sus apuestas. Ficha de ${betAmt} €. Llevas ${Math.floor(S.money)} €.`, opts: [
+    ['Rojo (x2)', bet('rojo', 2, n => ROJOS.has(n))], ['Negro (x2)', bet('negro', 2, n => n && !ROJOS.has(n))], ['Par (x2)', bet('par', 2, n => n && n % 2 === 0)],
+    ['Pleno al 7 (x36)', bet('7', 36, n => n === 7)], ['Pleno al 17 (x36)', bet('17', 36, n => n === 17)], ['Al 0 (x36)', bet('0', 36, n => n === 0)], chipOpt(ruletaDlg), ['Levantarse', closeDlg]] });
+}
+
+// ---------- carreras de caballos ----------
+const HORSES = [['Relámpago de Gredos', 2.2], ['Rocinante', 9], ['El Muro', 3.5], ['Pelayera Veloz', 6], ['Torito Bravo', 4], ['Chopera', 14]];
+let raceUI = null;
+function caballosDlg() {
+  openDlg({ name: 'Carreras de caballos · BET SMV', text: `Próxima carrera en el hipódromo virtual. Ficha de ${betAmt} €. ¿A qué caballo vas?`, opts: [
+    ...HORSES.map(([n, o], i) => [`${n} · cuota ${o.toFixed(1)}`, () => { if (!canBet()) return; closeDlg(); runRace(i); }]), chipOpt(caballosDlg), ['Nada', closeDlg]] });
+}
+function runRace(pick) {
+  if (!raceUI) { raceUI = document.createElement('div'); raceUI.id = 'raceUI'; document.body.appendChild(raceUI);
+    const st = document.createElement('style'); st.textContent = `#raceUI{position:fixed;inset:auto 8px 16px 8px;max-width:560px;margin:auto;z-index:36;background:#0d3b1e;border:3px solid #c9a227;border-radius:12px;padding:10px;color:#fff;font-weight:700;display:none}#raceUI.on{display:block}#raceUI .ln{position:relative;height:26px;border-bottom:1px dashed #ffffff33;font-size:12px}#raceUI .ln span{position:absolute;left:0;top:5px;white-space:nowrap}#raceUI .ln.me span{color:#ffd23f}#raceUI .h{position:absolute;top:0;font-size:22px;transform:scaleX(-1)}#raceUI .fin{position:absolute;right:6px;top:0;bottom:0;width:4px;background:repeating-linear-gradient(#fff 0 4px,#000 4px 8px)}`; document.head.appendChild(st); }
+  raceUI.innerHTML = '<div style="text-align:center;margin-bottom:4px">🏇 Hipódromo BET SMV</div>' + HORSES.map(([n], i) => `<div class="ln${i === pick ? ' me' : ''}"><span>${n}</span><i class="h" id="hz${i}" style="left:0">🐎</i><div class="fin"></div></div>`).join('');
+  raceUI.classList.add('on');
+  const pos = HORSES.map(() => 0), sp = HORSES.map(([, o]) => 1 / Math.sqrt(o)); let winner = -1, last = performance.now();
+  const tick = now => { const dt = Math.min(.05, (now - last) / 1000); last = now;
+    for (let i = 0; i < pos.length; i++) { pos[i] += dt * (sp[i] * .14 + Math.random() * .06); const el = $('hz' + i); if (el) el.style.left = `calc(${Math.min(1, pos[i]) * 88}% )`; if (winner < 0 && pos[i] >= 1) winner = i; }
+    if (winner < 0) return requestAnimationFrame(tick);
+    const o = HORSES[pick][1], w = winner === pick; banner(w ? '¡TU CABALLO GANA!' : 'Gana ' + HORSES[winner][0], w ? `+${Math.round(betAmt * o)} €` : 'Otra vez será', 2.6);
+    if (w) payWin(Math.round(betAmt * o)); else save(); setTimeout(() => raceUI.classList.remove('on'), 2600);
+  };
+  requestAnimationFrame(tick);
+}
+
+// ---------- póker (cinco cartas, contra Igli) ----------
+const SUITS = ['♠', '♥', '♦', '♣'], RANKS = '23456789TJQKA';
+function deck() { const d = []; for (const s of SUITS) for (let r = 0; r < 13; r++) d.push({ r, s }); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; }
+function cardTxt(c) { return (RANKS[c.r] === 'T' ? '10' : RANKS[c.r]) + c.s; }
+function handVal(h) {
+  const rs = h.map(c => c.r).sort((a, b) => b - a), cnt = {}; for (const r of rs) cnt[r] = (cnt[r] || 0) + 1;
+  const groups = Object.entries(cnt).map(([r, n]) => [n, +r]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  const flush = h.every(c => c.s === h[0].s), uniq = [...new Set(rs)]; let straight = uniq.length === 5 && rs[0] - rs[4] === 4; if (uniq.join() === '12,3,2,1,0') straight = true;
+  const cat = straight && flush ? 8 : groups[0][0] === 4 ? 7 : groups[0][0] === 3 && groups[1][0] === 2 ? 6 : flush ? 5 : straight ? 4 : groups[0][0] === 3 ? 3 : groups[0][0] === 2 && groups[1][0] === 2 ? 2 : groups[0][0] === 2 ? 1 : 0;
+  return [cat, ...groups.map(g => g[1])];
+}
+const HAND_N = ['Carta alta', 'Pareja', 'Doble pareja', 'Trío', 'Escalera', 'Color', 'Full', 'Póker', 'Escalera de color'];
+function cmpHand(a, b) { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; }
+function pokerDlg() {
+  openDlg({ name: 'Sala de póker · BET SMV', text: `Mesa de cinco cartas. En la mesa está Igli, como siempre. Ciega: ${betAmt} €.`, opts: [['Repartir', () => {
+    if (!canBet()) return; const d = deck(), me = d.slice(0, 5), ig = d.slice(5, 10), vm = handVal(me), vi = handVal(ig);
+    dlgText('Igli', `Tus cartas: ${me.map(cardTxt).join('  ')} (${HAND_N[vm[0]]}). Igli te mira: «${pickM(['Voy con todo, hermano.', 'Hoy me toca, lo noto.', 'Tú no sabes lo que llevo yo.'])}»`);
+    setOpts([[`Ir (otros ${betAmt} €)`, () => { if (S.money < betAmt) return hint('No te llega', 2); S.money -= betAmt; updMoney(); const r = cmpHand(vm, vi);
+      dlgText('Igli', `Igli enseña: ${ig.map(cardTxt).join('  ')} (${HAND_N[vi[0]]}). ` + (r > 0 ? `¡Ganas ${betAmt * 4} €! Igli: «Me has robado, eso es trampa».` : r < 0 ? 'Gana Igli. «¡JAJA! Esto va directo al club de la carretera».' : 'Empate. Os devolvéis lo vuestro.'));
+      if (r > 0) payWin(betAmt * 4); else if (r === 0) payWin(betAmt * 2); else save(); setOpts([['Otra mano', pokerDlg], ['Me levanto', closeDlg]]); }],
+    ['Retirarse', () => { save(); dlgText('Igli', '«Cobarde. Así no se hace uno rico.»'); setOpts([['Otra mano', pokerDlg], ['Me levanto', closeDlg]]); }]]);
+  }], chipOpt(pokerDlg), ['Nada', closeDlg]] });
+}
+
+// ---------- apuestas deportivas (con supercuotas de El Valde) ----------
+const RIVALES = ['CD Pelayos', 'Navas del Rey CF', 'CD Cadalso', 'Villa del Prado', 'Robledo de Chavela', 'Cenicientos CF', 'Aldea del Fresno', 'Chapinería'];
+function matchesFor(day) {
+  const R = seeded(day * 131 + 7), list = [], wd = day % 7;
+  const valde = wd >= 5 ? true : R() < .35;
+  if (valde) { const riv = RIVALES[Math.floor(R() * RIVALES.length)], p = .42 + R() * .14; list.push({ id: day + '-v', a: 'El Valde', b: riv, pA: p, pD: .25, super: true }); }
+  for (let i = 0; i < 3; i++) { const a = RIVALES[Math.floor(R() * RIVALES.length)]; let b = RIVALES[Math.floor(R() * RIVALES.length)]; if (b === a) b = RIVALES[(RIVALES.indexOf(a) + 3) % RIVALES.length]; const p = .3 + R() * .35; list.push({ id: day + '-' + i, a, b, pA: p, pD: .24 }); }
+  for (const m of list) { const pB = Math.max(.12, 1 - m.pA - m.pD), mg = m.super ? 1.35 : .92; m.o = [m.pA, m.pD, pB].map(p => Math.max(1.1, Math.round(mg / p * 100) / 100)); m.pB = pB; }
+  return list;
+}
+function sportsBets() {
+  S.bets = S.bets || []; const day = S.dayN || 0, list = matchesFor(day);
+  const opts = [];
+  for (const m of list) {
+    const lab = (m.super ? '🔥 SUPERCUOTA · ' : '') + `${m.a} – ${m.b}`;
+    opts.push([lab + `  (1: ${m.o[0]} · X: ${m.o[1]} · 2: ${m.o[2]})`, () => {
+      dlgText('BET SMV', `${m.a} – ${m.b}. Se juega esta tarde y se cobra mañana. Ficha: ${betAmt} €.${m.super ? ' Supercuota solo para el partido de El Valde.' : ''}`);
+      setOpts([[`Gana ${m.a} (${m.o[0]})`, () => placeBet(m, 0)], [`Empate (${m.o[1]})`, () => placeBet(m, 1)], [`Gana ${m.b} (${m.o[2]})`, () => placeBet(m, 2)], chipOpt(sportsBets), ['Atrás', sportsBets]]);
+    }]);
+  }
+  const pend = S.bets.filter(b => !b.res);
+  opts.push(['Mis apuestas (' + pend.length + ' pendientes)', () => { dlgText('BET SMV', pend.length ? pend.map(b => `${b.lab}: ${['1', 'X', '2'][b.pick]} · ${b.amt} € a ${b.odd}`).join(' | ') : 'No tienes apuestas pendientes.'); setOpts([['Atrás', sportsBets]]); }]);
+  opts.push(['Cerrar', closeDlg]);
+  openDlg({ name: 'Apuestas deportivas · BET SMV', text: `Partidos de hoy (${DIAS[dow()]}). Ficha: ${betAmt} €.`, opts });
+}
+function placeBet(m, pick) {
+  if (S.bets.some(b => b.mid === m.id && !b.res)) return dlgText('BET SMV', 'Ya tienes una apuesta en ese partido.');
+  if (!canBet()) return; S.bets.push({ mid: m.id, day: S.dayN, pick, amt: betAmt, odd: m.o[pick], lab: `${m.a} – ${m.b}`, p: [m.pA, m.pD, m.pB] }); if (S.bets.length > 40) S.bets.splice(0, S.bets.length - 40); save();
+  dlgText('BET SMV', `Apuesta hecha: ${betAmt} € a ${m.o[pick]}. Mañana sabrás si cobras.`); setOpts([['Otra apuesta', sportsBets], ['Cerrar', closeDlg]]);
+}
+function resolveBets() {
+  if (!S.bets) return; let won = 0, lost = 0, msg = [];
+  for (const b of S.bets) { if (b.res || b.day >= S.dayN) continue; const R = seeded(parseInt(b.mid) * 977 + b.mid.length * 13 + (b.mid.endsWith('v') ? 5 : b.mid.charCodeAt(b.mid.length - 1))); const x = R(); const out = x < b.p[0] ? 0 : x < b.p[0] + b.p[1] ? 1 : 2;
+    b.res = out === b.pick ? 'win' : 'lose'; if (b.res === 'win') { const n = Math.round(b.amt * b.odd); won += n; S.money += n; } else lost += b.amt; msg.push(`${b.lab}: ${['1', 'X', '2'][out]}`); }
+  if (msg.length) { updMoney(); save(); banner('BET SMV · resultados', won ? `¡Cobras ${won} €!` : 'No ha entrado ninguna', 3); hint(msg.join(' · '), 5); }
+}
+
+// ---------- el local BET SMV ----------
+function buildBetSMV() {
+  const C = POI.corredera; if (!C) return;
+  const R = roomShell('betsmv', 29, 14, 10, '#0f3d2a', '#1b1b1b', '#0b0b0b'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  for (let i = 0; i < 14; i++) for (let j = 0; j < 10; j++) if ((i + j) % 2) G.box(ox - 6.5 + i, y + .004, oz - 4.5 + j, .5, .004, .5, 1, 0, col('#123d2b'));
+  // ruleta
+  G.box(ox - 4, y, oz - 1.5, 1.3, .8, .8, 1, 0, col('#3e2716'), col('#0b6e3a')); const wh = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .08, 24), new THREE.MeshLambertMaterial({ color: 0x5a2e14 })); wh.position.set(ox - 4.8, y + .85, oz - 1.5); scene.add(wh);
+  const wt = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .09, 24), new THREE.MeshBasicMaterial({ color: 0xc62828 })); wt.position.copy(wh.position); scene.add(wt); BET.wheel = wh;
+  // póker
+  const pk = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, .08, 24), new THREE.MeshLambertMaterial({ color: 0x0b6e3a })); pk.position.set(ox + 3.6, y + .78, oz + 1.2); scene.add(pk);
+  G.box(ox + 3.6, y, oz + 1.2, .25, .74, .25, 1, 0, col('#3e2716'));
+  // pantallas de caballos y de deportes
+  wallSign('🏇 CARRERAS EN DIRECTO\nRelámpago de Gredos 2.2 · El Muro 3.5 · Torito Bravo 4.0', ox - 3, y + 2.3, oz - 4.96, 0, 4.4, 1.3, '#fff', '#0d3b1e');
+  const ms = matchesFor(S.dayN || 0).slice(0, 3).map(m => `${m.super ? '🔥 ' : ''}${m.a} – ${m.b}  ${m.o.join(' / ')}`).join('\n');
+  wallSign('⚽ APUESTAS DEPORTIVAS\n' + ms, ox + 3, y + 2.3, oz - 4.96, 0, 4.6, 1.5, '#ffe066', '#111');
+  wallSign('BET SMV', ox, y + 3.05, oz - 4.96, 0, 2.4, .5, '#111', '#ffd23f');
+  for (let i = 0; i < 3; i++) G.box(ox + 5.6, y, oz - 3 + i * 1.3, .35, 1.4, .45, 1, 0, col('#222'), col('#ffd23f')); // terminales
+  finishRoom(R); for (const x of [-4, 0, 4]) glow(ox + x, y + 3.38, oz, 2, .25, 0xfff2c0);
+  for (const [z, c] of [[-4.96, 0xffd23f], [4.96, 0x2fe7ff]]) { const n = new THREE.Mesh(new THREE.PlaneGeometry(13.8, .07), new THREE.MeshBasicMaterial({ color: c })); n.position.set(ox, y + 3.18, oz + z); if (z > 0) n.rotation.y = Math.PI; scene.add(n); }
+  DOORS.push({ room: 'betsmv', x: ox - 4, z: oz - .4, r: 1.6, label: 'Ruleta', short: 'RULETA', act: ruletaDlg });
+  DOORS.push({ room: 'betsmv', x: ox - 3, z: oz - 3.6, r: 1.8, label: 'Carreras de caballos', short: 'CABALLOS', act: caballosDlg });
+  DOORS.push({ room: 'betsmv', x: ox + 3.6, z: oz + 2.6, r: 1.6, label: 'Sala de póker (contra Igli)', short: 'PÓKER', act: pokerDlg });
+  DOORS.push({ room: 'betsmv', x: ox + 4.8, z: oz - 1.7, r: 1.8, label: 'Apuestas deportivas', short: 'APOSTAR', act: sportsBets });
+  roomNPC('betsmv', ox + 3.6, oz + .1, 0, ['#6a1b9a', '#d9a066', '#263238', '#111'], 'Igli').talk = pokerDlg;
+  roomNPC('betsmv', ox - 4, oz - 2.4, 0, ['#111', '#e0ac83', '#111', '#2b1d14'], 'Crupier').talk = ruletaDlg;
+  for (const [x, z] of [[-2.6, -1.2], [-5.2, -.6], [5, -3.4], [4.6, 2.2], [2.3, 1.4], [-1.5, -3.6]]) roomNPC('betsmv', ox + x, oz + z, Math.random() * 6.28, [pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#bbb', '#2b1d14'])], null);
+  ROOM_NAMES.betsmv = 'BET SMV · Casa de apuestas';
+  placeDoor('betsmv', C.x + 4, C.z + 38, 'Entrar en BET SMV (casa de apuestas)', 'ENTRAR', () => enterRoom('betsmv'), 'BET SMV', 'rgba(15,61,42,.95)');
+  HOURS.betsmv = { n: 'BET SMV', w: sch(ALLD, [[10, 26]]), t: 'todos los días 10:00–2:00' };
+  POI.d_betsmv = { id: 'd_betsmv', name: 'BET SMV', x: DOORS_POS.betsmv.x, z: DOORS_POS.betsmv.z, kind: 'shop', rp: DOORS_POS.betsmv };
+}
+const BET = {};
+
+// ---------- app betsmv en el móvil ----------
+function wireBetApp() {
+  const radio = document.querySelector('[data-app="radio"]'); if (!radio) return;
+  const btn = document.createElement('button'); btn.className = 'app'; btn.dataset.app = 'bet'; btn.innerHTML = '<i style="background:#0f3d2a;color:#ffd23f;font-size:11px">BET</i>betsmv'; radio.after(btn);
+  btn.onclick = () => { closePhone(); sportsBets(); };
+}
+
+// ---------- okupas: Kaka ----------
+let kaka = null, okupaCops = [];
+function ownedHouses() { return PROPS.filter(p => p.kind === 'casa' && S.props[p.id]); }
+let okT = 30;
+function updOkupa(dt) {
+  if (S.okupa || S.mission || S.inside) return;
+  okT -= dt; if (okT > 0) return; okT = 45;
+  const hs = ownedHouses(); if (!hs.length) return;
+  if (S.okupaDay === S.dayN) return;
+  if (Math.random() < .08) { const h = pickM(hs); S.okupa = h.id; S.okupaDay = S.dayN; save(); banner('¡TE HAN OKUPADO LA CASA!', h.name + ' · Un tal Kaka se ha metido dentro', 4); uiSnd('fail'); }
+}
+function hookOkupa() {
+  for (const pr of PROPS) {
+    const d = DOORS.find(dd => dd.id === 'prop_' + pr.id); if (!d) continue; const act = d.act;
+    d.act = () => { if (S.okupa === pr.id) return okupaDoor(pr); return act(); };
+  }
+}
+function okupaDoor(pr) {
+  if (S.mission && S.mission.id === 'okupa') return hint('Los agentes: «Espere fuera, que ya sale»', 2);
+  openDlg({ name: 'Kaka (desde la ventana)', text: pickM(['¡Esta casa ahora es mía, colega! Ley de okupación, búscala.', '¿Qué miras? Aquí vivo yo ahora. Y la nevera también es mía.', 'Si entras te denuncio yo a ti. JAJAJA.']), opts: [
+    ['Llamar a la Guardia Civil', () => { closeDlg(); startOkupa(pr); }],
+    ['Echarle yo a hostias', () => dlgText('Kaka', '¡Allanamiento! ¡Socorro! Si me tocas, te denuncio y la casa es mía para siempre. Mejor ve al cuartel, que así no te comes tú el marrón.')],
+    ['Ya volveré', closeDlg]] });
+}
+function startOkupa(pr) {
+  const gc = POI.gc || POI.ayto; qPOI('q_cuartel', 'Cuartel de la Guardia Civil', gc.x, gc.z); POI.q_okupa = { id: 'q_okupa', name: pr.name, x: pr.x, z: pr.z, kind: 'q', rp: { x: pr.x, z: pr.z } };
+  const m = { id: 'okupa', name: 'Fuera, Kaka', pay: 0, side: true, hidden: 1, steps: [
+    { to: 'q_cuartel', txt: 'Ve al cuartel de la Guardia Civil a denunciar la okupación', k: 1.3, done: 'Los agentes vienen contigo. «Usted tranquilo, que esto lo arreglamos»' },
+    { to: 'q_okupa', txt: 'Vuelve a tu casa con los agentes', k: 1.2, done: 'Los agentes sacan a Kaka a la calle…' },
+    { txt: 'Los agentes miran para otro lado: «Ahí lo tiene, nosotros no hemos visto nada». Dale su merecido a Kaka', custom: { upd: () => okupaFight() } },
+  ], after: () => { S.okupa = null; save(); clearOkupa(); banner('¡CASA RECUPERADA!', 'Kaka se va cojeando calle abajo', 3); } };
+  const i0 = MISSIONS.findIndex(q => q.id === 'okupa'); if (i0 >= 0) MISSIONS.splice(i0, 1); MISSIONS.push(m); startSide(m);
+}
+function okupaFight() {
+  const pr = PROPS.find(p => p.id === S.okupa); if (!pr) return true;
+  if (!kaka) {
+    kaka = newPelayero(pr.x + 2, pr.z + 1, false); kaka.gang = false; kaka.okupa = true; kaka.hp = 110; kaka.st = 'fight';
+    for (const ch of [...kaka.g.children]) if (ch.isSprite) kaka.g.remove(ch);
+    const nm = textSprite('Kaka', .32, '#fff', 'rgba(120,60,0,.85)'); nm.position.y = 2.2; kaka.g.add(nm);
+    for (const s of [-1, 1]) { const g = personMesh('#2f5d3a', pickM(SKINS), '#2f5d3a', '#111', { cap: '#2f5d3a' }); backLabel(g, true); g.position.set(pr.x + s * 3, hgt(pr.x + s * 3, pr.z - 2), pr.z - 2); g.rotation.y = s * 1.2; scene.add(g); okupaCops.push(g); }
+    S.okupaFight = true; hint('Kaka: «¡Esto es abuso policial!» · Agente: «¿Qué abuso? Si estamos aquí de paseo»', 3.5);
+  }
+  return kaka.st === 'down';
+}
+function clearOkupa() { S.okupaFight = false; for (const g of okupaCops) scene.remove(g); okupaCops = []; if (kaka) { const i = brawlers.indexOf(kaka); if (i >= 0) brawlers.splice(i, 1); scene.remove(kaka.g); kaka = null; } }
+function hookCrimeOkupa() { const oc = crime; crime = (n, sev) => { if (S.okupaFight) return; return oc(n, sev); }; }
+
+// ---------- Talleres Pasa y Monta (antes Autos Valdeiglesias), entre el Dia y el Mercadona ----------
+function moveDealer() {
+  const d = DOORS.find(dd => dd.id === 'dealer'); if (!d) return;
+  const o0 = { x: d.x, z: d.z }; for (const o of [...scene.children]) { if ((o.isGroup || o.isMesh) && !cars.some(c => c.mesh === o) && Math.hypot(o.position.x - o0.x, o.position.z - o0.z) < 11 && Math.abs(o.position.y - hgt(o0.x, o0.z)) < 4 && (o.position.x || o.position.z)) scene.remove(o); }
+  const p = roadPointNear({ x: -858, z: 317 }); d.x = p.x; d.z = p.z; Object.defineProperty(d, 'label', { value: 'Talleres Pasa y Monta (coches)', writable: true, configurable: true }); DOORS_POS.dealer = p;
+  if (POI.d_dealer) { POI.d_dealer.x = p.x; POI.d_dealer.z = p.z; POI.d_dealer.rp = p; POI.d_dealer.name = 'Talleres Pasa y Monta'; }
+  // quita el cartel y los coches viejos y pone los nuevos
+  const old = { x: d.x, z: d.z };
+  const g = new THREE.Group(), y = hgt(p.x, p.z);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .08, 6, 28), new THREE.MeshBasicMaterial({ color: 0xf1c40f })); ring.rotation.x = Math.PI / 2; ring.position.y = .1; g.add(ring);
+  const sp = textSprite('TALLERES PASA Y MONTA', .75, '#111', 'rgba(241,196,15,.95)'); sp.position.y = 3.3; g.add(sp); g.position.set(p.x, y, p.z); scene.add(g);
+  const r = nearSeg(p.x, p.z, 40, s => s.drive); if (r) { const s = r.s; for (let i = 0; i < 3; i++) { const c = CARSHOP[i + 1], m = new THREE.Mesh(carGeo2(c.color, c.v), matV); const off = s.w / 2 + 4.5, along = (i - 1) * 5; m.position.set(p.x + s.dx * along - s.dz * off, y + .3, p.z + s.dz * along + s.dx * off); m.rotation.y = Math.atan2(s.dx, s.dz) + Math.PI / 2; scene.add(m); } }
+}
+
+// ---------- La Lola: un ser andante ----------
+let lolaT = 0;
+function updLola(dt) {
+  const l = chr('lola'); if (!l) return; lolaT -= dt; if (lolaT > 0) return; lolaT = mr(60, 120);
+  if (Math.hypot(player.x - l.x, player.z - l.z) < 70 || l.talking) { lolaT = 15; return; }
+  const spots = ['corredera', 'corredera', 'corredera', 'plazareal', 'iglesia', 'ayto', 'supeco', 'bola2', 'estacion', 'toros', 'salud', 'd_kebab', 'd_mercadona'].map(k => POI[k]).filter(Boolean);
+  const t = pickM(spots), q = roadPointNear({ x: t.x + mr(-12, 12), z: t.z + mr(-12, 12) });
+  l.x = l.hx = q.x; l.z = l.hz = q.z; l.g.position.set(q.x, hgt(q.x, q.z) + .08, q.z);
+}
+
+// ---------- arranque y bucle ----------
+function buildBlock22() {
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of ['bets', 'okupa', 'okupaDay']) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  rebuildBikes(); renameMarquesina(); buildBetSMV(); wireBetApp(); hookOkupa(); hookCrimeOkupa(); moveDealer(); wrapDoorHours();
+  if (window.__game) Object.assign(window.__game, { sportsBets, resolveBets, matchesFor, handVal, startOkupa, PROPS });
+}
+let betDay = null;
+function updBlock22(dt) {
+  if (betDay !== S.dayN) { betDay = S.dayN; resolveBets(); }
+  updOkupa(dt); updLola(dt);
+}
+
+
+// =====================================================================
+//  BLOQUE 23 · Super Alimentación Ayu (La Marquesina), Biblioteca Municipal,
+//  rasca de verdad (se rasca con el dedo), menú e inventario más sencillos
+// =====================================================================
+
+// ---------- apuestas: partidos sin equipos repetidos ----------
+matchesFor = (function (orig) {
+  return function (day) {
+    const R = seeded(day * 131 + 7), pool = RIVALES.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const wd = ((day % 7) + 7) % 7, list = [], valde = wd >= 5 || R() < .35;
+    if (valde) list.push({ id: day + '-v', a: 'El Valde', b: pool.pop(), pA: .42 + R() * .14, pD: .25, super: true });
+    for (let i = 0; i < 3; i++) list.push({ id: day + '-' + i, a: pool.pop(), b: pool.pop(), pA: .3 + R() * .35, pD: .24 });
+    for (const m of list) { const pB = Math.max(.12, 1 - m.pA - m.pD), mg = m.super ? 1.35 : .92; m.o = [m.pA, m.pD, pB].map(p => Math.max(1.1, Math.round(mg / p * 100) / 100)); m.pB = pB; }
+    return list;
+  };
+})(matchesFor);
+
+// ---------- Super Alimentación Ayu ----------
+SHOPS.ayu = { t: 'Super Alimentación Ayu', sub: 'Chuches, bebidas, hielo… y abierto hasta tarde', items: ['chuches', 'patatas', 'pan', 'refresco', 'bebidaE', 'agua', 'cerveza', 'litrona', 'tabaco', 'mechero', 'rasca'] };
+function buildAyu() {
+  const C = POI.corredera; if (!C) return;
+  const R = roomShell('ayu', 30, 6, 14, '#f4f4f0', '#e3d6c3', '#f7f7f4'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  const prod = ['#e53935', '#fdd835', '#43a047', '#1e88e5', '#fb8c00', '#8e24aa', '#ec407a', '#6d4c41', '#00acc1', '#ffffff'];
+  // pared izquierda: estanterías llenas de todo
+  for (let i = 0; i < 4; i++) shelf(G, ox - 2.8, oz - 5.5 + i * 3.1, Math.PI / 2, 3, 2.2, .45, 5, prod, '#cfd8dc');
+  // pared derecha: los cajoncitos rosas de chuches y encima las cajas de patatas
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 18; c++) { const z = oz - 6.2 + c * .62, yy = y + .25 + r * .38;
+    G.box(ox + 2.85, yy, z, .12, .34, .29, 1, 0, col('#e91e63'), col('#f06292')); G.box(ox + 2.72, yy + .05, z, .01, .22, .24, 1, 0, col(pickM(['#fff59d', '#f8bbd0', '#c8e6c9', '#b3e5fc', '#ffccbc']))); }
+  for (let c = 0; c < 12; c++) G.box(ox + 2.75, y + 1.8, oz - 6 + c * .95, .22, .45, .42, 1, 0, col(pickM(['#fdd835', '#ec407a', '#4fc3f7', '#ffb300', '#7cb342'])));
+  G.box(ox + 2.75, y + 1.68, oz, .3, .02, 6.9, 1, 0, col('#eceff1')); G.box(ox + 2.75, y + 1.7 + .5, oz, .3, .02, 6.9, 1, 0, col('#eceff1'));
+  // centro: arcones congeladores, la caja y las bandejas de pan
+  G.box(ox - .4, y, oz + 1.5, .55, .85, 1, 1, 0, col('#ffffff'), col('#c62828')); G.box(ox - .4, y, oz - .8, .55, .85, 1, 1, 0, col('#1565c0'), col('#e3f2fd'));
+  G.box(ox - .2, y, oz + 4.6, 1.1, 1, .5, 1, 0, col('#8d6e63'), col('#efebe9')); // mostrador
+  for (let i = 0; i < 3; i++) { G.box(ox - .9 + i * .55, y + 1, oz + 4.55, .24, .08, .2, 1, 0, col('#d7ccc8')); G.box(ox - .9 + i * .55, y + 1.08, oz + 4.55, .2, .05, .16, 1, 0, col('#e0a96d')); }
+  for (let i = 0; i < 3; i++) G.box(ox - 1.3 + i * .6, y, oz + 3.2, .28, .3, .22, 1, 0, col('#c8a26a')); // cajas «la emilita»
+  // árbol de Navidad, máquina de bolas en la entrada
+  G.box(ox + 1.4, y, oz - 5.2, .5, .1, .5, 1, 0, col('#5d4037')); for (let k = 0; k < 4; k++) G.box(ox + 1.4, y + .1 + k * .35, oz - 5.2, .45 - k * .1, .35, .45 - k * .1, 1, 0, col('#2e7d32'));
+  G.box(ox + 2.1, y, oz + 6.2, .18, .9, .18, 1, 0, col('#c62828')); const gb = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 10), new THREE.MeshLambertMaterial({ color: 0xbfe7ff, transparent: true, opacity: .7 })); gb.position.set(ox + 2.1, y + 1.12, oz + 6.2); scene.add(gb);
+  finishRoom(R); for (let i = 0; i < 4; i++) glow(ox, y + 3.38, oz - 5 + i * 3.3, 1.2, .6, 0xffffff);
+  // gorras y riñoneras colgadas del techo
+  for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6, 0, 6.28, 0, 1.6), new THREE.MeshLambertMaterial({ color: new THREE.Color(pickM(['#212121', '#90a4ae', '#ec407a', '#cddc39', '#1976d2', '#fafafa'])) })); m.position.set(ox + 1.6, y + 2.75, oz - 4 + i * .55); scene.add(m); }
+  // ventilador de techo
+  const fan = new THREE.Mesh(new THREE.BoxGeometry(1.4, .02, .14), new THREE.MeshLambertMaterial({ color: 0xffffff })); fan.position.set(ox - .6, y + 3.1, oz - 2); scene.add(fan); AYU.fan = fan;
+  wallSign('SUPER ALIMENTACION AYU', ox, y + 2.9, oz - 6.97, 0, 4, .45, '#ffe066', '#d50000');
+  shopNPC('ayu', ox - .2, oz + 4, Math.PI, ['#455a64', '#d9a066', '#263238', '#111'], 'Ayu', ['¿Qué te pongo? Hay chuches a granel, a 0,50 la bolsa.', 'Hielo, bebidas frías, lo que quieras. Abro hasta tarde.', 'Coge cesta, coge cesta.'], 'ayu');
+  for (let i = 0; i < 3; i++) roomNPC('ayu', ox + mr(-1, 1.2), oz + mr(-5, 2), Math.random() * 6.28, [pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#2b1d14', '#c9a227'])], null);
+  ROOM_NAMES.ayu = 'Super Alimentación Ayu';
+  placeDoor('ayu', C.x - 14, C.z + 6, 'Entrar en Super Alimentación Ayu', 'ENTRAR', () => enterRoom('ayu'), 'SUPER ALIMENTACION AYU', 'rgba(213,0,0,.95)');
+  const sp = DOORS.find(d => d.id === 'ayu'); if (sp && sp.g) for (const ch of sp.g.children) if (ch.isSprite) ch.material.color = new THREE.Color(1, 1, 1);
+  HOURS.ayu = { n: 'Super Alimentación Ayu', w: sch(ALLD, [[9, 24.5]]), t: 'todos los días 9:00–0:30' };
+  POI.d_ayu = { id: 'd_ayu', name: 'Super Alimentación Ayu', x: DOORS_POS.ayu.x, z: DOORS_POS.ayu.z, kind: 'shop', rp: DOORS_POS.ayu };
+}
+const AYU = {};
+
+// ---------- Biblioteca Municipal Miguel Hernández ----------
+const LIBROS = ['«Crónicas del Pantano», tomo II', '«Historia del castillo de la Coracera»', '«Cómo ligar en Pelayos sin morir en el intento»', '«Recetas de la abuela de Gary»', '«El Valde: cien años de goles»', '«Guía secreta de las Costaneras»', '«Poesía para corazones de la Corredera»'];
+function buildBiblio() {
+  const B = POI.biblio; if (!B) return;
+  const R = roomShell('biblio', 31, 14, 12, '#f5f4f0', '#efe6da', '#f7f7f4'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  for (let i = -6; i <= 6; i += 2) G.box(ox, y + .004, oz + i * .9 + .2, 7, .004, .45, 1, 0, col('#8f5a58')); // terrazo a rayas rojas y blancas
+  for (let i = 0; i < 6; i++) { const x = ox - 6 + i * 2.4; G.box(x, y + 3.05, oz, .08, .1, 5.9, 1, 0, col('#4e342e')); G.box(x, y + 2.75, oz - 2.5, .06, .06, 1.6, 1, 0, col('#4e342e')); G.box(x, y + 2.75, oz + 2.5, .06, .06, 1.6, 1, 0, col('#4e342e')); } // cerchas de hierro
+  const books = ['#c62828', '#1565c0', '#2e7d32', '#f9a825', '#6a1b9a', '#37474f', '#ef6c00', '#ffffff', '#00838f'];
+  for (let i = 0; i < 5; i++) shelf(G, ox - 6.8, oz - 4.5 + i * 2.2, Math.PI / 2, 2, 2.1, .35, 5, books, '#dcdcdc'); // estanterías de la pared
+  for (let i = 0; i < 4; i++) shelf(G, ox - 4 + i * 2.6, oz - 5.8, 0, 2.3, 2.1, .35, 5, books, '#dcdcdc');
+  for (const x of [-2, 1.2]) { G.box(x + ox, y, oz - .6, 1.1, .9, .35, 1, 0, col('#e0e0e0'), col('#f5f5f5')); for (let k = 0; k < 14; k++) G.box(ox + x - 1 + k * .15, y + .55, oz - .6, .06, .28, .24, 1, 0, col(pickM(books))); } // islas bajas
+  // mesas de madera con sillas
+  for (const [x, z] of [[-3.5, 2.6], [-.5, 2.6], [2.5, 2.6], [-3.5, 4.6]]) { G.box(ox + x, y, oz + z, .9, .74, .55, 1, 0, col('#d4a373'), col('#deb887')); for (const s of [-1, 1]) for (const d of [-.45, .45]) G.box(ox + x + d, y, oz + z + s * .75, .2, .45, .2, 1, 0, col('#c9a06b')); }
+  // fila de ordenadores junto a las ventanas con persianas amarillas
+  for (let i = 0; i < 5; i++) { const z = oz - 3.6 + i * 1.3; G.box(ox + 6.5, y, z, .4, .74, .55, 1, 0, col('#d4a373'), col('#deb887')); G.box(ox + 6.55, y + .74, z, .05, .32, .42, 1, 0, col('#111')); G.box(ox + 6.2, y, z, .2, .45, .2, 1, 0, col('#c9a06b')); }
+  for (let i = 0; i < 3; i++) G.box(ox + 6.96, y + 1.2, oz - 3 + i * 2.6, .02, 1.3, 1.6, 1, 0, col('#fbc02d')); // persianas amarillas
+  // sillones grises
+  for (const x of [-1, 1]) { G.box(ox + x * .8, y, oz + 4.8, .32, .45, .32, 1, 0, col('#9e9e9e')); G.box(ox + x * .8, y + .45, oz + 5.1, .32, .5, .06, 1, 0, col('#9e9e9e')); }
+  G.box(ox + 4.5, y, oz + 4.4, .8, .95, .4, 1, 0, col('#d4a373'), col('#efebe9')); // mostrador de préstamo
+  finishRoom(R); for (let i = 0; i < 5; i++) glow(ox - 5 + i * 2.5, y + 3.38, oz, .2, 5, 0xffffff);
+  wallSign('periódicos y revistas', ox, y + 2.55, oz - 5.97, 0, 2.8, .45, '#1565c0', '#ffffff');
+  wallSign('BIBLIOTECA MUNICIPAL\nMiguel Hernández', ox + 3.5, y + 2.55, oz - 5.97, 0, 2.6, .7, '#fff', '#8f3b2b');
+  const lib = roomNPC('biblio', ox + 4.5, oz + 3.9, 0, ['#6d4c41', '#f1c9a5', '#37474f', '#bbb'], 'La bibliotecaria');
+  lib.talk = () => openDlg({ name: 'La bibliotecaria', text: pickM(['¡Shhh! Aquí se viene a leer.', 'Bienvenido. El carné es gratis, ¿sabes?', 'Los ordenadores son para buscar cosas de clase, no para ver vídeos.']), opts: [
+    ['Leer un rato (1 hora)', () => { closeDlg(); skipHours(1); S.sta = Math.min(100, (S.sta || 0) + 1); save(); hint('Lees ' + pickM(LIBROS) + '. Te sientes un poco más listo.', 3.5); }],
+    ['Usar un ordenador', () => dlgText('La bibliotecaria', pickM(['Te quedan 30 minutos. Y nada de apuestas, que te veo.', 'Buscas «cómo ganar en BET SMV». La bibliotecaria te mira mal.', 'Ves los resultados de El Valde. Han ganado. ¡Bien!']))],
+    ['Me voy', closeDlg]] });
+  for (const [x, z] of [[-3.5, 1.9], [2.5, 3.3], [6.2, -2.3], [-.5, 1.9]]) roomNPC('biblio', ox + x, oz + z, z < 2.6 ? 0 : Math.PI, [pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#2b1d14', '#bbb'])], null);
+  ROOM_NAMES.biblio = 'Biblioteca Municipal Miguel Hernández';
+  placeDoor('biblio', B.x, B.z, 'Entrar en la Biblioteca Municipal', 'ENTRAR', () => enterRoom('biblio'), 'BIBLIOTECA MUNICIPAL', 'rgba(143,59,43,.92)');
+  HOURS.biblio = { n: 'Biblioteca Municipal', w: sch([0, 1, 2, 3, 4], [[9, 14], [16, 20.5]], [5], [[10, 14]]), t: 'lun–vie 9:00–14:00 y 16:00–20:30 · sáb 10:00–14:00' };
+}
+
+// ---------- rasca de verdad ----------
+const RASCA_SYM = [['🍒', 2], ['🔔', 5], ['⭐', 20], ['💰', 100], ['👑', 500]];
+let rascaUI = null;
+function openRasca() {
+  if (!rascaUI) {
+    rascaUI = document.createElement('div'); rascaUI.id = 'rascaUI';
+    rascaUI.innerHTML = '<div class="rc"><div class="rt">RASCA Y GANA · San Martín</div><div class="rs">Tres iguales y te llevas el premio</div><div class="rw"><div id="rGrid"></div><canvas id="rCan" width="300" height="300"></canvas></div><div id="rMsg">Rasca con el dedo o con el ratón</div><div class="rb"><button id="rAll">Destapar todo</button><button id="rOk">Cerrar</button></div></div>';
+    document.body.appendChild(rascaUI);
+    const st = document.createElement('style'); st.textContent = `#rascaUI{position:fixed;inset:0;z-index:40;background:#000a;display:none;align-items:center;justify-content:center}#rascaUI.on{display:flex}#rascaUI .rc{background:linear-gradient(160deg,#ffd23f,#ff7043);border-radius:16px;padding:14px;width:min(340px,92vw);text-align:center;color:#3b1d00;box-shadow:0 8px 30px #0008}#rascaUI .rt{font-weight:900;font-size:20px}#rascaUI .rs{font-size:13px;margin-bottom:8px}#rascaUI .rw{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#fff8e1;touch-action:none}#rGrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);font-size:min(14vw,58px);align-items:center;justify-items:center}#rCan{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}#rMsg{font-weight:800;margin:8px 0;min-height:22px}#rascaUI .rb{display:flex;gap:8px;justify-content:center}#rascaUI button{border:0;border-radius:10px;padding:10px 16px;font-weight:800;font-size:15px;background:#3b1d00;color:#fff}#rOk{background:#fff!important;color:#3b1d00!important}`;
+    document.head.appendChild(st);
+    const cv = $('rCan'), g = cv.getContext('2d');
+    let down = false;
+    const scratch = e => { if (!down || rascaUI.done) return; const r = cv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; const x = (p.clientX - r.left) / r.width * 300, y = (p.clientY - r.top) / r.height * 300;
+      g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(x, y, 20, 0, 7); g.fill(); rascaUI.n = (rascaUI.n || 0) + 1; if (rascaUI.n % 12 === 0) checkRasca(); e.preventDefault(); };
+    cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); scratch(e); });
+    cv.addEventListener('pointermove', scratch); cv.addEventListener('pointerup', () => { down = false; checkRasca(); });
+    $('rAll').onclick = () => { g.clearRect(0, 0, 300, 300); checkRasca(true); };
+    $('rOk').onclick = () => { if (!rascaUI.done) { g.clearRect(0, 0, 300, 300); checkRasca(true); } rascaUI.classList.remove('on'); };
+  }
+  // el premio se decide antes de rascar, como en los de verdad
+  const w = Math.random(), win = w < .015 ? 4 : w < .04 ? 3 : w < .12 ? 2 : w < .3 ? 1 : w < .45 ? 0 : -1;
+  const cells = []; if (win >= 0) cells.push(win, win, win);
+  while (cells.length < 9) { const s = Math.floor(Math.random() * 5); if (cells.filter(c => c === s).length < 2) cells.push(s); }
+  for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+  rascaUI.prize = win >= 0 ? RASCA_SYM[win][1] : 0; rascaUI.done = false; rascaUI.n = 0;
+  $('rGrid').innerHTML = cells.map(c => `<span>${RASCA_SYM[c][0]}</span>`).join(''); $('rMsg').textContent = 'Rasca con el dedo o con el ratón';
+  const g = $('rCan').getContext('2d'); g.globalCompositeOperation = 'source-over'; const gr = g.createLinearGradient(0, 0, 300, 300); gr.addColorStop(0, '#b0b6bb'); gr.addColorStop(.5, '#e6e9eb'); gr.addColorStop(1, '#9aa1a6');
+  g.fillStyle = gr; g.fillRect(0, 0, 300, 300); g.fillStyle = '#7b8287'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText('RASCA AQUÍ', 150, 158);
+  rascaUI.classList.add('on'); if (document.pointerLockElement) document.exitPointerLock();
+}
+function checkRasca(force) {
+  if (rascaUI.done) return; const d = $('rCan').getContext('2d').getImageData(0, 0, 300, 300).data; let clear = 0; for (let i = 3; i < d.length; i += 64) if (d[i] === 0) clear++;
+  if (!force && clear / (d.length / 64) < .62) return;
+  rascaUI.done = true; $('rCan').getContext('2d').clearRect(0, 0, 300, 300);
+  const p = rascaUI.prize; if (p) { S.money += p; updMoney(); uiSnd('cash'); } save();
+  $('rMsg').textContent = p ? `¡PREMIO! +${p} €` : 'Nada… ¡el próximo seguro!';
+}
+useItem = (function (orig) { return function (id) { if (id === 'rasca' && S.inv.rasca) { S.inv.rasca--; if (!S.inv.rasca) delete S.inv.rasca; save(); if (typeof renderInv === 'function') try { renderInv(); } catch (e) { } return openRasca(); } return orig(id); }; })(useItem);
+
+// ---------- menú e inventario más sencillos ----------
+function simpleMenu() {
+  const M = $('menu'); if (!M) return;
+  const main = [['mMap', '🗺️', 'Mapa'], ['mMis', '⭐', 'Misiones'], ['mInv', '🎒', 'Mochila'], ['mPhone', '📱', 'Móvil']];
+  for (const [id, ic, t] of main) { const b = $(id); if (b) { b.innerHTML = `<i>${ic}</i><span>${t}</span>`; b.classList.add('mMain'); } }
+  const more = document.createElement('div'); more.id = 'mMore';
+  for (const b of [...M.querySelectorAll('button')]) if (b.id !== 'mTog' && !b.classList.contains('mMain')) more.appendChild(b);
+  const tog = document.createElement('button'); tog.id = 'mSet'; tog.className = 'mMain'; tog.innerHTML = '<i>⚙️</i><span>Ajustes</span>'; tog.onclick = e => { e.stopPropagation(); M.classList.toggle('more'); };
+  M.appendChild(tog); M.appendChild(more);
+  const st = document.createElement('style'); st.textContent = `
+#menu .mMain{display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:56px;font-size:12px}
+#menu .mMain i{font-style:normal;font-size:22px;line-height:1}
+#mMore{display:none;flex-wrap:wrap;gap:6px;max-width:360px}
+#menu .mMain{align-self:flex-start;width:76px;flex:0 0 auto}
+body:not(.touch) #menu{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;max-width:min(96vw,420px)}
+body:not(.touch) #menu #mTog{display:none}
+body:not(.touch) #menu.more #mMore{flex-basis:100%}
+#menu.more #mMore{display:flex}
+#mMore button{display:block!important;flex:1 1 140px;min-height:44px;font-size:14px}
+body:not(.touch) #menu{flex-wrap:wrap;justify-content:center;max-width:min(96vw,720px)}
+body:not(.touch) #menu.more #mMore{width:100%;max-width:none;justify-content:center}
+.touch #menu .mMain{display:none!important}
+.touch.menuopen #menu{display:grid;grid-template-columns:repeat(5,auto);gap:8px;align-items:start}
+.touch.menuopen #menu #mTog{grid-column:1/-1;justify-self:start}
+.touch.menuopen #menu .mMain{display:inline-flex!important;min-width:68px;min-height:64px}
+.touch.menuopen #menu #mMore{grid-column:1/-1}
+@media (max-width:420px){.touch.menuopen #menu{grid-template-columns:repeat(3,auto)}}
+#invL .icard{min-height:96px;justify-content:center}#invL .icard i{font-size:34px}#invL .icard b{font-size:15px}
+#invL .itab{font-size:16px;padding:12px 6px}`;
+  document.head.appendChild(st);
+}
+function simpleInv() {
+  // tres pestañas en vez de cinco: Armas, Consumir y Otros
+  const merged = { droga: 'consumir', comida: 'consumir', bebida: 'consumir' };
+  for (const k of Object.keys(CAT)) delete CAT[k]; CAT.armas = 'Armas'; CAT.consumir = 'Comer, beber y lo otro'; CAT.otro = 'Otros';
+  const oR = renderInv;
+  renderInv = function () {
+    if (!CAT[invTab17()]) setInvTab17('armas');
+    const saved = {}; for (const id in ITEMS) { const k = ITEMS[id].k; if (merged[k]) { saved[id] = k; ITEMS[id].k = 'consumir'; } }
+    try { oR(); } finally { for (const id in saved) ITEMS[id].k = saved[id]; }
+  };
+}
+function invTab17() { try { return invTab; } catch (e) { return 'armas'; } }
+function setInvTab17(v) { try { invTab = v; } catch (e) { } }
+
+// ---------- arranque y bucle ----------
+function buildBlock23() { buildAyu(); buildBiblio(); simpleMenu(); simpleInv(); wrapDoorHours(); if (window.__game) Object.assign(window.__game, { openRasca, matchesFor }); }
+function updBlock23(dt) { if (AYU.fan && S.inside === 'ayu') AYU.fan.rotation.y += dt * 6; }
 
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
@@ -7065,7 +7524,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
     $('load').textContent = segs.length + ' tramos de calle · ' + blds.length + ' edificios';
