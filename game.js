@@ -6559,6 +6559,36 @@ function autoRes(ms) {
 }
 { const oAQ = applyQuality; applyQuality = () => { oAQ(); resScale = 1; applyRes(); }; }
 
+// ---------- bloque 19: app instalable (PWA), iPhone y guardado persistente ----------
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+if (STANDALONE) document.body.classList.add('app');
+// el service worker guarda el juego para que cargue rápido y se abra sin conexión
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
+// pedir que el navegador no borre la partida guardada (Safari la borra tras 7 días sin jugar si no está instalada)
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => { }); } catch (e) { }
+let installEvt = null;
+function showInstall(html, btn) {
+  const box = $('install'); if (!box || STANDALONE || localStorage.getItem('vw_noinstall')) return;
+  box.innerHTML = '<span>' + html + '</span>'; if (btn) { const b = document.createElement('button'); b.className = 'ib'; b.textContent = btn.t; b.onclick = btn.f; box.append(b); }
+  const x = document.createElement('button'); x.className = 'ix'; x.setAttribute('aria-label', 'No mostrar más'); x.textContent = '✕'; x.onclick = () => { box.classList.remove('on'); try { localStorage.setItem('vw_noinstall', '1'); } catch (e) { } }; box.append(x);
+  box.classList.add('on');
+}
+// Android y ordenador (Chrome, Edge): botón «Instalar»
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installEvt = e;
+  showInstall('<b>Instálalo como app</b>: pantalla completa y carga más rápido.', { t: 'Instalar', f: async () => { const ev = installEvt; installEvt = null; if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (er) { } $('install').classList.remove('on'); } });
+});
+addEventListener('appinstalled', () => { const b = $('install'); if (b) b.classList.remove('on'); });
+// iPhone y iPad: Safari no tiene botón de instalar, hay que hacerlo desde Compartir
+if (IOS && !STANDALONE) showInstall('<b>Juega a pantalla completa:</b> pulsa <b>Compartir</b> <span aria-hidden="true">⬆︎</span> y luego <b>«Añadir a pantalla de inicio»</b>. Así tampoco se borra tu partida.');
+// en iPhone el sonido se corta al salir de la app o con una llamada: vuelve con el siguiente toque
+{
+  const wake = () => { try { if (AC && AC.state !== 'running') AC.resume().catch(() => { }); } catch (e) { } };
+  addEventListener('pointerdown', wake, true); addEventListener('touchend', wake, true); addEventListener('keydown', wake, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+}
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
