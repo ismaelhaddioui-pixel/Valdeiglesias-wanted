@@ -29,6 +29,12 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
   - `roomNPC(sala, x, z, giro, aspecto, nombre)`: gente dentro de los locales.
   - `SHOPS`, `ITEMS`, `WEAP`, `HOURS`: tiendas, objetos, armas y horarios.
   - `openDlg({ name, text, opts })`: diálogos.
+  - Pausa (bloque 18): el juego no avanza mientras `isPaused()` es verdad (menú ☰, mapa, misiones,
+    inventario, rueda de armas, guardar/cargar o la pantalla de pausa de Esc). Si añades una ventana
+    a pantalla completa que deba parar el juego, añádela ahí. Los diálogos, tiendas y el móvil no pausan.
+  - `markShop()` repinta la tienda abierta (qué puedes pagar y cuántos tienes).
+  - Resolución automática (`autoRes`): baja la resolución si el móvil va lento. No cambies
+    `renderer.setPixelRatio` a mano; usa `applyQuality()`.
 - Las coordenadas del mundo salen de lat/lon: `x = (lon + 4.39865) * 84849`, `z = -(lat - 40.3625) * 111030`.
 - `window.__game` expone muchas cosas internas para probar desde la consola del navegador.
 
