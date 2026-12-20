@@ -1416,7 +1416,7 @@ function openInv() { if (document.pointerLockElement) document.exitPointerLock()
 const SHOPS = {
   camello: { t: 'El Camello', sub: 'Piso de la Subida del Castillo', items: ['maria', 'polen', 'dry', 'coca', 'globos', 'popper', 'pastis', 'cristal', 'municion'] },
   lillos: { t: "Barra del Lillo's", sub: 'La disco del pueblo', items: ['cerveza', 'cubata', 'chupito', 'agua', 'bebidaE'] },
-  ortiz: { t: 'Bar Ortiz', sub: 'Cañas y tapas', items: ['cana', 'cerveza', 'tapa', 'bocata', 'cafe', 'rasca'] },
+  ortiz: { t: 'Bar Las Vegas', sub: 'Cañas y tapas', items: ['cana', 'cerveza', 'tapa', 'bocata', 'cafe', 'rasca'] },
   burger: { t: 'Burguer El Castillo', sub: '', items: ['burger', 'patatas', 'refresco'] },
   supeco: { t: 'Carrefour', sub: 'Supermercado', items: ['agua', 'bebidaE', 'bocata', 'botiquin', 'rasca'] },
 };
@@ -1574,8 +1574,8 @@ function buildInteriors() {
     for (const [tx, tz] of [[2.5, 0], [2.5, 2.5], [-1, 2]]) { G.box(ox + tx, y, oz + tz, .5, .76, .5, 1, 0, col('#c9b38a')); for (const [a, b] of [[.8, 0], [-.8, 0], [0, .8]]) G.box(ox + tx + a, y, oz + tz + b, .2, .45, .2, 1, 0, col('#7b5534')); }
     const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .9), new THREE.MeshBasicMaterial({ color: 0x2e8b3a })); tv.position.set(ox + 3.5, y + 2.3, oz - 3.93); scene.add(tv);
     finishRoom(R2);
-    const bart = roomNPC('ortiz', ox - 2, oz - 3.3, 0, ['#ffffff', '#c68a5e', '#222', '#555'], 'Ortiz');
-    bart.talk = () => openDlg({ name: 'Ortiz', text: pickM(['¿Qué va a ser? La caña está fresquita.', 'Hoy hay oreja, recién hecha.', 'Aquí se viene a ver el fútbol y a arreglar el mundo.']), opts: [['Pedir', () => { closeDlg(); openShop('ortiz'); }], ['Nada, gracias', closeDlg]] });
+    const bart = roomNPC('ortiz', ox - 2, oz - 3.3, 0, ['#ffffff', '#c68a5e', '#222', '#555'], 'Camarero de Las Vegas');
+    bart.talk = () => openDlg({ name: 'Camarero de Las Vegas', text: pickM(['¿Qué va a ser? La caña está fresquita.', 'Hoy hay oreja, recién hecha.', 'Aquí se viene a ver el fútbol y a arreglar el mundo.']), opts: [['Pedir', () => { closeDlg(); openShop('ortiz'); }], ['Nada, gracias', closeDlg]] });
   }
   upgradeLillos(); upgradeOrtiz(); buildShops2();
 }
@@ -1672,7 +1672,7 @@ function buildChars() {
     lines: ['¿Echamos un partido? Bueno, un penalti por lo menos.', 'En este campo he metido más goles que nadie, pregunta.', 'Mete un gol en el campo y te doy 50 pavos.'],
     extra: () => S.quests.gol === 1 ? [['¡Ya he metido el gol!', () => { if (!S.goals) return dlgText('Cacharra', '¿Gol? Yo no he visto nada. ¡Mete uno de verdad!'); S.quests.gol = 2; S.money += 50; updMoney(); save(); dlgText('Cacharra', '¡Golazo! Toma tus 50, crack.'); }]] : S.quests.gol ? [] : [['Acepto el reto', () => { S.quests.gol = 1; S.goals = 0; save(); dlgText('Cacharra', 'El balón está en el centro del campo. Empuja el balón andando o dale con PEGAR para chutar.'); }]] });
   addChar({ id: 'barrilete', name: 'El Barrilete', ...near({ x: DOORS_POS.ortiz.x + 2, z: DOORS_POS.ortiz.z }), look: ['#f39c12', '#e0ac83', '#34495e', '#2b1d14'],
-    lines: ['¡Una caña no se le niega a nadie!', 'Aquí en el Ortiz me conocen hasta las moscas.', 'Yo de fútbol sé más que el seleccionador.'],
+    lines: ['¡Una caña no se le niega a nadie!', 'Aquí en Las Vegas me conocen hasta las moscas.', 'Yo de fútbol sé más que el seleccionador.'],
     extra: () => [['Invítame a una caña', () => { addItem('cana'); save(); dlgText('El Barrilete', '¡Venga, una caña pa\' ti! Está en el inventario. ¡Salud!'); }]] });
   addChar({ id: 'joni', name: 'Joni Porroncho', ...at(P.estacion, 3, 2), look: ['#16a085', '#f1c9a5', '#3d5a80', '#a67c52'],
     lines: ['¿Has visto a mi hermano el Buca? Siempre se pierde.', 'Aquí en el parque de la Estación se está de lujo.', '¿Tú sabes dónde se pilla buen material? Dicen que en la Subida del Castillo…'],
@@ -1814,7 +1814,7 @@ function setupDoors() {
     openDlg({ name: 'Pancho', text: 'Soy Pancho, el de la puerta. La entrada son 10 €, con consumición. ¿Pasas?', opts: [['Pagar 10 €', () => { if (S.money < 10) { $('dlgT').textContent = 'Sin dinero no entras, chaval.'; return; } S.money -= 10; updMoney(); S.lillosPaid = true; addItem('cerveza'); save(); closeDlg(); enterRoom('lillos'); }], ['Otro día', closeDlg]] });
   }, "PUB LILLO'S");
   mk('gym', 40.3627893, -4.4025009, 'Entrar al gimnasio C.A.R.', 'ENTRAR', () => enterRoom('gym'), 'GIMNASIO');
-  mk('ortiz', 40.3610883, -4.4014094, 'Entrar al Bar Ortiz', 'ENTRAR', () => enterRoom('ortiz'), 'BAR ORTIZ');
+  mk('ortiz', 40.3610883, -4.4014094, 'Entrar al Bar Las Vegas', 'ENTRAR', () => enterRoom('ortiz'), 'BAR LAS VEGAS');
   mk('burger', 40.3626285, -4.4029311, 'Pedir en Burguer El Castillo', 'PEDIR', () => openShop('burger'), 'BURGUER');
   mk('supeco', 40.3587, -4.3922, 'Comprar en el Carrefour', 'COMPRAR', () => openShop('supeco'), 'CARREFOUR');
   // neón del Lillo's en la calle
@@ -2874,7 +2874,7 @@ function updCamera(dt) {
 //  misiones secundarias, progreso, Cacharra de garitos, El Virao,
 //  Parque de las Costaneras (campo y casas abandonadas) y columpios
 // =====================================================================
-const ROOM_NAMES = { piso: 'La Oficina · C/ Subida del Castillo', lillos: "Pub Lillo's", gym: 'Gimnasio C.A.R.', ortiz: 'Bar Ortiz', estanco: 'Estanco de la Corredera', farmacia: 'Farmacia', churreria: 'Churrería Plaza Real', kebab: 'Kebab La Corredera', barberia: 'Barbería El Tijeras', cueva: 'Pub Valleyglesias' };
+const ROOM_NAMES = { piso: 'La Oficina · C/ Subida del Castillo', lillos: "Pub Lillo's", gym: 'Gimnasio C.A.R.', ortiz: 'Bar Las Vegas', estanco: 'Estanco de la Corredera', farmacia: 'Farmacia', churreria: 'Churrería Plaza Real', kebab: 'Kebab La Corredera', barberia: 'Barbería El Tijeras', cueva: 'Pub Valleyglesias' };
 const GARITOS = ['lillos', 'ortiz', 'cueva'];
 Object.assign(ITEMS, {
   tabaco: { n: 'Paquete de tabaco', p: 5.5, k: 'otro', hp: -2 },
@@ -3288,7 +3288,7 @@ function buildChars2() {
   const cc = CHARS.find(c => c.id === 'cacharra');
   if (cc) {
     cachDay = { x: cc.hx, z: cc.hz, lines: cc.lines };
-    cc.nightLines = ['¿Qué pasa, máquina? ¿Cómo va la noche? Yo aquí, saludando a la peña.', 'Psst… si necesitas algo para aguantar la noche, yo llevo. Coca y cristal, de lo bueno.', 'Ayer estuve en el Lillo\'s, luego en el Ortiz, luego en el Valleyglesias… y hoy igual.', '¡Ey, tú! ¿Qué te cuentas? Bueno, da igual, ¿quieres algo?'];
+    cc.nightLines = ['¿Qué pasa, máquina? ¿Cómo va la noche? Yo aquí, saludando a la peña.', 'Psst… si necesitas algo para aguantar la noche, yo llevo. Coca y cristal, de lo bueno.', 'Ayer estuve en el Lillo\'s, luego en Las Vegas, luego en el Valleyglesias… y hoy igual.', '¡Ey, tú! ¿Qué te cuentas? Bueno, da igual, ¿quieres algo?'];
     const old = cc.extra;
     cc.extra = c => nightActive() ? [['¿Qué llevas encima?', () => { closeDlg(); openShop('cacharra'); }], ...(c.extra2 ? c.extra2(c) : [])] : (c.extra2 ? c.extra2(c) : old(c));
     cc.nextWp = c => {
@@ -4740,7 +4740,7 @@ function hhmm(h) { h = ((h % 24) + 24) % 24; const H = Math.floor(h), M = Math.r
 function sch(...p) { const w = {}; for (let i = 0; i < p.length; i += 2) for (const d of p[i]) w[d] = p[i + 1]; return w; }
 const LV = [0, 1, 2, 3, 4], LS = [0, 1, 2, 3, 4, 5], ALLD = [0, 1, 2, 3, 4, 5, 6];
 const HOURS = {
-  ortiz: { n: 'Bar Ortiz', w: sch([1, 2, 3, 6], [[7.5, 23.5]], [4, 5], [[7.5, 25.5]]), t: 'mar–dom 7:30–23:30 (vie y sáb hasta la 1:30) · lunes cerrado' },
+  ortiz: { n: 'Bar Las Vegas', w: sch([1, 2, 3, 6], [[7.5, 23.5]], [4, 5], [[7.5, 25.5]]), t: 'mar–dom 7:30–23:30 (vie y sáb hasta la 1:30) · lunes cerrado' },
   lillos: { n: "Pub Lillo's", w: sch([3, 4, 5, 6], [[23, 30]]), t: 'jue–dom 23:00–6:00 · lun a mié cerrado' },
   cueva: { n: 'Pub Valleyglesias', w: sch([0, 1, 2, 3, 6], [[17, 27]], [4, 5], [[17, 28]]), t: 'todos los días 17:00–3:00 (vie y sáb hasta las 4:00)' },
   gorito: { n: 'Donde Gorito', w: sch(ALLD, [[21, 29]]), t: 'todas las noches 21:00–5:00' },
@@ -5322,7 +5322,7 @@ function buildGary() {
   const od = DOORS.find(d => d.id === 'ortiz'); const p = od ? { x: od.x + 3.2, z: od.z } : roadPointNear(POI.corredera);
   const g = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(.8, .06, 6, 24), new THREE.MeshBasicMaterial({ color: 0xc9a227 })); ring.rotation.x = Math.PI / 2; ring.position.y = .1; g.add(ring);
   const sp = textSprite('Portal · 2º piso', .5, '#fff', 'rgba(90,60,30,.9)'); sp.position.y = 2.4; g.add(sp); g.position.set(p.x, hgt(p.x, p.z), p.z); scene.add(g);
-  DOORS.push({ id: 'gary', x: p.x, z: p.z, r: 1.8, label: 'Subir a casa de la abuela de Gary (encima del Ortiz)', short: 'SUBIR', act: () => enterRoom('gary') });
+  DOORS.push({ id: 'gary', x: p.x, z: p.z, r: 1.8, label: 'Subir a casa de la abuela de Gary', short: 'SUBIR', act: () => enterRoom('gary') });
   POI.d_gary = { id: 'd_gary', name: 'Casa de la abuela de Gary · alijo', x: p.x, z: p.z, kind: 'shop', rp: p };
   ROOM_NAMES.gary = 'Casa de la abuela de Gary';
 }
@@ -6251,6 +6251,19 @@ function buildIgli() {
   c.nextWp = cc => ({ x: cc.hx + mr(-2.5, 2.5), z: cc.hz + mr(-2.5, 2.5) });
 }
 function igliBet() { const win = Math.random() < .47; S.money += win ? 20 : -20; updMoney(); save(); uiSnd(win ? 'cash' : 'fail'); dlgText('Igli', win ? pickM(['¡NOOO! ¿Cómo puede ser? Toma, toma tus 20. Mañana revancha.', 'Me has dado suerte para la siguiente, lo noto.']) : pickM(['¡JAJA! Lo sabía. Hoy es mi día. Esto va directo a la combinada.', 'Gracias, socio. Con esto me voy al club de la carretera.'])); }
+
+// ---------- Bar Las Vegas (antes Bar Ortiz), enfrente de tu casa, debajo de Hogares ----------
+function buildLasVegas() {
+  const hd = DOORS_POS.hogares; if (!hd) return;
+  let vx = -186 - hd.x, vz = 138 - hd.z; const L = Math.hypot(vx, vz) || 1; vx /= L; vz /= L; // hacia el lado de Hogares
+  const p = moveDoor('ortiz', hd.x - vx * 9, hd.z + 13 - vz * 9);
+  const d = DOORS.find(dd => dd.id === 'ortiz'); if (d && d.g) { for (const ch of [...d.g.children]) if (ch.isSprite) d.g.remove(ch);
+    const sp = textSprite('BAR LAS VEGAS', .85, '#ffe066', 'rgba(150,0,40,.92)'); sp.position.y = 2.7; d.g.add(sp);
+    blinkers.push({ m: sp.material, k: 'slot' }); }
+  const R = ROOMS.ortiz; if (R) wallSign('LAS VEGAS\nBar · Cañas y tapas', R.ox - 2, IY + 2.55, R.oz - 3.97, 0, 2.2, .8, '#ffe066', '#7a0020');
+  const b = chr('barrilete'); if (b && p) { const q = roadPointNear({ x: p.x + 2.5, z: p.z + 1 }); b.x = b.hx = q.x; b.z = b.hz = q.z; b.g.position.set(q.x, hgt(q.x, q.z) + .08, q.z); }
+  POI.d_casa = { id: 'd_casa', name: 'Tu casa (debajo de Hogares)', x: hd.x, z: hd.z + 13, kind: 'home', rp: { x: hd.x, z: hd.z + 13 } };
+}
 const SPORT = { lap: null, hoops: [], streak: 0, run: null };
 function buildSports2() {
   const F = ball.F; if (!F) return;
@@ -6357,7 +6370,7 @@ function importSave() { const code = prompt('Pega aquí tu código de partida:')
 
 // ---------- arranque y bucle ----------
 function buildBlock17() {
-  hookCombat(); hookExplosions(); hookDeath(); wireInv17(); buildRealPlaces(); buildDealerHouses(); buildIgli(); buildQuevedo(); buildSports2(); betterTextures(); hookSave();
+  hookCombat(); hookExplosions(); hookDeath(); wireInv17(); buildRealPlaces(); buildDealerHouses(); buildIgli(); buildLasVegas(); buildQuevedo(); buildSports2(); betterTextures(); hookSave();
   $('mExp').onclick = exportSave; $('mImp').onclick = importSave; wrapDoorHours();
   if (window.__game) Object.assign(window.__game, { exitRoom: () => exitRoom(), openWheel, damageCar, quevedoToday, applySave, exportSave, SPORT, get CLOUD() { return CLOUD; } });
 }
