@@ -6264,6 +6264,94 @@ function buildLasVegas() {
   const b = chr('barrilete'); if (b && p) { const q = roadPointNear({ x: p.x + 2.5, z: p.z + 1 }); b.x = b.hx = q.x; b.z = b.hz = q.z; b.g.position.set(q.x, hgt(q.x, q.z) + .08, q.z); }
   POI.d_casa = { id: 'd_casa', name: 'Tu casa (debajo de Hogares)', x: hd.x, z: hd.z + 13, kind: 'home', rp: { x: hd.x, z: hd.z + 13 } };
 }
+
+// ---------- interiores nuevos: Bar Las Vegas y Hacienda La Coracera ----------
+function clearRoomArea(R) { // quita la decoración vieja de una sala (no las personas)
+  const x0 = R.ox - R.w / 2 - .5, x1 = R.ox + R.w / 2 + .5, z0 = R.oz - R.d / 2 - .5, z1 = R.oz + R.d / 2 + .5, bb = new THREE.Box3(), c = new THREE.Vector3();
+  for (const o of [...scene.children]) {
+    if (!(o.isMesh || o.isSprite || o.isPointLight)) continue;
+    o.updateMatrixWorld(true);
+    if (o.isMesh && o.geometry) { o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); bb.getCenter(c); } else c.copy(o.position);
+    if (c.x > x0 && c.x < x1 && c.z > z0 && c.z < z1 && c.y > IY - 2 && c.y < IY + 5) scene.remove(o);
+  }
+}
+function shellOnly(R, wallC, floorC, ceilC) {
+  const G = new GB(), y = IY, ox = R.ox, oz = R.oz, w = R.w, d = R.d;
+  G.face([[ox - w / 2, y, oz - d / 2], [ox + w / 2, y, oz - d / 2], [ox + w / 2, y, oz + d / 2], [ox - w / 2, y, oz + d / 2]], col(floorC), 'auto', [ox, y - 5, oz], 1.5);
+  G.face([[ox - w / 2, y + 3.4, oz - d / 2], [ox + w / 2, y + 3.4, oz - d / 2], [ox + w / 2, y + 3.4, oz + d / 2], [ox - w / 2, y + 3.4, oz + d / 2]], col(ceilC), null, [ox, y + 20, oz]);
+  const wc = col(wallC);
+  G.face([[ox - w / 2, y, oz - d / 2], [ox + w / 2, y, oz - d / 2], [ox + w / 2, y + 3.4, oz - d / 2], [ox - w / 2, y + 3.4, oz - d / 2]], wc, null, [ox, y, oz - d]);
+  G.face([[ox - w / 2, y, oz + d / 2], [ox + w / 2, y, oz + d / 2], [ox + w / 2, y + 3.4, oz + d / 2], [ox - w / 2, y + 3.4, oz + d / 2]], wc, null, [ox, y, oz + d]);
+  G.face([[ox - w / 2, y, oz - d / 2], [ox - w / 2, y, oz + d / 2], [ox - w / 2, y + 3.4, oz + d / 2], [ox - w / 2, y + 3.4, oz - d / 2]], wc, null, [ox - w, y, oz]);
+  G.face([[ox + w / 2, y, oz - d / 2], [ox + w / 2, y, oz + d / 2], [ox + w / 2, y + 3.4, oz + d / 2], [ox + w / 2, y + 3.4, oz - d / 2]], wc, null, [ox + w, y, oz]);
+  G.face([[ox - .7, y, oz + d / 2 - .03], [ox + .7, y, oz + d / 2 - .03], [ox + .7, y + 2.2, oz + d / 2 - .03], [ox - .7, y + 2.2, oz + d / 2 - .03]], col('#3b2314'), null, [ox, y, oz + d]);
+  return G;
+}
+function neonBar(x, y, z, w, ry, color) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, .07), new THREE.MeshBasicMaterial({ color })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; }
+function buildVegasInterior() {
+  const R = ROOMS.ortiz; if (!R) return; clearRoomArea(R);
+  for (let i = DOORS.length - 1; i >= 0; i--) if (DOORS[i].room === 'ortiz' && DOORS[i].short !== 'SALIR') DOORS.splice(i, 1);
+  const G = shellOnly(R, '#5c0a1e', '#151515', '#120a10'), ox = R.ox, oz = R.oz, y = IY;
+  for (let i = 0; i < 11; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) G.box(ox - 5 + i, y + .005, oz - 3.5 + j, .5, .005, .5, 1, 0, col('#7a5a12')); // suelo de damero negro y oro
+  G.box(ox, y, oz - 3.95, 5.5, 1.1, .05, 1, 0, col('#2a0610')); // zócalo
+  // barra larga con tapa dorada y taburetes rojos
+  G.box(ox - 1.5, y, oz - 2.5, 3.6, 1.05, .45, 1, 0, col('#1b1b1b'), col('#d4af37'));
+  for (let i = 0; i < 6; i++) { const x = ox - 4.6 + i * 1.25; G.box(x, y, oz - 1.75, .05, .72, .05, 1, 0, col('#999')); G.box(x, y + .72, oz - 1.75, .22, .06, .22, 1, 0, col('#c0001a')); }
+  // botellero iluminado detrás de la barra
+  shelf(G, ox - 1.5, oz - 3.8, 0, 3.4, 2, .2, 4, ['#2e7d32', '#ffb300', '#c62828', '#e0e0e0', '#6d4c41', '#1565c0'], '#111');
+  // tragaperras en la pared este
+  const slotMats = [];
+  for (let i = 0; i < 4; i++) { const z = oz - 2.6 + i * 1.3; G.box(ox + 5.15, y, z, .32, 1.75, .42, 1, 0, col('#2c2c54'), col('#d4af37'));
+    const sm = new THREE.MeshBasicMaterial({ color: 0xffcc00 }); const sc = new THREE.Mesh(new THREE.PlaneGeometry(.5, .45), sm); sc.position.set(ox + 4.82, y + 1.3, z); sc.rotation.y = -Math.PI / 2; scene.add(sc); blinkers.push({ m: sm, k: 'slot' }); slotMats.push(sm); }
+  DOORS.push({ room: 'ortiz', x: ox + 4.3, z: oz - .6, r: 1.6, label: 'Jugar a la tragaperras (1 €)', short: 'JUGAR', act: vegasSlot });
+  // mesas altas redondas
+  for (const [tx, tz] of [[-3.5, 1.2], [-1, 2.4], [1.6, 1.2], [3, 2.8]]) { G.box(ox + tx, y, oz + tz, .06, 1.05, .06, 1, 0, col('#888')); G.box(ox + tx, y + 1.05, oz + tz, .45, .04, .45, 1, 0, col('#111'), col('#d4af37')); }
+  // tele con el fútbol y cartel
+  const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .9), new THREE.MeshBasicMaterial({ color: 0x2e8b3a })); tv.position.set(ox - 5.45, y + 2.2, oz); tv.rotation.y = Math.PI / 2; scene.add(tv);
+  const m = G.mesh(matV); scene.add(m);
+  wallSign('LAS VEGAS', ox + 2.8, y + 2.55, oz - 3.97, 0, 2.6, .7, '#ffe066', '#7a0020');
+  wallSign('Lo que pasa en Las Vegas…\n…se queda en San Martín', ox + 2.8, y + 1.75, oz - 3.97, 0, 2.4, .55, '#fff', '#111');
+  for (const [z, c] of [[-3.96, 0xff2fb4], [3.96, 0x2fe7ff]]) { const n = neonBar(ox, y + 3.15, oz + z, 10.8, z > 0 ? Math.PI : 0, c); blinkers.push({ m: n.material, k: 'slot' }); }
+  neonBar(ox - 1.5, y + .15, oz - 2.04, 7.2, 0, 0xff2fb4);
+  for (const x of [-3, 0, 3]) glow(ox + x, y + 3.38, oz, 1.2, .2, 0xffd9a0);
+}
+let vegasJack = 0;
+function vegasSlot() {
+  if (S.money < 1) return hint('Ni un euro para la máquina. Así no se hace uno rico.', 2.5);
+  S.money -= 1; uiSnd('click'); const sym = ['🍒', '🍋', '🔔', '⭐', '7️⃣', '🍀'], r = [0, 1, 2].map(() => pickM(sym)); let win = 0;
+  if (r[0] === r[1] && r[1] === r[2]) win = r[0] === '7️⃣' ? 100 : 25; else if (r[0] === r[1] || r[1] === r[2]) win = 2;
+  vegasJack++; S.money += win; updMoney(); save(); if (win) uiSnd('cash');
+  banner(r.join(' '), win ? (win >= 25 ? '¡PREMIO! +' + win + ' €' : '+' + win + ' €') : 'Nada. Otra, que ya cae.', 1.6);
+}
+function buildHaciendaInterior() {
+  const R = roomShell('hacienda', 24, 14, 10, '#efe4cf', '#7a4a2a', '#3e2716'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  for (let i = 0; i < 7; i++) G.box(ox - 6 + i * 2, y + 3.18, oz, .12, .2, 5, 1, 0, col('#4e2f1a')); // vigas de madera
+  G.box(ox, y, oz - 4.95, 7, .9, .05, 1, 0, col('#6b3e22')); // zócalo
+  // chimenea de piedra
+  G.box(ox - 6.7, y, oz - 2, .3, 1.6, 1.3, 1, 0, col('#9e9384'), col('#7d7366')); G.box(ox - 6.45, y + .1, oz - 2, .06, .7, .8, 1, 0, col('#1a1210'));
+  // mesas con mantel blanco, velas y copas
+  const tabs = [[-3.5, -2.2], [0, -2.2], [3.5, -2.2], [-3.5, 1.4], [0, 1.4], [3.5, 1.4]];
+  for (const [tx, tz] of tabs) { const x = ox + tx, z = oz + tz;
+    G.box(x, y, z, .7, .76, .55, 1, 0, col('#fafafa'), col('#ffffff'));
+    for (const [a, b] of [[0, .85], [0, -.85]]) { G.box(x + a, y, z + b, .22, .46, .22, 1, 0, col('#5a2e14')); G.box(x + a, y + .46, z + b + (b > 0 ? .2 : -.2), .22, .5, .03, 1, 0, col('#5a2e14')); }
+    G.box(x, y + .76, z, .03, .16, .03, 1, 0, col('#f5f0dc')); for (const d of [-.25, .25]) G.box(x + d, y + .76, z, .03, .12, .03, 1, 0, col('#d8eef5')); G.box(x + .4, y + .76, z, .045, .3, .045, 1, 0, col('#4a0d1a')); }
+  // vinoteca acristalada en la pared del fondo
+  shelf(G, ox + 4.5, oz - 4.8, 0, 3.4, 2.4, .25, 6, ['#4a0d1a', '#5d1020', '#2f3b1d', '#3a0812'], '#3e2716');
+  // atril del maître junto a la entrada
+  G.box(ox + 2.2, y, oz + 3.8, .3, 1.1, .25, 1, 0, col('#3e2716'), col('#5a3a22'));
+  finishRoom(R);
+  for (const [tx, tz] of tabs) { const l = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffb347 })); l.position.set(ox + tx, y + .97, oz + tz); scene.add(l); }
+  for (const x of [-3.5, 0, 3.5]) { glow(ox + x, y + 3.05, oz - .4, .9, .9, 0xffe2a8); const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.5, .3, .25, 8), new THREE.MeshLambertMaterial({ color: 0xb8860b })); lamp.position.set(ox + x, y + 2.9, oz - .4); scene.add(lamp); } // lámparas de araña
+  wallSign('HACIENDA LA CORACERA\nRestaurante · Asador', ox, y + 2.45, oz - 4.97, 0, 3.4, .9, '#f5deb3', '#3e2716');
+  // cuadro grande del castillo
+  wallSign('', ox - 2.6, y + 2, oz - 4.96, 0, 2, 1.3, '#000', '#6b5a3a'); wallSign('Castillo de la Coracera\n— óleo —', ox - 2.6, y + 2, oz - 4.95, 0, 1.8, 1.1, '#efe4cf', '#4f6b7a');
+  const mt = roomNPC('hacienda', ox + 2.2, oz + 3.3, Math.PI, ['#111111', '#e0ac83', '#111111', '#cfcfcf'], 'Maître'); mt.talk = hacienda;
+  { const tie = new THREE.Mesh(merge([[BOX, M4(0, 1.32, .128, 0, 0, 0, .1, .12, .012), col('#ffffff')], [BOX, M4(0, 1.38, .136, 0, 0, 0, .09, .04, .01), col('#111')]]), matV); mt.g.add(tie); } // pajarita
+  const waiter = roomNPC('hacienda', ox - 1.5, oz - .3, 0, ['#ffffff', '#c68a5e', '#111111', '#2b1d14'], 'Camarero'); waiter.talk = hacienda;
+  for (const [tx, tz] of [[-3.5, -1.4], [3.5, -3], [0, 2.2], [3.5, .6], [-3.5, 2.2]]) roomNPC('hacienda', ox + tx, oz + tz, tz > -2.2 && tz < 1.4 ? Math.PI : 0, [pickM(['#1c1f2b', '#4a0d1a', '#2f3b1d', '#efe4cf', '#263238']), pickM(SKINS), pickM(['#1c1f2b', '#111', '#3e2716']), pickM(['#111', '#bbb', '#6d4c41', '#c9a227'])], null);
+  ROOM_NAMES.hacienda = 'Hacienda La Coracera';
+  const d = DOORS.find(dd => dd.id === 'hacienda'); if (d) d.act = () => enterRoom('hacienda');
+}
 const SPORT = { lap: null, hoops: [], streak: 0, run: null };
 function buildSports2() {
   const F = ball.F; if (!F) return;
@@ -6370,7 +6458,7 @@ function importSave() { const code = prompt('Pega aquí tu código de partida:')
 
 // ---------- arranque y bucle ----------
 function buildBlock17() {
-  hookCombat(); hookExplosions(); hookDeath(); wireInv17(); buildRealPlaces(); buildDealerHouses(); buildIgli(); buildLasVegas(); buildQuevedo(); buildSports2(); betterTextures(); hookSave();
+  hookCombat(); hookExplosions(); hookDeath(); wireInv17(); buildRealPlaces(); buildDealerHouses(); buildIgli(); buildLasVegas(); buildVegasInterior(); buildHaciendaInterior(); buildQuevedo(); buildSports2(); betterTextures(); hookSave();
   $('mExp').onclick = exportSave; $('mImp').onclick = importSave; wrapDoorHours();
   if (window.__game) Object.assign(window.__game, { exitRoom: () => exitRoom(), openWheel, damageCar, quevedoToday, applySave, exportSave, SPORT, get CLOUD() { return CLOUD; } });
 }
