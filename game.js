@@ -2786,7 +2786,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock24(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -7490,6 +7490,142 @@ function setInvTab17(v) { try { invTab = v; } catch (e) { } }
 function buildBlock23() { buildAyu(); buildBiblio(); simpleMenu(); simpleInv(); wrapDoorHours(); if (window.__game) Object.assign(window.__game, { openRasca, matchesFor }); }
 function updBlock23(dt) { if (AYU.fan && S.inside === 'ayu') AYU.fan.rotation.y += dt * 6; }
 
+
+// =====================================================================
+//  BLOQUE 24 · cada comercio con su edificio (fachada, puerta y rótulo),
+//  muebles sólidos en los interiores y más detalle dentro
+// =====================================================================
+
+// ---------- muebles sólidos: se apuntan mientras se construyen los interiores ----------
+const FURN = [];
+(function () {
+  const oBox = GB.prototype.box;
+  GB.prototype.box = function (cx, y0, cz, hw, h, hd, c = 1, s = 0, ...rest) {
+    if (y0 > IY - .2 && y0 < IY + .6 && h >= .35 && hw >= .08 && hd >= .08 && hw * hd < 14 && hw < 6 && hd < 6) FURN.push({ x: cx, z: cz, hw: hw + .04, hd: hd + .04, c, s, top: y0 + h });
+    return oBox.call(this, cx, y0, cz, hw, h, hd, c, s, ...rest);
+  };
+  const oShelf = shelf;
+  shelf = function (G, x, z, ang, w, h, d, ...rest) { const r = oShelf(G, x, z, ang, w, h, d, ...rest); FURN.push({ x, z, hw: w + .04, hd: d + .04, c: Math.cos(ang), s: Math.sin(ang), top: IY + h, shelf: 1 }); return r; };
+})();
+function inBox(b, x, z, m) { const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; return Math.abs(lx) < b.hw + m && Math.abs(lz) < b.hd + m; }
+function flushFurniture() {
+  if (!FURN.length) return 0;
+  // puntos que nunca se pueden tapar: entradas, salidas, puntos de aparición y sitios con los que se habla
+  const keep = [];
+  for (const id in ROOMS) { const R = ROOMS[id]; keep.push([R.ox, R.oz + R.d / 2 - .8, 1.1], [R.spawn.x, R.spawn.z, 1.1], [R.ox, R.oz + R.d / 2 - 2, .9]); }
+  for (const d of DOORS) if (d.room && d.short !== 'SALIR') keep.push([d.x, d.z, .45]);
+  let n = 0;
+  for (const b of FURN.splice(0)) {
+    if (keep.some(([x, z, m]) => inBox(b, x, z, m))) continue;
+    addBld(b); n++;
+  }
+  return n;
+}
+
+// ---------- más detalle en los interiores ----------
+function decorRoom(id, opts = {}) {
+  const R = ROOMS[id]; if (!R) return; const G = new GB(), ox = R.ox, oz = R.oz, w = R.w, d = R.d, y = IY;
+  const wallC = col(opts.trim || '#6d4c41');
+  // rodapié en las cuatro paredes y marco de la puerta
+  G.box(ox, y, oz - d / 2 + .03, w / 2, .12, .03, 1, 0, wallC); G.box(ox, y, oz + d / 2 - .03, w / 2, .12, .03, 1, 0, wallC);
+  G.box(ox - w / 2 + .03, y, oz, .03, .12, d / 2, 1, 0, wallC); G.box(ox + w / 2 - .03, y, oz, .03, .12, d / 2, 1, 0, wallC);
+  for (const sx of [-.78, .78]) G.box(ox + sx, y, oz + d / 2 - .05, .06, 2.3, .05, 1, 0, wallC); G.box(ox, y + 2.25, oz + d / 2 - .05, .84, .06, .05, 1, 0, wallC);
+  // cuadros, enchufes, extintor, reloj y plantas
+  const pics = ['#4f6b7a', '#a1887f', '#7cb342', '#c2185b', '#ffb300', '#3949ab'];
+  for (let i = 0; i < (opts.pics ?? 3); i++) { const side = i % 2 ? 1 : -1, z = oz - d / 4 + i * (d / 6); if (Math.abs(z - oz) > d / 2 - .8) continue;
+    G.box(ox + side * (w / 2 - .03), y + 1.7, z, .02, .5, .38, 1, 0, col('#3e2716')); G.box(ox + side * (w / 2 - .05), y + 1.75, z, .01, .4, .3, 1, 0, col(pickM(pics))); }
+  G.box(ox + w / 2 - .12, y + .8, oz + d / 2 - .45, .08, .45, .08, 1, 0, col('#d50000')); // extintor
+  G.box(ox - w / 2 + .3, y + .4, oz + d / 2 - .03, .1, .14, .01, 1, 0, col('#e0e0e0')); // interruptor
+  if (opts.plants !== false) for (const [px, pz] of [[-w / 2 + .45, -d / 2 + .45], [w / 2 - .45, -d / 2 + .45]]) { G.box(ox + px, y, oz + pz, .2, .4, .2, 1, 0, col('#8d6e63')); for (let k = 0; k < 5; k++) G.box(ox + px + mr(-.15, .15), y + .4 + k * .12, oz + pz + mr(-.15, .15), .14, .14, .14, 1, 0, col(pickM(['#2e7d32', '#388e3c', '#43a047']))); }
+  // lámparas colgantes
+  for (let i = 0; i < Math.max(1, Math.round(w / 4)); i++) { const lx = ox - w / 2 + (i + .5) * (w / Math.max(1, Math.round(w / 4))); G.box(lx, y + 2.85, oz, .01, .55, .01, 1, 0, col('#333')); G.box(lx, y + 2.65, oz, .18, .2, .18, 1, 0, col(opts.lamp || '#f5e6c8')); }
+  addMesh(G, matV);
+}
+// cosas propias de algunos locales
+function extraDecor() {
+  const R = ROOMS;
+  const add = (fn) => { const G = new GB(); fn(G); addMesh(G, matV); };
+  if (R.ortiz) add(G => { const { ox, oz } = R.ortiz, y = IY; for (let i = 0; i < 3; i++) G.box(ox - 3.2 + i * .9, y + 1.1, oz - 2.5, .06, .16, .06, 1, 0, col('#d4af37')); G.box(ox + 4.4, y, oz + 3.2, .35, 1.2, .35, 1, 0, col('#e0e0e0'), col('#9e9e9e')); }); // tiradores y máquina de tabaco
+  if (R.hacienda) add(G => { const { ox, oz } = R.hacienda, y = IY; G.box(ox + 6.6, y, oz + 2, .3, 1.9, .9, 1, 0, col('#3e2716')); for (let i = 0; i < 4; i++) G.box(ox + 6.35, y + .5 + i * .35, oz + 2, .02, .1, .8, 1, 0, col('#4a0d1a')); G.box(ox - 5.5, y, oz + 3.5, .6, .9, .3, 1, 0, col('#5a2e14'), col('#d7ccc8')); });
+  if (R.betsmv) add(G => { const { ox, oz } = R.betsmv, y = IY; for (let i = 0; i < 4; i++) { G.box(ox - 6.6, y, oz - 3 + i * 1.6, .3, 1.6, .5, 1, 0, col('#311b92'), col('#ffd23f')); G.box(ox - 6.3, y + 1, oz - 3 + i * 1.6, .01, .35, .35, 1, 0, col('#00e5ff')); } G.box(ox + 1, y, oz + 3.8, 1.2, 1.05, .4, 1, 0, col('#111'), col('#ffd23f')); }); // tragaperras y caja
+  if (R.biblio) add(G => { const { ox, oz } = R.biblio, y = IY; for (let i = 0; i < 6; i++) G.box(ox - 2 + i * .8, y + .78, oz + 2.6, .12, .02, .17, 1, 0, col(pickM(['#c62828', '#1565c0', '#fff']))); G.box(ox - 6.8, y + .9, oz + 4.6, .02, .6, .9, 1, 0, col('#ffffff')); });
+  if (R.ies) add(G => { const { ox, oz } = R.ies, y = IY; for (let i = 0; i < 3; i++) G.box(ox + 5.4, y, oz + 1.5 + i * .9, .25, 1.8, .4, 1, 0, col('#78909c')); G.box(ox - 5.8, y + 2.6, oz - 4.3, .1, .1, .1, 1, 0, col('#111')); }); // taquillas y cámara
+  if (R.ayu) add(G => { const { ox, oz } = R.ayu, y = IY; G.box(ox - 1.6, y, oz + 6.1, .3, 1.5, .3, 1, 0, col('#1e88e5'), col('#bbdefb')); G.box(ox + .9, y, oz + 2.2, .3, .6, .3, 1, 0, col('#ffb300')); }); // nevera de bebidas y cesta
+}
+
+// ---------- cada comercio en su edificio ----------
+const ASSIGN = [];
+function doorTitle(d) { return (HOURS[d.id] && HOURS[d.id].n) || ROOM_NAMES[d.id] || (typeof d.label === 'string' ? d.label : '').replace(/^(Entrar (en|al|a la|a) |Subir a |Llamar a |Ver: )/i, '').replace(/\s*\(.*\)$/, ''); }
+const FACADE_COLS = ['#e8d9b5', '#d7c3a3', '#cfd8dc', '#f1e3c6', '#e6cfa8', '#bcaaa4', '#f5f0e6'];
+function signTex(txt, fg, bg) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const g = cv.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 512, 112);
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 6; g.strokeRect(5, 5, 502, 102); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = 60; g.font = `900 ${fs}px sans-serif`; while (g.measureText(txt).width > 470 && fs > 22) { fs -= 3; g.font = `900 ${fs}px sans-serif`; } g.fillText(txt, 256, 58);
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+}
+function nearestBuilding(x, z, max) {
+  let best = null, bd = max;
+  bGrid.each(x - max, z - max, x + max, z + max, b => {
+    if (b.top !== undefined && b.top > IY - 50) return; if (b.hw < 1.5 && b.hd < 1.5) return; if (b.furn) return;
+    const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c, cx = clamp(lx, -b.hw, b.hw), cz = clamp(lz, -b.hd, b.hd), d = Math.hypot(lx - cx, lz - cz);
+    if (d < bd) { bd = d; best = { b, lx, lz, cx, cz, d }; }
+  });
+  return best;
+}
+function assignBuildings() {
+  const SKIP = new Set(['dealer']);
+  for (const d of DOORS) {
+    if (!d.id || d.room || SKIP.has(d.id) || d.id.startsWith('prop_garaje')) continue;
+    const name = doorTitle(d); if (!name || /autob[uú]s|parada/i.test(name + ' ' + (typeof d.label === 'string' ? d.label : ''))) continue;
+    const y0 = hgt(d.x, d.z);
+    let fx, fz, nx, nz, faceLen, hb = 3.2;
+    const nb = nearestBuilding(d.x, d.z, 7) || nearestBuilding(d.x, d.z, d.id === 'ies' || d.id === 'biblio' ? 30 : 13);
+    if (nb) { // edificio real: la puerta va a la fachada que da a la calle
+      const { b, lx, lz, cx, cz } = nb; let lnx = 0, lnz = 0;
+      if (Math.abs(lx - cx) > Math.abs(lz - cz)) lnx = Math.sign(lx - cx) || 1; else if (Math.abs(lz - cz) > 1e-3) lnz = Math.sign(lz - cz) || 1; else { if (b.hw - Math.abs(lx) < b.hd - Math.abs(lz)) lnx = Math.sign(lx) || 1; else lnz = Math.sign(lz) || 1; }
+      const px = lnx ? lnx * b.hw : clamp(lx, -b.hw + .9, b.hw - .9), pz = lnz ? lnz * b.hd : clamp(lz, -b.hd + .9, b.hd - .9);
+      fx = b.x + px * b.c - pz * b.s; fz = b.z + px * b.s + pz * b.c; nx = lnx * b.c - lnz * b.s; nz = lnx * b.s + lnz * b.c; faceLen = lnx ? b.hd * 2 : b.hw * 2;
+      hb = Math.min(3.4, ((b.top || y0 + 6) - y0) * .55);
+    } else { // no hay edificio: se levanta uno detrás de la puerta
+      const r = nearSeg(d.x, d.z, 30, s => s.drive); let ax = 0, az = 1;
+      if (r) { const qx = r.s.ax + r.s.dx * r.t, qz = r.s.az + r.s.dz * r.t, dd = Math.hypot(d.x - qx, d.z - qz) || 1; ax = (d.x - qx) / dd; az = (d.z - qz) / dd; }
+      const bx = d.x + ax * 5.2, bz = d.z + az * 5.2, c = az, s = -ax; // eje x del edificio paralelo a la calle
+      const G = new GB(), wallH = 6.2, fcol = col(pickM(FACADE_COLS));
+      G.box(bx, y0 - .5, bz, 4.5, wallH + .5, 4, c, s, fcol, col('#b85c38'));
+      G.box(bx, y0 + wallH, bz, 4.7, .25, 4.2, c, s, col('#8d3b2a'));
+      for (const wx of [-2.8, 2.8]) for (const wy of [1.2, 3.9]) G.box(bx - ax * 4.03 + wx * c, y0 + wy, bz - az * 4.03 + wx * s, .55, .8, .04, c, s, col('#2b3a42'));
+      G.box(bx - ax * 4.03, y0 + 3.9, bz - az * 4.03, .55, .8, .04, c, s, col('#2b3a42'));
+      addMesh(G, matV); addBld({ x: bx, z: bz, hw: 4.5, hd: 4, c, s, top: y0 + wallH });
+      fx = bx - ax * 4; fz = bz - az * 4; nx = -ax; nz = -az; faceLen = 9;
+    }
+    // la puerta (marco, hoja y escalón) y el rótulo, pegados a la fachada
+    const yaw = Math.atan2(nx, nz), G = new GB(), c = Math.cos(yaw), s = -Math.sin(yaw);
+    const ox = fx + nx * .06, oz = fz + nz * .06, fy = hgt(ox, oz);
+    G.box(ox, fy, oz, .75, 2.4, .06, c, s, col('#3e2716'));
+    G.box(ox + nx * .03, fy + .05, oz + nz * .03, .62, 2.2, .04, c, s, col(pickM(['#5a3a22', '#263238', '#7b1f1f', '#1b4d3e'])));
+    G.box(ox + nx * .4, fy - .2, oz + nz * .4, .95, .22, .4, c, s, col('#9e9e9e'));
+    addMesh(G, matV);
+    const sw = Math.min(5.5, Math.max(2.6, faceLen * .8)), mesh = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw * 112 / 512), new THREE.MeshBasicMaterial({ map: signTex(name.toUpperCase(), '#ffffff', pickM(['#1b5e20', '#b71c1c', '#0d47a1', '#4a148c', '#e65100', '#263238'])) }));
+    mesh.position.set(ox + nx * .05, fy + Math.max(2.65, hb), oz + nz * .05); mesh.rotation.y = yaw; scene.add(mesh);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(.25, .12, .25), new THREE.MeshBasicMaterial({ color: 0xffe6a0 })); lamp.position.set(ox + nx * .3, fy + 2.45, oz + nz * .3); scene.add(lamp);
+    // la puerta de verdad se mueve a la fachada (sin meterla dentro del edificio)
+    const tx = fx + nx * 1.1, tz = fz + nz * 1.1; d.x = tx; d.z = tz; if (DOORS_POS[d.id]) DOORS_POS[d.id] = { x: tx, z: tz };
+    if (d.g) { d.g.position.set(tx, hgt(tx, tz), tz); for (const ch of d.g.children) if (ch.isSprite) ch.visible = false; }
+    const q = POI['d_' + d.id]; if (q) { q.x = tx; q.z = tz; }
+    ASSIGN.push({ id: d.id, name, real: !!nb });
+  }
+}
+
+// ---------- arranque ----------
+let furnLate = 2;
+function buildBlock24() {
+  for (const id in ROOMS) decorRoom(id, { pics: id === 'ies' ? 0 : 3, plants: id !== 'ies' });
+  extraDecor(); assignBuildings();
+  const n = flushFurniture();
+  if (window.__game) Object.assign(window.__game, { ASSIGN, FURN_N: n });
+}
+function updBlock24() { if (furnLate > 0) { furnLate--; flushFurniture(); } }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -7524,7 +7660,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock24(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
     $('load').textContent = segs.length + ' tramos de calle · ' + blds.length + ' edificios';
