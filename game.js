@@ -1701,7 +1701,7 @@ function buildChars() {
     lines: ['¡Que pongan «Mueve ese mmmm»! ¡Que la pongan ya!', 'DJ, ¿me pones «Mueve ese mmmm»? Porfa porfa.', 'Si no ponen «Mueve ese mmmm» me voy, eh.'],
     extra: () => [['Pedirle al DJ «Mueve ese mmmm»', () => { closeDlg(); songMueve(); }]] });
   addChar({ id: 'jonif', name: 'Joni', room: 'lillos', x: ROOMS.lillos.ox - 4.5, z: ROOMS.lillos.oz - 2.5, look: ['#1abc9c', '#e0ac83', '#2c3e50', '#111'],
-    lines: ['Estoy en directo en La Casa de Zambombo, ¡saluda a la peña!', 'Mi hermana la Fabiola no para de bailar, mírala.', 'Esta noche el Lillo\'s está a reventar.'] });
+    lines: ['Estoy en directo en Pinchegram, ¡saluda a la peña!', 'Mi hermana la Fabiola no para de bailar, mírala.', 'Esta noche el Lillo\'s está a reventar.'] });
   // Furti en su moto de campo
   addFurti();
   for (const c of CHARS) {
@@ -2122,7 +2122,7 @@ function endFireMission(ok) {
 }
 
 // =====================================================================
-//  BLOQUE 3 · día y noche, móvil (La Casa de Zambombo, JakiCar),
+//  BLOQUE 3 · día y noche, móvil (Pinchegram, Goricar),
 //  controles de policía, mapa interactivo, gente nueva
 // =====================================================================
 // ---------- ciclo de día y noche (10 minutos) ----------
@@ -2229,7 +2229,7 @@ function renderStream() {
   renderer.render(scene, cam2); scene.fog.color.copy(fogC);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, renderer.domElement.clientWidth, H);
 }
-// ---------- JakiCar: tu C15 ----------
+// ---------- Goricar: tu C15 ----------
 let jaki = null;
 function c15Geo() {
   const w = col('#f1f0ea'), gl = col('#1a222b'), bk = col('#151515'), gr = col('#3a3a3a');
@@ -2243,12 +2243,12 @@ function c15Geo() {
 }
 function callJaki() {
   const r = spawnPoint(12, 30); if (!r) { $('jakiS').textContent = 'No hay sitio para aparcar aquí cerca.'; return; }
-  if (!jaki) { jaki = makeCar('civil', '#f1f0ea'); jaki.mesh.geometry = c15Geo(); jaki.keep = true; jaki.mine = true; jaki.acc = 7.5; jaki.max = 28; const lb = textSprite('JakiCar', .4, '#9eff9e', 'rgba(0,0,0,.6)'); lb.position.y = 2.6; jaki.mesh.add(lb); jaki.label = lb; }
+  if (!jaki) { jaki = makeCar('civil', '#f1f0ea'); jaki.mesh.geometry = c15Geo(); jaki.keep = true; jaki.mine = true; jaki.acc = 7.5; jaki.max = 28; const lb = textSprite('Goricar', .4, '#9eff9e', 'rgba(0,0,0,.6)'); lb.position.y = 2.6; jaki.mesh.add(lb); jaki.label = lb; }
   if (player.car === jaki) return;
   if (jaki.burnt) { jaki.burnt = false; jaki.noSteal = false; jaki.mesh.geometry = c15Geo(); }
   jaki.boomT = 0;
   const s = r.s, t = r.t, off = s.w / 2 - .95; jaki.x = s.ax + s.dx * t - s.dz * off; jaki.z = s.az + s.dz * t + s.dx * off; jaki.yaw = Math.atan2(s.dx, s.dz); jaki.vx = jaki.vz = 0; jaki.mode = 'parked'; jaki.driver = false; jaki.hp = 100; jaki.dead = false; placeCar(jaki);
-  $('jakiS').textContent = 'Tu C15 te espera a ' + Math.round(Math.hypot(jaki.x - player.x, jaki.z - player.z)) + ' m. ¡Brum!'; hint('Tu JakiCar (C15) está aparcada cerca. Mírala en el radar', 3); beep(660, .1, 'triangle', .2);
+  $('jakiS').textContent = 'Tu C15 te espera a ' + Math.round(Math.hypot(jaki.x - player.x, jaki.z - player.z)) + ' m. ¡Brum!'; hint('Tu Goricar (C15) está aparcada cerca. Mírala en el radar', 3); beep(660, .1, 'triangle', .2);
 }
 
 // ---------- controles de policía ----------
@@ -2653,7 +2653,7 @@ function enterExit() {
   for (const c of cars) { if (c.noSteal) continue; for (const [cx, cz] of carCircles(c)) { const d = Math.hypot(cx - player.x, cz - player.z); if (d < bd) { bd = d; best = c; } } }
   if (!best) { hint('No hay ningún coche cerca'); return; }
   if (best.isTruck) hint('Camión de bomberos: PEGAR / clic para echar agua', 3);
-  if (best.mine) { best.mode = 'player'; best.driver = true; player.car = best; player.g.visible = false; camS.yaw = best.yaw; document.body.classList.add('incar'); hint(best === jaki ? 'Tu JakiCar. ¡Brum brum!' : 'Tu coche. ¡A rodar!', 2); return; }
+  if (best.mine) { best.mode = 'player'; best.driver = true; player.car = best; player.g.visible = false; camS.yaw = best.yaw; document.body.classList.add('incar'); hint(best === jaki ? 'Tu Goricar. ¡Brum brum!' : 'Tu coche. ¡A rodar!', 2); return; }
   if (best.driver) {
     const p = newPed(); peds.push(p); const r = nearSeg(best.x, best.z, 30); if (r) pedOnSeg(p, r);
     p.x = best.x + 2; p.z = best.z; p.st = 'flee'; p.vx = mr(-5, 5); p.vz = mr(-5, 5); p.tm = 2;
@@ -2786,7 +2786,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -3647,7 +3647,7 @@ function randDest(x0, z0, dmin, dmax, key) {
   for (let k = 0; k < 60; k++) { const a = mr(0, 6.28), d = mr(dmin, dmax), r = nearSeg(x0 + Math.cos(a) * d, z0 + Math.sin(a) * d, 50, s => s.drive && !!s.name); if (r) { const x = r.s.ax + r.s.dx * r.t, z = r.s.az + r.s.dz * r.t; POI[key] = { id: key, name: r.s.name, x, z, kind: 'q', rp: roadPointNear({ x, z }) }; return POI[key]; } }
   POI[key] = { id: key, name: 'Plaza Real', x: POI.ayto.x, z: POI.ayto.z, kind: 'q' }; return POI[key];
 }
-const needCar = { txt: 'Súbete a un coche (o pide la JakiCar desde el móvil)', custom: { upd: () => !!player.car } };
+const needCar = { txt: 'Súbete a un coche (o pide la Goricar desde el móvil)', custom: { upd: () => !!player.car } };
 const JOBS = {
   dj: { n: 'DJ y montador de eventos', d: 'Pinchas en el Lillo\'s y montas escenarios para las verbenas.', shift() { return Math.random() < .55 ? { name: 'Turno: pinchar en el Lillo\'s', pay: 140, steps: [{ to: 'd_lillos', txt: 'Ve al Lillo\'s, que hoy pinchas tú', k: 1.6 }, djStep(8, 1, 4)] } : { name: 'Turno: montaje de escenario', pay: 160, fragile: 3, fragFrom: 1, fragName: 'Altavoces enteros', steps: [{ to: 'd_lillos', txt: 'Carga los altavoces en el Lillo\'s', k: 1.6, done: 'Altavoces cargados. ¡Que no se rompan!' }, { to: 'ayto', txt: 'Monta el escenario en la Plaza Real', k: 1.6 }] }; },
     story: [
@@ -3663,12 +3663,12 @@ const JOBS = {
       { t: 'Tu propio negocio', pay: 1500, cine: () => [faceShot(chr('otmane'), 4, 'Otmane', 'Hermano, el del kebab se jubila y dice que el local es para quien más pedidos haya llevado. O sea, tú.', .3, 2.4)], steps: [{ to: 'd_kebab', txt: 'Ve al Kebab a firmar los papeles', k: 1.8 }], after: () => { S.props.neg_kebab = 1; const pr = PROPS.find(p => p.id === 'neg_kebab'); if (pr) refreshProp(pr); },
         end: { t: 'FINAL · EMPRESARIO DEL KEBAB', txt: 'Kebab {n}: el local es tuyo y la cola llega hasta la Corredera. Hasta en Pelayos piden a domicilio.' } },
     ] },
-  taxi: { n: 'Taxista con la JakiCar', d: 'Llevas a la gente del pueblo de un sitio a otro. Mejor con tu C15.', shift() { const c = randDest(player.x, player.z, 120, 320, 'q_cli'), d = randDest(c.x, c.z, 300, 750, 'q_dest'); return { name: 'Turno: taxi', pay: 60 + Math.round(Math.hypot(d.x - c.x, d.z - c.z) / 4), steps: [needCar, { to: 'q_cli', txt: 'Recoge al cliente en ' + c.name, k: 1.4, done: 'El cliente se sube: «¡Vamos, que llego tarde!»' }, { to: 'q_dest', txt: 'Lleva al cliente a ' + d.name, k: 1 }] }; },
+  taxi: { n: 'Taxista con la Goricar', d: 'Llevas a la gente del pueblo de un sitio a otro. Mejor con tu C15.', shift() { const c = randDest(player.x, player.z, 120, 320, 'q_cli'), d = randDest(c.x, c.z, 300, 750, 'q_dest'); return { name: 'Turno: taxi', pay: 60 + Math.round(Math.hypot(d.x - c.x, d.z - c.z) / 4), steps: [needCar, { to: 'q_cli', txt: 'Recoge al cliente en ' + c.name, k: 1.4, done: 'El cliente se sube: «¡Vamos, que llego tarde!»' }, { to: 'q_dest', txt: 'Lleva al cliente a ' + d.name, k: 1 }] }; },
     story: [
       { t: 'Cliente famoso', pay: 450, cine: () => [faceShot(chr('daperez'), 3.5, 'Daperez', '¡Taxi! Llévame al castillo, que hago un directo y no me da tiempo andando. Y no corras mucho, que grabo.', .3, 2.6)], steps: [needCar, { to: 'q_dape', txt: 'Recoge a Daperez en la Plaza Real', k: 1.5 }, { to: 'castillo', txt: 'Lleva a Daperez al castillo para su directo', k: 1.2 }], prep() { const c = chr('daperez'); POI.q_dape = { id: 'q_dape', name: 'Daperez', x: c.hx, z: c.hz, kind: 'q' }; } },
       { t: 'Huida en taxi', pay: 800, cine: () => [orbitShot(POI.corredera, 20, 8, 0, .7, 4, 'El Virao', '¡Arranca, arranca! Que no he hecho nada, pero me buscan igual. Lo controlo, tú arranca.')], steps: [needCar, { to: 'corredera', txt: 'Recoge a El Virao en la Corredera', k: 1.5 }, { wanted: 2, txt: '¡La Guardia Civil os sigue! Despístalos' }, { to: 'sangre', txt: 'Deja a El Virao en la Ermita de la Sangre', k: 1.3 }] },
       { t: 'El taxi oficial', pay: 1500, cine: () => [orbitShot(POI.ayto, 30, 12, 2, 2.7, 4, 'La Lola', 'Hijo, que vienen unos turistas al Pantano y el Ayuntamiento quiere un taxi decente. Bueno… el tuyo.')], steps: [needCar, { to: 'conchas', txt: 'Recoge a los turistas en el Hotel Las Conchas', k: 1.4 }, { to: 'pantano', txt: 'Llévalos al Pantano de San Juan', k: 1.2 }, { to: 'ayto', txt: 'Vuelve a la Plaza Real a cobrar', k: 1.3 }],
-        end: { t: 'FINAL · EL TAXI OFICIAL', txt: 'La JakiCar de {n}, taxi oficial de San Martín. La C15 sale hasta en el folleto de turismo del Ayuntamiento.' } },
+        end: { t: 'FINAL · EL TAXI OFICIAL', txt: 'La Goricar de {n}, taxi oficial de San Martín. La C15 sale hasta en el folleto de turismo del Ayuntamiento.' } },
     ] },
   portero: { n: 'Portero del Lillo\'s', d: 'Controlas la puerta del Lillo\'s y echas a los que vienen a liarla.', shift() { return { name: 'Turno: puerta del Lillo\'s', pay: 150, steps: [{ to: 'd_lillos', txt: 'Ponte en la puerta del Lillo\'s', k: 1.6 }, { gang: 1, at: 'd_lillos', n: 3, foe: 'Borracho', txt: 'Unos borrachos se quieren colar. ¡Échalos!' }] }; },
     story: [
@@ -3861,7 +3861,7 @@ function startEvent(k) {
   const E = EVENTS[k]; if (!E) return; const p = E.at();
   evt.cur = { k, E, x: p.x, z: p.z, t: k === 'partido' ? 180 : k === 'verbena' ? 200 : 150, obj: [] };
   banner(E.n, E.sub, 3.5); uiSnd('notif');
-  const feed = $('feed'); feed.textContent = 'Daperez: «' + E.n + ' Corred, que lo emito en La Casa de Zambombo»'; feed.classList.add('on'); setTimeout(() => feed.classList.remove('on'), 4500);
+  const feed = $('feed'); feed.textContent = 'Daperez: «' + E.n + ' Corred, que lo emito en Pinchegram»'; feed.classList.add('on'); setTimeout(() => feed.classList.remove('on'), 4500);
   (EV_START[k] || (() => { }))(evt.cur);
 }
 function endEvent(msg) { const c = evt.cur; if (!c) return; (EV_END[c.k] || (() => { }))(c); for (const o of c.obj) scene.remove(o); evt.cur = null; evt.next = mr(130, 230); if (msg) hint(msg, 3); }
@@ -4843,7 +4843,7 @@ const TRIO_L = {
     lillos: ['¡Esta noche no se duerme! ¡Porroncho en el Lillo\'s!', 'Que no me pongan otra copa, que mañana curro… ¡bueno, venga, la última!', 'Daperez lo está grabando todo. Mañana somos virales.'],
     cueva: ['Aquí en el Valleyglesias, una partidita de billar y a casa. Bueno, eso dije ayer.', 'El camarero ya nos pone lo de siempre sin preguntar.', 'Entre semana se está mejor aquí, sin tanto jaleo.'] },
   jonif: {
-    day: ['Estoy en directo en La Casa de Zambombo, ¡saluda a la peña!', 'Aquí en la Corredera con Daperez y el Porroncho, como cada día.', 'Si nos buscas de noche: el finde en el Lillo\'s y entre semana en el Valleyglesias.'],
+    day: ['Estoy en directo en Pinchegram, ¡saluda a la peña!', 'Aquí en la Corredera con Daperez y el Porroncho, como cada día.', 'Si nos buscas de noche: el finde en el Lillo\'s y entre semana en el Valleyglesias.'],
     lillos: ['Esta noche el Lillo\'s está a reventar.', 'Mi hermana la Fabiola no para de bailar, mírala.', '¡Saluda, que estamos en directo desde el Lillo\'s!'],
     cueva: ['¿Echamos un billar? El que pierde paga la ronda.', 'Directo tranquilo hoy desde el Valleyglesias.', 'Entre semana el Valleyglesias es nuestra casa.'] },
 };
@@ -5959,7 +5959,7 @@ function rayCar(yaw, maxD) { // primer coche que cruza la línea de tiro
   return best ? { c: best, d: bd } : null;
 }
 function damageCar(c, n) {
-  if (c.burnt || c.keep || player.car === c) return; c.hp -= n; puff(sparkMat, c.x, (c.mesh ? c.mesh.position.y : 0) + 1, c.z, 4, { s0: .1, s1: .25, vy0: 1, vy1: 3, life: .3, spread: 3 });
+  if (c.burnt || (c.keep && !c.bike) || player.car === c) return; c.hp -= n; puff(sparkMat, c.x, (c.mesh ? c.mesh.position.y : 0) + 1, c.z, 4, { s0: .1, s1: .25, vy0: 1, vy1: 3, life: .3, spread: 3 });
   if (c.hp <= 0 && !c.fuse) { c.fuse = mr(.8, 2); }
 }
 shoot = function () {
@@ -6436,7 +6436,7 @@ function betterTextures() {
 let CLOUD = null, cloudT = 0, cloudDirty = false, cloudBusy = false;
 function applySave(sv) {
   S.money = sv.money || 0; S.done = sv.done || {}; if (sv.hq !== undefined) S.hq = sv.hq;
-  for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party', 'valde']) if (sv[k] !== undefined) S[k] = sv[k];
+  for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party', 'valde', 'petTrophy', 'samuInv']) if (sv[k] !== undefined) S[k] = sv[k];
   try { localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { }
   updMoney(); updWeapHUD(); if (typeof updMarkers === 'function') updMarkers();
 }
@@ -6455,7 +6455,7 @@ async function cloudPush() {
   cloudBusy = false;
 }
 function hookSave() {
-  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); sv.ts = Date.now(); sv.valde = S.valde; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } cloudDirty = true; };
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); sv.ts = Date.now(); sv.valde = S.valde; sv.petTrophy = S.petTrophy; sv.samuInv = S.samuInv; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } cloudDirty = true; };
   addEventListener('visibilitychange', () => { if (document.hidden) { save(); cloudPush(); } });
   cloudInit();
 }
@@ -6712,6 +6712,325 @@ Object.assign(window, { __acc: { ACC, accSync, cloudGetDoc, takeCloud, saveEmpty
 // al abrir el juego con la sesión iniciada: baja la partida más nueva o sube la de aquí
 if (ACC.rt) accSync(false).catch(e => { if (!(e instanceof AccError)) console.warn(e); });
 
+
+// =====================================================================
+//  BLOQUE 21 · petanca en el Parque de la Estación (torneos de Daperez),
+//  Samu en el Valleyglesias, motos y patinetes bien aparcados, misión del
+//  Piolín, IES Pedro de Tolosa (interior y el gran boicot)
+// =====================================================================
+
+// ---------- utilidades ----------
+function addSideQ21(m) {
+  m.side = true; m.hidden = 1; MISSIONS.push(m);
+  const c = CHARS.find(cc => cc.id === m.giver); if (!c) return;
+  const old = c.extra;
+  c.extra = cc => {
+    const o = old ? old(cc) : []; if (!S.known[m.id]) { S.known[m.id] = 1; save(); }
+    if (!S.done[m.id] && S.mission !== m) o.unshift(['★ Misión: ' + m.name, () => { dlgText(cc.name, m.offer); setOpts([['Acepto', () => { closeDlg(); startSide(m); }], ['Ahora no', () => dlgText(cc.name, sayLine(cc))]]); }]);
+    return o;
+  };
+}
+function qPOI(id, name, x, z) { const rp = roadPointNear({ x, z }); POI[id] = { id, name, x: rp.x, z: rp.z, kind: 'q', rp }; return POI[id]; }
+
+// =====================================================================
+//  PETANCA
+// =====================================================================
+const PET = { courts: [], on: false, balls: [], jack: null, ui: null };
+const PET_RIVALS = [
+  { n: 'Abuelo Fermín', sk: .55, look: ['#8d6e63', '#e0ac83', '#5d4037', '#ddd'] },
+  { n: 'Paca la del Hogar', sk: .65, look: ['#ad1457', '#f1c9a5', '#37474f', '#bbb'] },
+  { n: 'Joni Porroncho', sk: .75, look: ['#16a085', '#f1c9a5', '#3d5a80', '#a67c52'] },
+];
+function buildPetanca() {
+  const P = POI.estacion; if (!P) return;
+  const cx = P.x - 16, cz = P.z - 4, G = new GB();
+  const mk = (x, z, L, W, main) => {
+    const y = hgt(x, z);
+    G.box(x, y - .3, z, L / 2 + .15, .38, W / 2 + .15, 1, 0, col('#6d4c2f'), col('#7a5232')); // marco de madera
+    G.box(x, y - .3, z, L / 2, .4, W / 2, 1, 0, col('#c8b48a'), col('#d6c49a')); // gravilla
+    G.box(x - L / 2 + 1, y + .1, z, .03, .005, W / 2 - .1, 1, 0, col('#ffffff')); // línea de tiro
+    const c = { x, z, y: y + .1, L, W, main, x0: x - L / 2 + 1 };
+    PET.courts.push(c); return c;
+  };
+  const big = mk(cx, cz, 15, 4, true), s1 = mk(cx, cz - 4.6, 10, 2.8, false), s2 = mk(cx, cz + 4.6, 10, 2.8, false);
+  // bancos y un toldo para el público del torneo
+  for (const s of [-1, 1]) { const z = cz + s * 6.8, y = hgt(cx, z); G.box(cx + 3, y, z, 1.6, .45, .25, 1, 0, col('#5d4037')); G.box(cx - 3, y, z, 1.6, .45, .25, 1, 0, col('#5d4037')); }
+  addMesh(G, matV);
+  const sp = textSprite('PETANCA · Torneos de Daperez', .9, '#fff', 'rgba(30,90,40,.9)'); sp.position.set(cx, hgt(cx, cz) + 4, cz); scene.add(sp);
+  POI.petanca = { id: 'petanca', name: 'Petanca (Parque de la Estación)', x: cx, z: cz, kind: 'park', rp: roadPointNear({ x: cx, z: cz }) };
+  for (const c of PET.courts) DOORS.push({ x: c.x0 - .6, z: c.z, r: 1.8, get label() { return c.main && torneoHoy() && !S.petTrophy ? 'Torneo de petanca de Daperez (10 €)' : 'Echar una partida de petanca (5 €)'; }, short: 'PETANCA', act: () => petMenu(c) });
+  // el árbitro del torneo
+  const ref = mkChar({ id: 'petref', name: 'Daperez (organizador)', x: big.x0 - 2.2, z: big.z - 3, look: ['#e67e22', '#e0ac83', '#2c3e50', '#2b1d14'],
+    lines: ['¡Torneo de petanca en directo para Pinchegram! Sábados y domingos por la mañana.', 'El premio es una bolsa deportiva con sorpresa… y unas copas.', 'Aquí se viene a ganar, que lo estoy emitiendo.'] });
+  ref.nextWp = c => ({ x: c.hx + mr(-1, 1), z: c.hz + mr(-.5, .5) });
+  ref.g.visible = false; PET.ref = ref;
+  // ui
+  const d = document.createElement('div'); d.id = 'petUI';
+  d.innerHTML = `<div class="pt"></div><div class="pb"><span>Puntería</span><div class="bar"><i id="petAim"></i></div></div><div class="pb"><span>Fuerza</span><div class="bar"><i id="petPow"></i></div></div><button id="petGo">LANZAR</button><button id="petQuit">Abandonar</button>`;
+  document.body.appendChild(d); PET.ui = d;
+  const st = document.createElement('style'); st.textContent = `#petUI{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:35;display:none;flex-direction:column;align-items:center;gap:6px;background:#000b;padding:10px 14px;border-radius:12px;color:#fff;font-family:inherit;min-width:260px}#petUI.on{display:flex}#petUI .pt{font-weight:700;text-align:center;font-size:15px}#petUI .pb{display:flex;align-items:center;gap:8px;width:100%}#petUI .pb span{width:70px;font-size:13px}#petUI .bar{flex:1;height:12px;background:#333;border-radius:6px;position:relative;overflow:hidden}#petUI .bar i{position:absolute;top:0;bottom:0;width:6px;background:#ffd23f;border-radius:3px}#petUI button{padding:10px 26px;border-radius:10px;border:0;font-weight:800;font-size:16px;background:#ffd23f;color:#111}#petUI #petQuit{background:#555;color:#fff;font-size:12px;padding:6px 12px}`;
+  document.head.appendChild(st);
+  $('petGo').onclick = e => { e.stopPropagation(); petPress(); };
+  $('petQuit').onclick = e => { e.stopPropagation(); petEnd(false, true); };
+  addEventListener('keydown', e => { if (PET.on && (e.code === 'KeyF' || e.code === 'Enter')) { e.preventDefault(); petPress(); } });
+}
+function torneoHoy() { const wd = (S.dayN || 0) % 7, h = gHour(); return (wd === 5 || wd === 6) && h >= 10 && h < 14; }
+function petMenu(c) {
+  if (PET.on) return;
+  if (gHour() < 9 || gHour() > 21) return hint('De noche no se ve el boliche. Vuelve de día.', 2.5);
+  if (c.main && torneoHoy() && !S.petTrophy) {
+    return openDlg({ name: 'Daperez', text: '¡Torneo de petanca! Inscripción 10 €. Tres rondas: Abuelo Fermín, Paca la del Hogar y la final contra Joni Porroncho. El premio: una bolsa deportiva con sorpresa y unas copas. ¿Te apuntas? Lo emito en directo.',
+      opts: [['Me apunto (10 €)', () => { if (S.money < 10) return dlgText('Daperez', 'Sin 10 € no hay torneo, chaval.'); S.money -= 10; updMoney(); closeDlg(); petStart(c, 0, true); }], ['Ahora no', closeDlg]] });
+  }
+  openDlg({ name: 'Petanca', text: c.main ? 'Pista grande. Partida suelta contra quien esté por aquí: 5 € y el que gane se lleva 10.' : 'Pista pequeña para echar una partidilla: 5 € y el que gane se lleva 10.',
+    opts: [['Jugar (5 €)', () => { if (S.money < 5) return dlgText('Petanca', 'No llevas ni 5 €.'); S.money -= 5; updMoney(); closeDlg(); petStart(c, Math.floor(Math.random() * 2), false); }], ['Cómo se juega', () => dlgText('Petanca', 'Se tira el boliche (la bolita amarilla) y luego cada uno lanza 3 bolas. Gana la manga quien deje una bola más cerca del boliche, y suma un punto por cada bola suya más cerca que la mejor del rival. Para lanzar: pulsa LANZAR (o F) para fijar la puntería y otra vez para fijar la fuerza. Se juegan 3 mangas.')], ['Nada', closeDlg]] });
+}
+function petStart(court, rivalIdx, tour) {
+  PET.on = true; PET.court = court; PET.tour = tour; PET.round = rivalIdx; PET.rival = PET_RIVALS[rivalIdx]; PET.end = 0; PET.score = [0, 0];
+  if (!PET.rivalG) { PET.rivalG = personMesh(...PET.rival.look); scene.add(PET.rivalG); }
+  else { scene.remove(PET.rivalG); PET.rivalG = personMesh(...PET.rival.look); scene.add(PET.rivalG); }
+  PET.rivalG.position.set(court.x0 - .8, hgt(court.x0, court.z + 1.4), court.z + 1.4); PET.rivalG.rotation.y = Math.PI / 2;
+  PET.ui.classList.add('on'); if (tour) { PET.ref.g.visible = true; banner('TORNEO DE PETANCA', 'Ronda ' + (rivalIdx + 1) + ': contra ' + PET.rival.n, 2.5); } else banner('PETANCA', 'Contra ' + PET.rival.n, 2);
+  petNewEnd();
+}
+function petClear() { for (const b of PET.balls) scene.remove(b.m); PET.balls = []; if (PET.jack) scene.remove(PET.jack.m); PET.jack = null; }
+const PET_GEO = new THREE.SphereGeometry(.11, 14, 10), JACK_GEO = new THREE.SphereGeometry(.055, 10, 8);
+const PET_MAT = [new THREE.MeshStandardMaterial({ color: 0xd0d4d8, metalness: .9, roughness: .3 }), new THREE.MeshStandardMaterial({ color: 0x9c6b30, metalness: .8, roughness: .35 })];
+function petNewEnd() {
+  petClear(); const c = PET.court, L = c.L;
+  const jx = c.x0 + mr(L * .42, L * .72), jz = c.z + mr(-c.W * .22, c.W * .22);
+  const m = new THREE.Mesh(JACK_GEO, new THREE.MeshLambertMaterial({ color: 0xffd400 })); m.position.set(jx, c.y + .055, jz); scene.add(m);
+  PET.jack = { m, x: jx, z: jz, vx: 0, vz: 0, r: .055 };
+  PET.left = [3, 3]; PET.turn = PET.end % 2; PET.phase = 'wait'; PET.wait = .6; petTitle();
+}
+function petTitle(extra) { PET.ui.querySelector('.pt').textContent = (extra ? extra + ' · ' : '') + `Manga ${PET.end + 1}/3 · Tú ${PET.score[0]} – ${PET.score[1]} ${PET.rival.n} · Bolas: ${PET.left[0]} / ${PET.left[1]}`; }
+function petPress() {
+  if (!PET.on || PET.turn !== 0) return;
+  if (PET.phase === 'aim') { PET.phase = 'power'; PET.aimV = PET.aimO; uiSnd('click'); }
+  else if (PET.phase === 'power') { PET.powV = PET.powO; uiSnd('click'); petThrow(0, PET.aimV * .2, PET.powV); }
+}
+function petThrow(who, ang, pow) {
+  const c = PET.court, dist = .6 + pow * (c.L - 1.6), v0 = Math.sqrt(2 * 2.4 * dist) * (1 + mr(-.03, .03));
+  const m = new THREE.Mesh(PET_GEO, PET_MAT[who]); m.castShadow = true; const z0 = c.z + (who ? .25 : -.25);
+  m.position.set(c.x0, c.y + .11, z0); scene.add(m);
+  PET.balls.push({ m, x: c.x0, z: z0, vx: Math.cos(ang) * v0, vz: Math.sin(ang) * v0, r: .11, own: who });
+  PET.left[who]--; PET.phase = 'roll'; petTitle();
+}
+function petAI() {
+  const c = PET.court, J = PET.jack, sk = PET.rival.sk;
+  // a veces tira para arrimar, a veces para «tirar» la bola rival más cercana
+  const mine = PET.balls.filter(b => b.own === 0), best = mine.sort((a, b) => Math.hypot(a.x - J.x, a.z - J.z) - Math.hypot(b.x - J.x, b.z - J.z))[0];
+  let tx = J.x - .15, tz = J.z;
+  if (best && Math.hypot(best.x - J.x, best.z - J.z) < .35 && Math.random() < .45) { tx = best.x + .6; tz = best.z; }
+  const err = (1 - sk) * 1.1;
+  const d = Math.max(.6, tx - c.x0 + mr(-err, err)), ang = Math.atan2(tz - (c.z + .25), d) + mr(-err, err) * .06;
+  const pow = clamp((d - .6) / (c.L - 1.6), 0, 1); petThrow(1, ang, pow);
+}
+function petScore() {
+  const J = PET.jack, dd = b => Math.hypot(b.x - J.x, b.z - J.z);
+  const valid = PET.balls.filter(b => Math.abs(b.z - PET.court.z) < PET.court.W / 2 && b.x < PET.court.x0 + PET.court.L - 1);
+  const s = [0, 1].map(w => valid.filter(b => b.own === w).map(dd).sort((a, b) => a - b));
+  if (!s[0].length && !s[1].length) return [0, 0];
+  const w = !s[1].length || (s[0].length && s[0][0] < s[1][0]) ? 0 : 1, o = 1 - w, lim = s[o].length ? s[o][0] : 1e9;
+  const pts = s[w].filter(x => x < lim).length; return w === 0 ? [pts, 0] : [0, pts];
+}
+function updPetanca(dt) {
+  if (PET.ref && !PET.on) PET.ref.g.visible = torneoHoy();
+  if (!PET.on) return;
+  const c = PET.court;
+  if (Math.hypot(player.x - (c.x0 - .8), player.z - c.z) > 12 || S.inside || player.car) return petEnd(false, true);
+  player.x = c.x0 - .8; player.z = c.z; player.yaw = Math.PI / 2; camS.yaw = Math.PI / 2; camS.pitch = Math.max(camS.pitch, .25);
+  const T = performance.now() / 1000;
+  PET.aimO = Math.sin(T * 2.1); PET.powO = (Math.sin(T * 1.7 - 1.57) + 1) / 2;
+  $('petAim').style.left = `calc(${(PET.phase === 'power' ? PET.aimV : PET.aimO) * 50 + 50}% - 3px)`;
+  $('petPow').style.left = `calc(${(PET.phase === 'power' ? PET.powO : 0) * 100}% - 3px)`;
+  // física de las bolas
+  const all = [...PET.balls, PET.jack]; let moving = false;
+  for (const b of all) {
+    const sp = Math.hypot(b.vx, b.vz); if (sp < .02) { b.vx = b.vz = 0; continue; } moving = true;
+    const ns = Math.max(0, sp - 2.4 * dt); b.vx *= ns / sp; b.vz *= ns / sp; b.x += b.vx * dt; b.z += b.vz * dt;
+    if (b.x > c.x0 + c.L - 1.15) { b.x = c.x0 + c.L - 1.15; b.vx *= -.3; }
+    if (Math.abs(b.z - c.z) > c.W / 2 - b.r) { b.z = c.z + Math.sign(b.z - c.z) * (c.W / 2 - b.r); b.vz *= -.3; }
+    b.m.rotation.z -= b.vx * dt / b.r; b.m.rotation.x += b.vz * dt / b.r;
+  }
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), rr = a.r + b.r; if (d >= rr || d < 1e-4) continue;
+    const nx = dx / d, nz = dz / d, ma = a.r ** 3, mb = b.r ** 3, rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+    if (rv < 0) { const imp = -1.8 * rv / (1 / ma + 1 / mb); a.vx -= imp * nx / ma; a.vz -= imp * nz / ma; b.vx += imp * nx / mb; b.vz += imp * nz / mb; if (Math.abs(rv) > .4) uiSnd('click'); }
+    const push = (rr - d) / 2; a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push;
+  }
+  for (const b of all) b.m.position.set(b.x, c.y + b.r, b.z);
+  if (PET.phase === 'roll' && !moving) { PET.phase = 'wait'; PET.wait = .7; }
+  if (PET.phase === 'wait') {
+    PET.wait -= dt; if (PET.wait > 0) return;
+    if (!PET.left[0] && !PET.left[1]) return petEndRound();
+    // le toca a quien tenga la bola más lejos (como en la petanca de verdad), si le quedan
+    const J = PET.jack, best = w => Math.min(9, ...PET.balls.filter(b => b.own === w).map(b => Math.hypot(b.x - J.x, b.z - J.z)));
+    let t = PET.balls.length === 0 ? PET.turn : (best(0) <= best(1) ? 1 : 0);
+    if (!PET.left[t]) t = 1 - t; PET.turn = t;
+    if (t === 0) { PET.phase = 'aim'; petTitle('Te toca'); } else { PET.phase = 'ai'; PET.wait = .9; petTitle(PET.rival.n + ' lanza'); }
+  }
+  if (PET.phase === 'ai') { PET.wait -= dt; if (PET.wait <= 0) petAI(); }
+}
+function petEndRound() {
+  const s = petScore(); PET.score[0] += s[0]; PET.score[1] += s[1];
+  banner(s[0] ? '¡Manga para ti! +' + s[0] : s[1] ? 'Manga para ' + PET.rival.n + ' +' + s[1] : 'Manga nula', `Tú ${PET.score[0]} – ${PET.score[1]} ${PET.rival.n}`, 2);
+  PET.end++; PET.phase = 'done';
+  setTimeout(() => {
+    if (!PET.on) return;
+    if (PET.end < 3 || PET.score[0] === PET.score[1]) petNewEnd(); else petEnd(PET.score[0] > PET.score[1]);
+  }, 2100);
+}
+function petEnd(win, quit) {
+  PET.on = false; PET.ui.classList.remove('on'); petClear(); if (PET.rivalG) { scene.remove(PET.rivalG); PET.rivalG = null; }
+  if (quit) { hint('Has dejado la partida', 2); return; }
+  if (!PET.tour) { if (win) { S.money += 10; updMoney(); banner('¡GANAS!', '+10 € · ' + PET.rival.n + ' pide la revancha', 2.5); } else banner('PIERDES', PET.rival.n + ' se ríe de ti', 2.5); save(); return; }
+  if (!win) { banner('ELIMINADO', 'Daperez: «Lo siento, máquina, a la próxima»', 3); return; }
+  if (PET.round < 2) { const next = PET.round + 1; banner('¡PASAS DE RONDA!', 'Siguiente: ' + PET_RIVALS[next].n, 2.5); setTimeout(() => petStart(PET.court, next, true), 2700); return; }
+  // campeón
+  S.petTrophy = S.dayN; addItem('bolsa_dep'); S.inv.cristal = (S.inv.cristal || 0) + 2; S.inv.cubata = (S.inv.cubata || 0) + 3; S.fame = (S.fame || 0) + 150; save();
+  banner('¡CAMPEÓN DE PETANCA!', 'Bolsa deportiva: 2 de cristal y 3 copas', 4); uiSnd('cash');
+  if (typeof daperezPost === 'function') try { daperezPost(4); } catch (e) { }
+}
+ITEMS.bolsa_dep = { n: 'Bolsa deportiva (trofeo de petanca)', p: 0, k: 'otro' };
+
+// =====================================================================
+//  SAMU en el Valleyglesias
+// =====================================================================
+SHOPS.samu = { t: 'Samu', sub: 'Para la gente de confianza', items: ['coca'] };
+const SAMU_JOKES = [
+  '¿Sabes por qué los de Pelayos no juegan al escondite? Porque nadie los quiere buscar. ¡JAJAJA!',
+  '¿Qué le dice un jardinero a otro? Disfrutemos mientras podamos. ¡Toma ya!',
+  'Mi cuñado dice que el pantano es suyo porque una vez se bañó. Yo igual, con el Valle: aquí vivo.',
+  'Van dos y se cae el del medio. ¿Lo pillas? ¡Que no había del medio! JAJAJA, qué bueno soy.',
+  '¿Cómo se dice «me he quedado sin dinero» en San Martín? «Ponme otra, que mañana te pago».',
+  'Ayer le dije a mi mujer que me iba al gimnasio. Ahora estoy aquí. Esto también es cardio, ¿eh?',
+  '¿Qué hace una abeja en el gimnasio? ¡Zum-ba! ¿Ves? Si es que tendría que estar en la tele.',
+  'Te digo una cosa: la cerveza es pan líquido. Yo llevo una dieta muy sana, de panadería.',
+  'Yo de joven era muy guapo. Bueno, sigo siéndolo, pero ahora con más experiencia.',
+  '¿Sabes cuál es el colmo de un electricista? Que su mujer se llame Luz y le deje a oscuras. ¡Pum!',
+];
+let samu = null;
+function samuTonight() { const n = S.dayN || 0, R = seeded(n * 97 + 3); const here = R() < .4, coke = R() < .5; let ev = false; try { const p = nightPlan(n); ev = p && /valle|tardeo|dj/i.test(JSON.stringify(p)); } catch (e) { } return { here: here || ev, coke }; }
+function buildSamu() {
+  const R = ROOMS.cueva; if (!R) return;
+  samu = roomNPC('cueva', R.ox + 2.2, R.oz - .5, Math.PI * .8, ['#c62828', '#d9a066', '#1c1f2b', '#2b1d14'], 'Samu');
+  samu.talk = () => {
+    const t = samuTonight();
+    const opts = [['Cuéntame otro', () => dlgText('Samu', pickM(SAMU_JOKES))]];
+    opts.push(['Oye… ¿llevas algo?', () => {
+      if (!t.coke) return dlgText('Samu', 'Hoy vengo limpio, chaval. Solo traigo chistes, que son gratis. ¿Te cuento uno?');
+      if (S.samuInv !== S.dayN) { S.samuInv = S.dayN; save(); addFx('coca'); dlgText('Samu', 'Ven, ven… esta te la regalo yo, que me caes bien. Pero no se lo digas a nadie, ¿eh? ¡JAJAJA!'); return; }
+      dlgText('Samu', 'La de regalo ya te la has llevado. Si quieres más, eso ya es negocio.'); setOpts([['Vale, véndeme', () => { closeDlg(); openShop('samu'); }], ['Paso', closeDlg]]);
+    }]);
+    opts.push(['Nada, Samu', closeDlg]);
+    openDlg({ name: 'Samu', text: pickM(SAMU_JOKES), opts });
+  };
+}
+function updSamu() { if (!samu) return; const h = gHour(), t = samuTonight(), on = t.here && (h >= 20 || h < 5); samu.g.visible = on; samu.off = !on; }
+
+// =====================================================================
+//  Motos y patinetes: bien aparcados junto a la acera, grandes y quietos
+// =====================================================================
+function parkBike(b, x, z) {
+  const r = nearSeg(x, z, 60, s => s.drive); if (!r) return false;
+  const s = r.s, side = Math.random() < .5 ? 1 : -1, off = (s.w / 2 - .45) * side;
+  b.x = s.ax + s.dx * r.t - s.dz * off; b.z = s.az + s.dz * r.t + s.dx * off; b.yaw = Math.atan2(s.dx, s.dz) + (side > 0 ? 0 : Math.PI) + mr(-.25, .25);
+  b.vx = b.vz = 0; b.mode = 'parked'; placeCar(b); b.park = { x: b.x, z: b.z, yaw: b.yaw }; return true;
+}
+function fixBikes() {
+  for (const b of cars) if (b.bike && b !== player.car && !b.burnt) { b.big = 1; b.mesh.scale.setScalar(b.bike === 'scooter' ? 1.55 : 1.6); parkBike(b, b.x, b.z); }
+  const extra = [['corredera', 'scooter'], ['estacion', 'ciclo'], ['bola2', 'scooter'], ['ies', 'scooter'], ['ies', 'ciclo'], ['piscina', 'scooter'], ['toros', 'cross'], ['pantano', 'cross'], ['supeco', 'moto'], ['ayto', 'moto']];
+  for (const [k, kind] of extra) { const p = POI[k]; if (!p) continue; const b = makeBike(kind); b.big = 1; b.mesh.scale.setScalar(kind === 'scooter' ? 1.55 : 1.6); if (!parkBike(b, p.x + mr(-15, 15), p.z + mr(-15, 15))) { scene.remove(b.mesh); cars.splice(cars.indexOf(b), 1); } }
+}
+let bikeT = 0;
+function updBikes(dt) {
+  bikeT -= dt; if (bikeT > 0) return; bikeT = .5;
+  for (const b of cars) {
+    if (!b.bike || b.burnt) continue;
+    if (player.car === b) { b.park = null; continue; }
+    if (!b.park) { if (b.mode === 'parked' && Math.hypot(b.vx, b.vz) < .2) b.park = { x: b.x, z: b.z, yaw: b.yaw }; continue; }
+    // si un coche la ha empujado a mitad de la calle, vuelve a su sitio cuando no la miras
+    if (Math.hypot(b.x - b.park.x, b.z - b.park.z) > 1 && Math.hypot(player.x - b.x, player.z - b.z) > 25) { b.x = b.park.x; b.z = b.park.z; b.yaw = b.park.yaw; b.vx = b.vz = 0; placeCar(b); }
+  }
+}
+
+// =====================================================================
+//  Misión del Piolín: robar marihuana de una casa
+// =====================================================================
+function buildPiolinMission() {
+  if (!piolin) return;
+  const h = POI.pantano ? { x: (piolin.hx + POI.pantano.x) / 2, z: (piolin.hz + POI.pantano.z) / 2 } : { x: piolin.hx + 180, z: piolin.hz - 120 };
+  qPOI('q_casamaria', 'La casa del cultivo', h.x, h.z);
+  addSideQ21({ id: 'piolinmaria', giver: 'piolin', name: 'Las plantas del vecino', pay: 300,
+    offer: 'Bueno, bueno, ¿eh, primo? Hay uno a las afueras que tiene la casa llena de plantas, ¿sabes lo que te digo? Tú entras, pillas lo que puedas y me lo traes. Yo te pago y te doy tu parte. Pero sin hacer ruido, ¿eh?',
+    steps: [
+      { to: 'q_casamaria', txt: 'Ve a la casa del cultivo y entra sin que te vean', k: 1.2, done: 'Estás dentro. Huele que tira para atrás…' },
+      { to: 'q_casamaria', txt: 'Arrambla con las plantas (espera dentro de la marca)', k: .7, done: '¡Te has llevado 5 plantas! Alguien ha encendido la luz…', heat: .7 },
+      { to: 'q_piolin', txt: 'Lleva las plantas al Piolín sin que te pille la Guardia Civil', k: 1.4 },
+    ],
+    after: () => { S.inv.maria = (S.inv.maria || 0) + 3; save(); hint('El Piolín: «¡Uff, eso es material del bueno, primo! Toma, tu parte: 3 de maría»', 3.5); } });
+}
+
+// =====================================================================
+//  IES Pedro de Tolosa: «el mejor centro para tus estudios»
+// =====================================================================
+const JEFE_ORDERS = ['Siéntate. Recto. Las manos encima de la mesa.', 'Aquí no se habla, no se ríe y no se mira por la ventana.', 'Copia cien veces: «Obedeceré al centro».', 'El baño se pide por escrito con tres días de antelación.', 'Ese corte de pelo no cumple la normativa. Mañana, rapado.', 'El recreo dura 4 minutos. Los 4 en silencio.'];
+function buildIES() {
+  const P = POI.ies; if (!P) return;
+  const R = roomShell('ies', 28, 12, 9, '#c9ccc4', '#9e9e9e', '#e8e8e2'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const x = ox - 3.6 + c * 2.4, z = oz - 1.6 + r * 1.5; G.box(x, y, z, .55, .74, .3, 1, 0, col('#8d8f8a'), col('#a8aaa4')); G.box(x, y, z + .55, .22, .45, .2, 1, 0, col('#5d6d7e')); }
+  G.box(ox, y, oz - 3.4, 1.2, .8, .45, 1, 0, col('#5d4037'), col('#6d4c41')); // mesa del profe
+  G.box(ox, y + 1, oz - 4.45, 3, 1.1, .04, 1, 0, col('#263238')); // pizarra
+  for (const x of [-5.95, 5.95]) for (let i = 0; i < 3; i++) for (let k = -3; k <= 3; k++) G.box(ox + x, y + 1.1, oz - 2.5 + i * 2.5 + k * .15, .03, .9, .02, 1, 0, col('#222')); // rejas en las ventanas
+  finishRoom(R); for (const x of [-3, 0, 3]) glow(ox + x, y + 3.38, oz, 2, .25, 0xf2fbff);
+  wallSign('OBEDECE', ox, y + 1.55, oz - 4.42, 0, 2.6, .6, '#fff', '#263238');
+  wallSign('IES PEDRO DE TOLOSA\n«El mejor centro para tus estudios»', ox - 4, y + 2.6, oz - 4.47, 0, 3.2, .8, '#fff', '#1565c0');
+  wallSign('NORMAS:\n1. Obedecer\n2. Obedecer más\n3. Ver norma 1', ox + 4, y + 2, oz - 4.47, 0, 1.8, 1.4, '#111', '#fff59d');
+  for (let i = 0; i < 9; i++) { const c = i % 4, r = (i / 4) | 0; roomNPC('ies', ox - 3.6 + c * 2.4, oz - 1.05 + r * 1.5, 0, [pickM(['#90a4ae', '#78909c', '#b0bec5']), pickM(SKINS), '#37474f', pickM(['#111', '#2b1d14', '#6d4c41', '#c9a227'])], null); }
+  const jefe = roomNPC('ies', ox + 1.6, oz - 3.6, Math.PI, ['#37474f', '#e0ac83', '#263238', '#9e9e9e'], 'El Jefe de Estudios');
+  jefe.talk = () => {
+    if (S.done.boicot) return openDlg({ name: 'El Jefe de Estudios', text: 'Desde el boicot ya nadie me hace caso… ¡Siéntate! ¿Hola? ¿Alguien?', opts: [['Pobre hombre', closeDlg]] });
+    openDlg({ name: 'El Jefe de Estudios', text: pickM(JEFE_ORDERS), opts: [
+      ['Sí, señor', () => { S.fame = Math.max(0, (S.fame || 0) - 5); save(); dlgText('El Jefe de Estudios', pickM(['Así me gusta. Un alumno ejemplar. Y gris.', 'Bien. Tu alma acaba de perder un poco de color.'])); }],
+      ['Me niego', () => { closeDlg(); exitRoom(); banner('EXPULSADO', 'Tres días sin venir. Ojalá fueran más.', 2.5); }],
+      ['¿Me deja ir al baño?', () => dlgText('El Jefe de Estudios', '¿Has rellenado el formulario 27-B? Pues no.')],
+    ] });
+  };
+  ROOM_NAMES.ies = 'IES Pedro de Tolosa';
+  placeDoor('ies', P.x, P.z, 'Entrar en el IES Pedro de Tolosa', 'ENTRAR', () => enterRoom('ies'), 'IES PEDRO DE TOLOSA', 'rgba(21,101,192,.92)');
+  HOURS.ies = { n: 'IES Pedro de Tolosa', w: sch([0, 1, 2, 3, 4], [[8.5, 14.5]]), t: 'lun–vie 8:30–14:30 (y ni un minuto más)' };
+  const sp = textSprite('«El mejor centro para tus estudios»', .7, '#fff', 'rgba(21,101,192,.85)'); sp.position.set(DOORS_POS.ies.x, hgt(DOORS_POS.ies.x, DOORS_POS.ies.z) + 4, DOORS_POS.ies.z); scene.add(sp);
+  // el alumno que organiza el boicot
+  const q = roadPointNear({ x: P.x + 14, z: P.z + 10 });
+  mkChar({ id: 'alumno', name: 'Lucas (alumno del Tolosa)', x: q.x, z: q.z, look: ['#455a64', '#e0ac83', '#1c1f2b', '#2b1d14'],
+    lines: ['Dicen que es el mejor centro. Es una cárcel con pizarra.', 'Llevo tres años sin ver el sol en el recreo.', 'Nos estamos organizando. Algún día lo liamos.'] });
+  qPOI('q_ies_luz', 'Cuadro eléctrico del IES', P.x - 18, P.z + 6);
+  qPOI('q_ies_alarma', 'Alarma de incendios del IES', P.x + 6, P.z - 16);
+  qPOI('q_ies_porton', 'Portón del IES', P.x, P.z);
+  addSideQ21({ id: 'boicot', giver: 'alumno', name: 'El gran boicot del Tolosa', pay: 400,
+    offer: 'Somos varios y estamos hartos. El plan: dejar el insti sin luz, hacer saltar la alarma para que nos saquen a todos a la calle y reventar el candado del portón para que no nos vuelvan a meter. Sin hacer daño a nadie, eh. ¿Te apuntas?',
+    steps: [
+      { to: 'q_ies_luz', txt: 'Ve al cuadro eléctrico del instituto y corta la luz', k: 1.2, done: '¡Apagón! El Jefe de Estudios grita a oscuras' },
+      { to: 'q_ies_alarma', txt: 'Haz saltar la alarma de incendios (sin fuego) para que evacúen', k: 1.2, done: '¡Evacuación! Los alumnos salen corriendo por el patio' },
+      { to: 'q_ies_porton', txt: 'Revienta el candado del portón y pinta «LIBERTAD» en la fachada', k: 1.2, done: '«LIBERTAD». El portón ya no cierra.', heat: 1 },
+      { wanted: 1, txt: 'Los conserjes han llamado a la Guardia Civil. ¡Despístalos!' },
+    ],
+    after: () => { S.fame = (S.fame || 0) + 300; if (typeof gangAdd === 'function') gangAdd(3); save(); banner('¡EL TOLOSA ES LIBRE!', 'Los alumnos te sacan a hombros por la Corredera', 3.5); iesFreed(); } });
+  if (S.done && S.done.boicot) iesFreed();
+}
+function iesFreed() {
+  const d = DOORS_POS.ies; if (!d || PET.freed) return; PET.freed = true;
+  const s = textSprite('LIBERTAD', 1.2, '#fff', 'rgba(198,40,40,.9)'); s.position.set(d.x + 2, hgt(d.x, d.z) + 2.2, d.z); scene.add(s);
+}
+
+// =====================================================================
+//  arranque y bucle
+// =====================================================================
+function buildBlock21() { try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); S.petTrophy = sv.petTrophy; S.samuInv = sv.samuInv; } catch (e) { }
+  buildPetanca(); buildSamu(); fixBikes(); buildPiolinMission(); buildIES(); wrapDoorHours(); if (window.__game) Object.assign(window.__game, { PET, petStart, samuTonight, CHARS, POI }); }
+function updBlock21(dt) { updPetanca(dt); updSamu(); updBikes(dt); }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -6746,7 +7065,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
     $('load').textContent = segs.length + ' tramos de calle · ' + blds.length + ' edificios';
