@@ -16,6 +16,11 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `game.js`: todo el juego (unas 6.500 líneas). Usa Three.js r128 desde cdnjs.
 - `data.json`: calles y edificios reales del pueblo (sacados de OpenStreetMap).
 - `music/`, `sfx/`, `voz/`: música, efectos y voces (`voz/map.js` dice dónde está cada frase).
+- `lib/three.min.js`: Three.js r128 guardado en el repo (antes venía de cdnjs), para que funcione sin conexión.
+- `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
+  En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
+  que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
+  sube el número de `CACHE` (`vw-v1` → `vw-v2`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función

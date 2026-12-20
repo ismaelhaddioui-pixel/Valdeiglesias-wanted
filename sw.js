@@ -1,0 +1,46 @@
+// Service worker de Valdeiglesias Wanted: el juego carga rápido y se abre aunque falle la conexión.
+// - Página, game.js y datos: primero la red (así siempre llega la última versión) y, si no hay red, la copia guardada.
+// - Three.js, efectos, voces e iconos: primero la copia guardada (no cambian casi nunca).
+// - La música de la radio NO pasa por aquí: Safari necesita pedir los MP3 por trozos (Range).
+// Si cambias la lista de archivos básicos, sube el número de CACHE para que se renueve.
+const CACHE = 'vw-v1';
+const CORE = ['./', 'index.html', 'game.js', 'data.json', 'voz/map.js', 'lib/three.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+const put = (req, res) => { if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; };
+const fromCache = req => caches.match(req, { ignoreSearch: true });
+
+// red primero, con 5 s de espera como mucho si ya hay copia guardada
+function networkFirst(req) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = r => { if (!done && r) { done = true; resolve(r); } };
+    const t = setTimeout(() => fromCache(req).then(finish), 5000);
+    fetch(req).then(r => { clearTimeout(t); finish(put(req, r)); })
+      .catch(() => { clearTimeout(t); fromCache(req).then(r => finish(r || Response.error())); });
+  });
+}
+function cacheFirst(req) { return fromCache(req).then(r => r || fetch(req).then(res => put(req, res))); }
+function staleWhileRevalidate(req) {
+  return fromCache(req).then(r => { const net = fetch(req).then(res => put(req, res)).catch(() => r); return r || net; });
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || req.headers.has('range')) return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin) {
+    const p = url.pathname;
+    if (p.includes('/music/')) return;
+    if (req.mode === 'navigate' || /\/(index\.html|game\.js|data\.json|map\.js|manifest\.webmanifest)$/.test(p) || p.endsWith('/')) { e.respondWith(networkFirst(req)); return; }
+    if (/\/(lib|sfx|voz|icons)\//.test(p)) { e.respondWith(cacheFirst(req)); return; }
+    return;
+  }
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') e.respondWith(staleWhileRevalidate(req));
+});
