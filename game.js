@@ -2,7 +2,7 @@
 {
 // =====================================================================
 //  VALDEIGLESIAS WANTED · San Martín de Valdeiglesias en 3D
-//  Calles, lugares y relieve reales (OpenStreetMap + EU-DEM 25 m)
+//  Calles, lugares y relieve reales (OpenStreetMap + IGN/CNIG MDT25)
 // =====================================================================
 const LAT0 = 40.3625, LON0 = -4.39865, KX = 84849, KZ = 111030;
 const toXZ = (lat, lon) => [(lon - LON0) * KX, -(lat - LAT0) * KZ];
@@ -122,9 +122,17 @@ function hgtRaw(x, z) {
   const H = (i, j) => h[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
   const cr = (p0, p1, p2, p3, t) => p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
   const row = j => cr(H(ix - 1, j), H(ix, j), H(ix + 1, j), H(ix + 2, j), tx);
-  return cr(row(iz - 1), row(iz), row(iz + 1), row(iz + 2), tz);
+  return cr(row(iz - 1), row(iz), row(iz + 1), row(iz + 2), tz) - (ELEV.base || 0);
 }
-const hgt = (x, z) => { const b = hgtRaw(x, z); if (x < 950) return b; let t = clamp((x - 950) / 750, 0, 1); t = t * t * (3 - 2 * t); return lerp(b, extH(x, z), t); };
+const hgt = (x, z) => {
+  if (!ELEV) return extH(x, z);
+  const inside = x >= ELEV.x0 && x <= ELEV.x0 + (ELEV.nx - 1) * ELEV.dx && z >= ELEV.z0 && z <= ELEV.z0 + (ELEV.nz - 1) * ELEV.dz;
+  if (!inside) return extH(x, z);
+  const real = hgtRaw(x, z);
+  if (x <= 1250) return real;
+  const t = clamp((x - 1250) / 650, 0, 1), blend = t * t * (3 - 2 * t);
+  return lerp(real, extH(x, z), blend);
+};
 
 // ---------- lugares reales (OpenStreetMap) ----------
 const POI = {
@@ -179,8 +187,9 @@ const OLD = { x: (POI.castillo.x + POI.iglesia.x) / 2, z: (POI.castillo.z + POI.
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !TOUCH, powerPreference: 'high-performance' });
 const S = { inv: {}, weap: {}, ammo: 0, eq: 'puno', str: 1, sta: 1, fame: 0, quests: {}, known: {}, chap: 0, gang: 0, props: {}, cars: {}, biz: {}, name: '', job: null, jobLv: {}, jobSt: {}, endings: {}, friends: {}, tox: 0, inside: null, danceT: 0, clampP: null, money: 0, done: {}, wanted: 0, lost: 0, hp: 100, cam: 0, snd: true, mission: null, step: 0, tLeft: 0, bust: 0, over: 0, armed: false, hq: !TOUCH, wave: 0 };
-try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); S.money = sv.money || 0; S.done = sv.done || {}; if (sv.hq !== undefined) S.hq = sv.hq; for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party']) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
-function save() { try { localStorage.setItem('valdeiglesias', JSON.stringify({ money: S.money, done: S.done, hq: S.hq, inv: S.inv, weap: S.weap, ammo: S.ammo, eq: S.eq, str: S.str, sta: S.sta, fame: S.fame, quests: S.quests, known: S.known, hair: S.hair, chap: S.chap, gang: S.gang, props: S.props, cars: S.cars, biz: S.biz, name: S.name, job: S.job, jobLv: S.jobLv, jobSt: S.jobSt, endings: S.endings, friends: S.friends, ctl: S.ctl, shirt: S.shirt, pant: S.pant, dayN: S.dayN, drive: S.drive, stash: S.stash, party: S.party })); } catch (e) { } }
+let SAVED_POS = null;
+try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); S.money = sv.money || 0; S.done = sv.done || {}; if (sv.hq !== undefined) S.hq = sv.hq; for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party']) if (sv[k] !== undefined) S[k] = sv[k]; if (sv.pos && Number.isFinite(sv.pos.x) && Number.isFinite(sv.pos.z) && Number.isFinite(sv.pos.yaw)) SAVED_POS = sv.pos; } catch (e) { }
+function save() { try { localStorage.setItem('valdeiglesias', JSON.stringify({ money: S.money, done: S.done, hq: S.hq, inv: S.inv, weap: S.weap, ammo: S.ammo, eq: S.eq, str: S.str, sta: S.sta, fame: S.fame, quests: S.quests, known: S.known, hair: S.hair, chap: S.chap, gang: S.gang, props: S.props, cars: S.cars, biz: S.biz, name: S.name, job: S.job, jobLv: S.jobLv, jobSt: S.jobSt, endings: S.endings, friends: S.friends, ctl: S.ctl, shirt: S.shirt, pant: S.pant, dayN: S.dayN, drive: S.drive, stash: S.stash, party: S.party, pos: { x: player.x, z: player.z, yaw: player.yaw } })); } catch (e) { } }
 window.claude?.hot?.snapshot?.(() => ({ money: S.money, done: S.done, inv: S.inv, weap: S.weap, ammo: S.ammo, quests: S.quests }));
 const hotData = window.claude?.hot?.data;
 if (hotData && hotData.money !== undefined) { S.money = hotData.money; S.done = hotData.done || {}; for (const k of ['inv', 'weap', 'ammo', 'quests']) if (hotData[k] !== undefined) S[k] = hotData[k]; }
@@ -204,7 +213,7 @@ function applyQuality() {
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   scene.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); } });
   scene.fog.far = S.hq ? 1500 : 950;
-  $('mGfx').textContent = S.hq ? 'Gráficos: alto' : 'Gráficos: bajo';
+  if ($('mGfx')) $('mGfx').textContent = S.hq ? 'Gráficos: alto' : 'Gráficos: bajo';
   resize();
 }
 function resize() {
@@ -290,6 +299,7 @@ const roofTex = canvasTex(128, 128, g => {
   }
 });
 const asphaltTex = canvasTex(256, 256, g => { g.fillStyle = '#55565a'; g.fillRect(0, 0, 256, 256); noise(g, 256, 256, 5000, .12, 2); for (let i = 0; i < 6; i++) { g.strokeStyle = 'rgba(20,20,20,.25)'; g.lineWidth = 1; g.beginPath(); let x = Math.random() * 256, y = Math.random() * 256; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += mr(-20, 20); y += mr(-20, 20); g.lineTo(x, y); } g.stroke(); } });
+const shoulderTex = canvasTex(128, 128, g => { g.fillStyle = '#8b8576'; g.fillRect(0, 0, 128, 128); noise(g, 128, 128, 1800, .12, 2); for (let i = 0; i < 240; i++) { const v = 95 + Math.random() * 70; g.fillStyle = `rgba(${v},${v - 5},${v - 12},.22)`; g.beginPath(); g.ellipse(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2.5, .7 + Math.random() * 1.8, Math.random() * 3, 0, 6.283); g.fill(); } });
 const walkTex = canvasTex(128, 128, g => { g.fillStyle = '#bab4a8'; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(70,65,55,.35)'; g.lineWidth = 2; for (let i = 0; i <= 128; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(128, i); g.stroke(); } noise(g, 128, 128, 800, .08, 2); });
 const settsTex = canvasTex(128, 128, g => { g.fillStyle = '#6e685f'; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 128; y += 16) for (let x = (y / 16 % 2) * 8; x < 136; x += 16) { const v = Math.random() * 40 - 20; g.fillStyle = `rgb(${150 + v},${144 + v},${134 + v})`; g.beginPath(); g.ellipse(x, y + 8, 7, 7, 0, 0, 7); g.fill(); } });
 const stoneTex = canvasTex(256, 256, g => stoneWall(g, 256, 256, [186, 176, 158]));
@@ -305,6 +315,7 @@ const matV = mat();
 const matRoof = mat({ map: roofTex });
 const matStone = mat({ map: stoneTex });
 const matGround = mat({ map: asphaltTex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const matShoulder = mat({ map: shoulderTex, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 const matWalk = mat({ map: walkTex, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 const matSetts = mat({ map: settsTex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const matGrass = mat({ map: grassTex, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -389,7 +400,7 @@ function buildWorld(data) {
   {
     // terreno troceado en parcelas: solo se dibuja lo que entra en cámara
     const size = 3600, segN = TOUCH ? 150 : 240, NT = 6, segT = segN / NT, tw = size / NT;
-    const cA = col('#a99b65'), cB = col('#8d9455'), cC = col('#b9a476'), gMat = mat({ map: groundTex });
+      const cA = col('#a99b65'), cB = col('#78864f'), cC = col('#b9a476'), cR = col('#928a7a'), gMat = mat({ map: groundTex });
     const yF = (x, z) => { let y = hgt(x, z); const d = Math.hypot(x, z); if (d > 1500 && x < 1450) y = lerp(y, -120, clamp((d - 1500) / 300, 0, 1)); return y; };
     for (let ti = 0; ti < NT; ti++) for (let tj = 0; tj < NT; tj++) {
       const cx = -size / 2 + (ti + .5) * tw, cz = -size / 2 + (tj + .5) * tw;
@@ -397,9 +408,13 @@ function buildWorld(data) {
       const p = g.attributes.position, uv = g.attributes.uv, cl = [], nr = g.attributes.normal, e = 2;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), z = p.getZ(i), y = yF(x, z); p.setY(i, y); uv.setXY(i, x / 9, z / 9);
-        const nx = yF(x - e, z) - yF(x + e, z), nz = yF(x, z - e) - yF(x, z + e), nl = Math.hypot(nx, 2 * e, nz); nr.setXYZ(i, nx / nl, 2 * e / nl, nz / nl);
-        const n = Math.sin(x * .013) * Math.cos(z * .011) + Math.sin(x * .031 + z * .02) * .5;
-        const c = n > .4 ? cB : n < -.6 ? cC : cA; cl.push(c.r, c.g, c.b);
+        const nx = yF(x - e, z) - yF(x + e, z), nz = yF(x, z - e) - yF(x, z + e), nl = Math.hypot(nx, 2 * e, nz), ny = 2 * e / nl; nr.setXYZ(i, nx / nl, ny, nz / nl);
+        // Transición continua entre pasto seco, matorral y ladera rocosa.
+        const n = .5 + .2 * Math.sin(x * .0017 + z * .0009) + .16 * Math.sin(z * .0031 - x * .0011) + .08 * Math.cos((x + z) * .006);
+        const veg = clamp(n + clamp((y + 22) / 160, -.12, .12), .08, .84), rock = clamp((.94 - ny) * 1.65, 0, .48), dry = clamp(.2 + (y + 55) / 360, .08, .46);
+        const gr = cA.r * (1 - veg) + cB.r * veg, gg = cA.g * (1 - veg) + cB.g * veg, gb = cA.b * (1 - veg) + cB.b * veg;
+        const r = (gr * (1 - dry) + cC.r * dry) * (1 - rock) + cR.r * rock, g0 = (gg * (1 - dry) + cC.g * dry) * (1 - rock) + cR.g * rock, b0 = (gb * (1 - dry) + cC.b * dry) * (1 - rock) + cR.b * rock;
+        cl.push(r, g0, b0);
       }
       g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeBoundingSphere();
       const ground = new THREE.Mesh(g, gMat); ground.receiveShadow = true; scene.add(ground);
@@ -419,20 +434,24 @@ function buildWorld(data) {
       const a = i / 54 * 6.2832 + rr(-.05, .05), d = rr(2800, 4000), x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (Math.cos(a) > .25) continue;
       const west = Math.cos(a) < -.3, r = rr(400, 850), h = rr(180, 420) * (west ? 2.1 : 1);
-      const cc = tint(col(R() < .5 ? '#6b7a5e' : '#7b8467'), rr(.85, 1.08));
-      const n = 8;
-      for (let j = 0; j < n; j++) {
-        const a0 = j / n * 6.2832, a1 = (j + 1) / n * 6.2832;
-        MG.face([[x, h, z], [x + Math.cos(a0) * r, -60, z + Math.sin(a0) * r], [x + Math.cos(a1) * r, -60, z + Math.sin(a1) * r]], cc, null, [x, -200, z]);
+      const base = col(R() < .5 ? '#68765b' : '#7b8268'), n = 12, rings = 5;
+      // Laderas por anillos con perfiles angulares distintos para romper la silueta cónica.
+      const ridge = (a, t) => 1 + .2 * Math.sin(a * 2 + i * 1.7) + .1 * Math.sin(a * 5 + i) + .08 * Math.cos(a * 3 - i * .8);
+      const point = (j, a) => { const t = j / rings, rr0 = r * t * ridge(a, t), peak = Math.pow(Math.max(0, .5 + .5 * Math.sin(a * 2.4 + i * 2.1)), 1.7); return [x + Math.cos(a) * rr0, -60 + (h + 60) * Math.pow(1 - t, 1.05) * (.58 + .42 * peak), z + Math.sin(a) * rr0]; };
+      for (let j = 0; j < rings; j++) for (let k = 0; k < n; k++) {
+        const a0 = k / n * 6.2832, a1 = (k + 1) / n * 6.2832, q = [point(j, a0), point(j + 1, a0), point(j + 1, a1), point(j, a1)];
+        const hmid = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4, shade = clamp(.82 + (hmid + 60) / Math.max(1, h) * .2 + rr(-.06, .06), .72, 1.08);
+        const faceColor = west && hmid > h * .72 && ((k + i) % 3 === 0) ? col('#d8dedb') : tint(base, shade);
+        MG.face(q, faceColor, null, [x, -200, z]);
       }
-      if (west) { const sc = col('#eef2f4'); for (let j = 0; j < n; j++) { const a0 = j / n * 6.2832, a1 = (j + 1) / n * 6.2832, k = .22; MG.face([[x, h + 2, z], [x + Math.cos(a0) * r * k, h - (h + 60) * k + 2, z + Math.sin(a0) * r * k], [x + Math.cos(a1) * r * k, h - (h + 60) * k + 2, z + Math.sin(a1) * r * k]], sc, null, [x, -200, z]); } }
     }
     const m = MG.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, fog: false })); scene.add(m);
   }
 
   // --- calles siguiendo el terreno ---
-  const GA = new GB(), GW = new GB(), GP = new GB(), GL = new GB(); GA.us = 7; GW.us = 2.4; GP.us = 1.8;
+  const GA = new GB(), GW = new GB(), GP = new GB(), GL = new GB(), GSH = new GB(); GA.us = 7; GW.us = 2.4; GP.us = 1.8; GSH.us = 3.5;
   const C_LINE = col('#f4f4ea'), C_Y = col('#e9c43b');
+  const C_EDGE = col('#d8d1c1');
   const strip = (g, s, hw, off, cl, t0 = 0, t1 = s.len, step = 5, lat = 0) => {
     const nx = -s.dz, nz = s.dx, n = Math.max(1, Math.ceil((t1 - t0) / step));
     for (let i = 0; i < n; i++) {
@@ -451,16 +470,26 @@ function buildWorld(data) {
   };
   for (const s of segs) {
     const ped = s.type === 'pedestrian' || s.type === 'living_street';
-    const nearOld = Math.hypot(s.ax - OLD.x, s.az - OLD.z) < 330;
-    if (!ped) strip(GW, s, s.w / 2 + 1.8, .22, WHITE);
+    const mx = (s.ax + s.bx) / 2, mz = (s.az + s.bz) / 2, townD = Math.hypot(mx - OLD.x, mz - OLD.z);
+    const nearOld = townD < 330, urbanWalk = townD < 620 && /^(residential|tertiary|secondary|unclassified)$/.test(s.type);
+    if (urbanWalk) strip(GW, s, s.w / 2 + 1.8, .22, WHITE);
+    else if (!ped) strip(GSH, s, s.w / 2 + .9, .21, WHITE);
     strip(ped || (nearOld && s.type === 'residential' && s.w <= 6) ? GP : GA, s, s.w / 2, .3, WHITE);
+    // Bordes de calzada: líneas finas en carreteras y bandas de piedra en el casco.
+    if (!ped && (s.type === 'primary' || s.type === 'secondary' || (nearOld && s.type === 'residential'))) {
+      const edge = nearOld && s.type === 'residential' ? .13 : .09;
+      const color = nearOld && s.type === 'residential' ? col('#9b9383') : C_EDGE;
+      strip(GL, s, edge, .37, color, 0, s.len, 5, s.w / 2 - .18);
+      strip(GL, s, edge, .37, color, 0, s.len, 5, -s.w / 2 + .18);
+    }
     if (/trunk|primary|secondary/.test(s.type)) for (let t = 3; t < s.len - 3; t += 8) strip(GL, s, .09, .34, s.type === 'primary' ? C_LINE : C_LINE, t, Math.min(t + 4, s.len), 4);
     if (/trunk|primary/.test(s.type)) { strip(GL, s, .08, .34, C_LINE, 0, s.len, 6, s.w / 2 - .4); strip(GL, s, .08, .34, C_LINE, 0, s.len, 6, -s.w / 2 + .4); }
   }
   for (const n of nodes) {
-    let w = 0, ped = true; for (const s of n.e) { w = Math.max(w, s.w); if (s.type !== 'pedestrian' && s.type !== 'living_street') ped = false; }
+    let w = 0, ped = true, urbanWalk = false; for (const s of n.e) { w = Math.max(w, s.w); if (s.type !== 'pedestrian' && s.type !== 'living_street') ped = false; const mx = (s.ax + s.bx) / 2, mz = (s.az + s.bz) / 2; if (Math.hypot(mx - OLD.x, mz - OLD.z) < 620 && /^(residential|tertiary|secondary|unclassified)$/.test(s.type)) urbanWalk = true; }
     const nearOld = Math.hypot(n.x - OLD.x, n.z - OLD.z) < 330;
-    if (!ped) fan(GW, n.x, n.z, w / 2 + 1.8, .22, WHITE);
+    if (urbanWalk) fan(GW, n.x, n.z, w / 2 + 1.8, .22, WHITE);
+    else if (!ped) fan(GSH, n.x, n.z, w / 2 + .9, .21, WHITE);
     fan(ped || (nearOld && w <= 6) ? GP : GA, n.x, n.z, w / 2, .3, WHITE);
   }
   // pasos de cebra en el centro
@@ -472,7 +501,7 @@ function buildWorld(data) {
       for (let l = -s.w / 2 + .6; l < s.w / 2 - .4; l += 1) strip(GL, s, .25, .35, C_LINE, t0, t0 + 2, 2, l);
     }
   }
-  addMesh(GW, matWalk, false); addMesh(GA, matGround, false); addMesh(GP, matSetts, false); addMesh(GL, matPaint, false);
+  addMesh(GW, matWalk, false); addMesh(GA, matGround, false); addMesh(GP, matSetts, false); addMesh(GL, matPaint, false); addMesh(GSH, matShoulder, false);
 
   // --- zonas especiales ---
   const GG = new GB(), GZ = new GB(), GSa = new GB(); GZ.us = 1.8; GG.us = 3;
@@ -557,15 +586,15 @@ function buildWorld(data) {
     for (const side of [1, -1]) {
       let t = rr(0, 2); const nx = -s.dz * side, nz = s.dx * side;
       while (t < s.len - 3 && blds.length < 5200) {
-        const fw = core ? rr(5.5, 9.5) : mid ? rr(7, 12) : rr(9, 14);
+        const fw = core ? rr(6.5, 11) : mid ? rr(8, 13) : rr(10, 16);
         if (R() > dens * (core ? 1 : mid ? .92 : .7)) { t += fw + rr(2, 8); continue; }
-        const dep = core ? rr(9, 15) : rr(8, 12.5);
+        const dep = core ? rr(11, 18) : mid ? rr(9, 14) : rr(8, 13);
         const set = s.w / 2 + 1.9 + (core ? 0 : mid ? rr(0, 2.5) : rr(2, 6));
         const cx = s.ax + s.dx * (t + fw / 2) + nx * (set + dep / 2), cz = s.az + s.dz * (t + fw / 2) + nz * (set + dep / 2);
         const b = { x: cx, z: cz, hw: fw / 2, hd: dep / 2, c: s.dx, s: s.dz, front: -side };
         if (tryPlace(b)) {
           b.fl = core ? (R() < .5 ? 2 : R() < .75 ? 3 : 1) : mid ? (R() < .55 ? 2 : 1) : (R() < .75 ? 1 : 2);
-          b.type = pickFac(dc); b.chalet = !mid;
+          b.type = pickFac(dc); b.chalet = !core && !mid && (s.type === 'residential' || s.type === 'unclassified' || s.type === 'living_street');
           addBld(b); bldGeom(b, getB(b.x, b.z));
           t += fw + (core ? 0 : mid ? rr(0, 2) : rr(3, 10));
         } else t += 1.5;
@@ -600,6 +629,10 @@ function buildWorld(data) {
 
   // --- vegetación y berrocales ---
   const spots = [], rocks = [], vines = [];
+  const gradeAt = (x, z) => {
+    const e = 12.5;
+    return Math.hypot((hgt(x + e, z) - hgt(x - e, z)) / (2 * e), (hgt(x, z + e) - hgt(x, z - e)) / (2 * e));
+  };
   for (const k in POI) {
     const p = POI[k]; if (p.kind !== 'park') continue;
     const n = k === 'bola2' ? 12 : 20;
@@ -614,19 +647,28 @@ function buildWorld(data) {
     const a = rr(0, 6.28), d = rr(200, 1650), x = OLD.x + Math.cos(a) * d, z = OLD.z + Math.sin(a) * d;
     if (!okRoad(x, z)) continue;
     let inB = false; bGrid.each(x - 3, z - 3, x + 3, z + 3, () => inB = true); if (inB) continue;
+    const grade = gradeAt(x, z); if (grade > .9) { if (R() < .6) rocks.push([x, z]); continue; }
     const n = Math.sin(x * .004 + 1) * Math.cos(z * .005) + Math.sin(x * .011 - z * .007) * .4;
     if (n > .55) spots.push([x, z, 2]);          // pinar
     else if (n > -.2) { if (R() < .35) spots.push([x, z, R() < .7 ? 0 : 2]); if (R() < .35) rocks.push([x, z]); } // encinar con berrocal
-    else if (n < -.55 && d > 450) { if (R() < .5) vines.push([x, z]); }    // viñedo
+    else if (n < -.55 && d > 450 && grade < .28) { if (R() < .5) vines.push([x, z]); }    // viñedo en laderas suaves
     else if (R() < .25) rocks.push([x, z]);
   }
   for (let i = 0; i < 2600; i++) {
     const x = rr(1250, 4900), z = rr(-1500, 1500), dl = Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz);
     if (dl < 1.08 || Math.hypot(x - PEL.x, z - PEL.z) < 330 || !okRoad(x, z)) continue;
     let inB = false; bGrid.each(x - 3, z - 3, x + 3, z + 3, () => inB = true); if (inB) continue;
+    if (gradeAt(x, z) > .9) { if (R() < .4) rocks.push([x, z]); continue; }
     spots.push([x, z, R() < .8 ? 2 : 0]); if (R() < .15) rocks.push([x, z]);
   }
   { const keep = spots.filter(([x, z, k]) => !roadHitEx(x, z, k === 2 ? 1.6 : 1.1, null)); spots.length = 0; for (const q of keep) spots.push(q); const kr = rocks.filter(([x, z]) => !roadHitEx(x, z, 1.2, null)); rocks.length = 0; for (const q of kr) rocks.push(q); }
+  // Viñedos del entorno en hileras paralelas, separadas como parcelas reales.
+  const vineyardRows = [], vineyardPlots = [];
+  for (const [x, z] of vines) {
+    if (vineyardPlots.some(p => Math.hypot(x - p.x, z - p.z) < 68)) continue;
+    vineyardPlots.push({ x, z, a: rr(-.13, .13), len: rr(38, 58), rows: 7 + (R() * 4 | 0) });
+  }
+  for (const p of vineyardPlots) for (let r = 0; r < p.rows; r++) vineyardRows.push({ x: p.x, z: p.z, a: p.a, len: p.len, off: (r - (p.rows - 1) / 2) * 2.35 });
   const N = spots.length;
   const crownG = new THREE.IcosahedronGeometry(1, 1), pineG = new THREE.SphereGeometry(1, 9, 5), trunkG = new THREE.CylinderGeometry(.16, .26, 1, 6);
   pineG.scale(1, .42, 1);
@@ -665,10 +707,25 @@ function buildWorld(data) {
   rk.count = nr; if (rk.instanceColor) rk.instanceColor.needsUpdate = true; rk.castShadow = true; rk.receiveShadow = true; scene.add(rk);
   // viñas en hileras
   const vineG = new THREE.SphereGeometry(.55, 6, 4);
-  const vn = new THREE.InstancedMesh(vineG, new THREE.MeshLambertMaterial({ color: 0x5f7b2e }), vines.length * 10);
+  const vineN = vineyardRows.reduce((n, r) => n + Math.ceil(r.len / 1.65), 0);
+  const vn = new THREE.InstancedMesh(vineG, new THREE.MeshLambertMaterial({ color: 0x5f7b2e }), vineN);
   let nv = 0;
-  for (const [x, z] of vines) for (let k = 0; k < 10; k++) { const px = x + (k - 5) * 1.6, py = hgt(px, z); m.compose(V(px, py + .5, z), Q.set(0, 0, 0, 1), V(1, .9, 1)); vn.setMatrixAt(nv++, m); }
+  for (const row of vineyardRows) { const dx = Math.cos(row.a), dz = Math.sin(row.a), nx = -dz, nz = dx; for (let t = -row.len / 2; t <= row.len / 2; t += 1.65) { const px = row.x + dx * t + nx * row.off, pz = row.z + dz * t + nz * row.off; if (!okRoad(px, pz) || roadHitEx(px, pz, .35, null)) continue; let blocked = false; bGrid.each(px - .6, pz - .6, px + .6, pz + .6, b => { if (!blocked) { const lx = (px - b.x) * b.c + (pz - b.z) * b.s, lz = -(px - b.x) * b.s + (pz - b.z) * b.c; blocked = Math.abs(lx) < b.hw + .4 && Math.abs(lz) < b.hd + .4; } }); if (blocked) continue; const py = hgt(px, pz); m.compose(V(px, py + .48, pz), Q.setFromEuler(E.set(0, -row.a, 0)), V(1.15, .75, .85)); vn.setMatrixAt(nv++, m); } }
   vn.count = nv; scene.add(vn);
+  // Matorral bajo en claros y laderas, lejos de las calles y del casco compacto.
+  const scrub = [], scrubG = new THREE.IcosahedronGeometry(1, 0), scrubM = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  for (let i = 0; i < 2600; i++) {
+    const x = rr(-1200, 4800), z = rr(-1900, 1900), townD = Math.hypot(x - OLD.x, z - OLD.z), pelD = Math.hypot(x - PEL.x, z - PEL.z);
+    if (townD < 620 || pelD < 260 || !okRoad(x, z)) continue;
+    const waterD = Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz); if (waterD < 1.12) continue;
+    if (gradeAt(x, z) > .9) continue;
+    let blocked = false; bGrid.each(x - 2, z - 2, x + 2, z + 2, () => blocked = true); if (blocked) continue;
+    const n = Math.sin(x * .006 + z * .002) * Math.cos(z * .005 - x * .001) + Math.sin(x * .013 - z * .009) * .32;
+    if (n > -.18 && R() < .72) scrub.push([x, z]);
+  }
+  const scrubMesh = new THREE.InstancedMesh(scrubG, scrubM, scrub.length);
+  scrub.forEach(([x, z], i) => { const size = rr(.65, 1.45), yy = hgt(x, z); m.compose(V(x, yy + size * .42, z), Q.setFromEuler(E.set(rr(-.12, .12), rr(0, 6.28), rr(-.12, .12))), V(size, size * rr(.55, .9), size)); scrubMesh.setMatrixAt(i, m); scrubMesh.setColorAt(i, col(pickM(['#52613b', '#697044', '#7b7645', '#4b5c3a'])).multiplyScalar(rr(.8, 1.15))); });
+  if (scrubMesh.instanceColor) scrubMesh.instanceColor.needsUpdate = true; scrubMesh.receiveShadow = true; scene.add(scrubMesh);
   buildStreetDetails(); buildInteriors(); setupDoors(); buildChars();
   drawMapImage();
 }
@@ -695,7 +752,9 @@ function bldGeom(b, B) {
   if (b.real) {
     const pts = b.real;
     for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length]; const lA = [(ax - x) * c + (az - z) * s, -(ax - x) * s + (az - z) * c], lB = [(bx - x) * c + (bz - z) * s, -(bx - x) * s + (bz - z) * c]; wall(lA[0], lA[1], lB[0], lB[1]); }
-    B.roof.face(pts.map(([px, pz]) => [px, top + .02, pz]), WHITE, 'auto', [x, top - 5, z]);
+    // Los contornos de OSM incluyen patios y esquinas cóncavas; triangular el polígono evita techos en abanico que se salen de la huella.
+    const contour = pts.map(([px, pz]) => new THREE.Vector2(px, pz));
+    for (const tri of THREE.ShapeUtils.triangulateShape(contour, [])) B.roof.face(tri.map(i => [pts[i][0], top + .02, pts[i][1]]), WHITE, 'auto', [x, top - 5, z]);
     return;
   }
   const cs = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
@@ -862,18 +921,24 @@ function drawMapImage() {
   bounds.ox = bounds.x0 - pad; bounds.oz = bounds.z0 - pad;
   const c = document.createElement('canvas'); c.width = Math.min(w, 4096); c.height = Math.min(h, 4096);
   const g = c.getContext('2d');
-  g.fillStyle = '#3d4f3b'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#657650'; g.fillRect(0, 0, c.width, c.height);
   const X = x => (x - bounds.ox) * MS, Z = z => (z - bounds.oz) * MS;
-  g.fillStyle = '#3f7fa6'; g.beginPath(); g.ellipse(X(LAKE.x), Z(LAKE.z), LAKE.rx * MS * 1.08, LAKE.rz * MS * 1.08, 0, 0, 7); g.fill();
-  g.fillStyle = '#6a7564';
-  for (const b of blds) { g.save(); g.translate(X(b.x), Z(b.z)); g.rotate(Math.atan2(b.s, b.c)); g.fillRect(-b.hw * MS, -b.hd * MS, b.hw * 2 * MS, b.hd * 2 * MS); g.restore(); }
+  // Manchas de paisaje para distinguir el casco, los pinares y las parcelas.
+  g.fillStyle = 'rgba(126,139,82,.48)'; g.beginPath(); g.ellipse(X(OLD.x), Z(OLD.z), 810 * MS, 710 * MS, -.2, 0, 7); g.fill();
+  g.fillStyle = 'rgba(99,123,72,.72)'; g.beginPath(); g.ellipse(X(LAKE.x - 520), Z(LAKE.z + 60), 660 * MS, 500 * MS, -.35, 0, 7); g.fill();
+  g.fillStyle = 'rgba(151,145,91,.58)'; g.beginPath(); g.ellipse(X(PEL.x), Z(PEL.z), 380 * MS, 310 * MS, .2, 0, 7); g.fill();
+  g.fillStyle = '#3f7fa6'; g.beginPath();
+  for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, wobble = 1 + .075 * Math.sin(3 * a + .4) + .035 * Math.cos(7 * a - .7) + .022 * Math.sin(11 * a); const px = X(LAKE.x) + Math.cos(a) * LAKE.rx * MS * 1.08 * wobble, pz = Z(LAKE.z) + Math.sin(a) * LAKE.rz * MS * 1.08 * wobble; if (!i) g.moveTo(px, pz); else g.lineTo(px, pz); }
+  g.closePath(); g.fill();
+  // Huella de edificios con contorno fino, legible al acercar el mapa.
+  for (const b of blds) { g.save(); g.translate(X(b.x), Z(b.z)); g.rotate(Math.atan2(b.s, b.c)); g.fillStyle = b.fl >= 2 ? '#77776d' : '#898779'; g.strokeStyle = 'rgba(37,39,34,.55)'; g.lineWidth = .65; g.fillRect(-b.hw * MS, -b.hd * MS, b.hw * 2 * MS, b.hd * 2 * MS); if (b.hw * MS > 2.2 && b.hd * MS > 1.5) g.strokeRect(-b.hw * MS, -b.hd * MS, b.hw * 2 * MS, b.hd * 2 * MS); g.restore(); }
   g.lineCap = 'round';
   for (const pass of [0, 1]) for (const s of segs) {
-    g.strokeStyle = pass ? (s.type === 'pedestrian' ? '#c9b48e' : /trunk|primary|secondary/.test(s.type) ? '#f2f0e6' : '#d6d3c8') : '#1d241c';
-    g.lineWidth = (s.w + (pass ? 0 : 3)) * MS * 1.6;
+    g.strokeStyle = pass ? (s.type === 'pedestrian' ? '#d3bd93' : /trunk|primary|secondary/.test(s.type) ? '#f7f3e8' : '#dedbd0') : 'rgba(27,31,26,.76)';
+    g.lineWidth = (s.w + (pass ? 0 : 3.4)) * MS * 1.65;
     g.beginPath(); g.moveTo(X(s.ax), Z(s.az)); g.lineTo(X(s.bx), Z(s.bz)); g.stroke();
   }
-  for (const k in POI) { const p = POI[k]; if (p.kind === 'park') { g.fillStyle = '#5f8f3f'; g.beginPath(); g.arc(X(p.x), Z(p.z), 28 * MS, 0, 7); g.fill(); } }
+  for (const k in POI) { const p = POI[k]; if (p.kind === 'park') { g.fillStyle = '#71974e'; g.beginPath(); g.arc(X(p.x), Z(p.z), 30 * MS, 0, 7); g.fill(); g.strokeStyle = '#d1d1b3'; g.lineWidth = 1; g.stroke(); } }
   mapImg = c;
 }
 
@@ -1379,7 +1444,8 @@ const WEAP = { puno: { n: 'Puños' }, porra: { n: 'Porra', mult: 1.9 }, taser: {
 function addItem(id, n = 1) { if (id === 'municion') { S.ammo += 12 * n; S.weap.pistola = true; return; } S.inv[id] = (S.inv[id] || 0) + n; save(); }
 function useItem(id) {
   if (!S.inv[id]) return; const it = ITEMS[id];
-  if (id === 'rasca') { S.inv[id]--; const w = Math.random(); const prize = w < .02 ? 500 : w < .12 ? 20 : w < .3 ? 2 : 0; S.money += prize; updMoney(); hint(prize ? `¡Rasca premiado! +${prize} €` : 'Nada. Otra vez será.', 2.5); save(); renderInv(); return; }
+  if (id === 'rasca') { S.inv[id]--; if (!S.inv[id]) delete S.inv[id]; const w = Math.random(); const prize = w < .02 ? 500 : w < .12 ? 20 : w < .3 ? 2 : 0; S.money += prize; updMoney(); hint(prize ? `¡Rasca premiado! +${prize} €` : 'Rasca sin premio. Otra vez será.', 2.5); save(); renderInv(); return; }
+  if (id === 'loteria') { S.inv[id]--; if (!S.inv[id]) delete S.inv[id]; const w = Math.random(), prize = w < .001 ? 10000 : w < .02 ? 500 : w < .12 ? 50 : 0; S.money += prize; updMoney(); hint(prize ? `¡Décimo premiado! +${prize.toLocaleString('es-ES')} €` : 'El décimo no ha tocado esta vez.', 3); save(); renderInv(); return; }
   S.inv[id]--; if (!S.inv[id]) delete S.inv[id];
   if (it.hp) S.hp = clamp(S.hp + it.hp, 0, 100);
   if (it.tox) S.tox = Math.max(0, S.tox + it.tox);
@@ -2028,6 +2094,9 @@ function extRoads(data) {
 }
 function buildLake() {
   const geo = new THREE.CircleGeometry(1, 64); geo.rotateX(-Math.PI / 2);
+  const wp = geo.attributes.position;
+  for (let i = 0; i < wp.count; i++) { const x = wp.getX(i), z = wp.getZ(i), a = Math.atan2(z, x), wobble = 1 + .075 * Math.sin(3 * a + .4) + .035 * Math.cos(7 * a - .7) + .022 * Math.sin(11 * a); wp.setX(i, x * wobble); wp.setZ(i, z * wobble); }
+  geo.computeVertexNormals(); geo.computeBoundingSphere();
   const w = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0x2f6f8f, shininess: 90, specular: 0x88aacc, transparent: true, opacity: .93 }));
   w.scale.set(LAKE.rx * 1.08, 1, LAKE.rz * 1.08); w.position.set(LAKE.x, LAKE.y, LAKE.z); scene.add(w); lakeMesh = w;
   // presa al sur
@@ -2391,11 +2460,11 @@ $('mini').addEventListener('pointerdown', e => { e.preventDefault(); djHit(); })
 $('cine').onclick = e => { if (e.target.id === 'cineSkip') { endCine(); return; } nextShot(); };
 $('mTog').onclick = e => { e.stopPropagation(); document.body.classList.toggle('menuopen'); };
 document.querySelectorAll('#menu button:not(#mTog)').forEach(b => b.addEventListener('click', () => document.body.classList.remove('menuopen')));
-$('mFull').onclick = () => { try { const el = document.documentElement; if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const rq = el.requestFullscreen || el.webkitRequestFullscreen; const pr = rq && rq.call(el); pr && pr.then && pr.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => hint('Tu navegador no deja poner pantalla completa', 2.5)); } } catch (e) { } };
-if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('mFull').style.display = 'none';
+$('mFull')?.addEventListener('click', () => { try { const el = document.documentElement; if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const rq = el.requestFullscreen || el.webkitRequestFullscreen; const pr = rq && rq.call(el); pr && pr.then && pr.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => hint('Tu navegador no deja poner pantalla completa', 2.5)); } } catch (e) { } });
+if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && $('mFull')) $('mFull').style.display = 'none';
 addEventListener('contextmenu', e => { if (TOUCH) e.preventDefault(); });
-$('mSnd').onclick = () => { S.snd = !S.snd; $('mSnd').textContent = S.snd ? 'Sonido' : 'Silencio'; if (AC) master.gain.value = S.snd ? .6 : 0; };
-$('mGfx').onclick = () => { S.hq = !S.hq; save(); applyQuality(); };
+$('mSnd')?.addEventListener('click', () => { S.snd = !S.snd; $('mSnd').textContent = S.snd ? 'Sonido' : 'Silencio'; if (AC) master.gain.value = S.snd ? .6 : 0; });
+$('mGfx')?.addEventListener('click', () => { S.hq = !S.hq; save(); applyQuality(); });
 $('mInv').onclick = () => openInv(); $('invClose').onclick = () => $('ovInv').classList.remove('on'); $('shopClose').onclick = () => $('ovShop').classList.remove('on'); $('weap').onclick = () => cycleWeap();
 function readInput() {
   const k = c => keys[c] ? 1 : 0;
@@ -4450,7 +4519,7 @@ function updBlock8(dt) {
 // =====================================================================
 // ---------- flechas táctiles ----------
 const dp = { x: 0, y: 0, keys: {} };
-function setCtl(mode) { S.ctl = mode; save(); document.body.classList.toggle('dpad', mode === 'flechas'); $('mCtl').textContent = 'Controles: ' + (mode === 'flechas' ? 'flechas' : 'joystick'); }
+function setCtl(mode) { S.ctl = mode; save(); document.body.classList.toggle('dpad', mode === 'flechas'); if ($('mCtl')) $('mCtl').textContent = 'Controles: ' + (mode === 'flechas' ? 'flechas' : 'joystick'); }
 function wireDpad() {
   for (const b of document.querySelectorAll('#dpad button')) {
     const k = b.dataset.d;
@@ -4459,7 +4528,7 @@ function wireDpad() {
     b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
   }
   function recalc() { dp.x = (dp.keys.r ? 1 : 0) - (dp.keys.l ? 1 : 0); dp.y = (dp.keys.u ? 1 : 0) - (dp.keys.d ? 1 : 0); }
-  $('mCtl').onclick = () => setCtl(S.ctl === 'flechas' ? 'joystick' : 'flechas');
+  $('mCtl')?.addEventListener('click', () => setCtl(S.ctl === 'flechas' ? 'joystick' : 'flechas'));
   setCtl(S.ctl || 'joystick');
 }
 // ---------- armas con la rueda y consumibles ----------
@@ -4980,11 +5049,12 @@ function buildGorito() {
 let gorWheel = null; const gorFloor = []; let gorEvt = null;
 function roulette() {
   const bets = [['Rojo · 10 €', 10, 'r'], ['Negro · 10 €', 10, 'n'], ['Rojo · 50 €', 50, 'r'], ['Negro · 50 €', 50, 'n'], ['Al 0 · 5 € (paga 36)', 5, 'z']];
-  openDlg({ name: 'Ruleta de Donde Gorito', text: '«Hagan juego, señores.» Rojo o negro pagan el doble. El 0 paga 36 veces.', opts: [...bets.map(([t, a, k]) => [t, () => spin(a, k)]), ['Dejarlo', closeDlg]] });
+  if (S.money > 0) bets.push([`TODO AL ROJO · ${S.money.toLocaleString('es-ES')} €`, S.money, 'r'], [`TODO AL NEGRO · ${S.money.toLocaleString('es-ES')} €`, S.money, 'n'], [`TODO AL 0 · ${S.money.toLocaleString('es-ES')} €`, S.money, 'z']);
+  openDlg({ name: 'Ruleta de Donde Gorito', text: '«Hagan juego, señores.» Rojo o negro pagan el doble. El 0 paga 36 veces. Puedes apostar todo tu dinero.', opts: [...bets.filter(([, a]) => a <= S.money).map(([t, a, k]) => [t, () => spin(a, k)]), ['Dejarlo', closeDlg]] });
 }
 function spin(a, k) {
   if (S.money < a) { $('dlgT').textContent = 'No te llega para esa apuesta.'; return; }
-  S.money -= a; updMoney(); setOpts([]); const res = Math.floor(Math.random() * 37); let n = 0; uiSnd('whoosh');
+  S.money -= a; updMoney(); save(); setOpts([]); const res = Math.floor(Math.random() * 37); let n = 0; uiSnd('whoosh');
   const iv = setInterval(() => { n++; if (gorWheel) gorWheel.rotation.y += .7; $('dlgT').textContent = '¡Gira, gira…! ' + Math.floor(Math.random() * 37);
     if (n > 18) { clearInterval(iv); const red = RED_N.has(res), win = k === 'z' ? res === 0 : res !== 0 && (k === 'r') === red;
       const pay = win ? (k === 'z' ? a * 36 : a * 2) : 0; if (pay) { S.money += pay; updMoney(); uiSnd('cash'); }
@@ -5151,7 +5221,7 @@ function touchY() {
 }
 function setDrive(m) {
   S.drive = m; save(); document.body.classList.toggle('drvjoy', m === 'joystick');
-  $('mDrv').textContent = 'Conducción: ' + (m === 'pedales' ? 'pedales' : m === 'joystick' ? 'joystick' : 'inclinar móvil');
+  if ($('mDrv')) $('mDrv').textContent = 'Conducción: ' + (m === 'pedales' ? 'pedales' : m === 'joystick' ? 'joystick' : 'inclinar móvil');
   if (m === 'inclinar') {
     const D = window.DeviceOrientationEvent;
     if (D && typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r !== 'granted') { hint('Sin permiso para el giroscopio: vuelvo a pedales', 3); setDrive('pedales'); } }).catch(() => setDrive('pedales'));
@@ -5170,7 +5240,7 @@ function wireTouch12() {
   P('bGas', 'gas'); P('bBrk', 'brk');
   hold('bCar', () => { if (!uiOpen()) enterExit(); });
   hold('bWeap', () => cycleWeap());
-  $('mDrv').onclick = () => setDrive(S.drive === 'pedales' ? 'joystick' : S.drive === 'joystick' ? 'inclinar' : 'pedales');
+  $('mDrv')?.addEventListener('click', () => setDrive(S.drive === 'pedales' ? 'joystick' : S.drive === 'joystick' ? 'inclinar' : 'pedales'));
   $('radar').addEventListener('click', () => { if (!uiOpen()) toggleMap(); });
   setDrive(S.drive);
 }
@@ -6091,10 +6161,12 @@ renderInv = function () {
       cards += `<li class="icard${S.eq === w ? ' on' : ''}" data-eq="${w}"><i>${W.ic || '•'}</i><b>${W.n}</b><small>${W.gun ? S.ammo + ' balas' : W.mult ? 'Cuerpo a cuerpo ×' + W.mult : w === 'taser' ? 'Aturde' : 'Lo de toda la vida'}</small></li>`; }
   } else for (const id of Object.keys(S.inv)) { const it = ITEMS[id]; if (!it || (it.k || 'otro') !== invTab && !(invTab === 'otro' && !CAT[it.k])) continue;
     cards += `<li class="icard" data-use="${id}"><i>${ICON[id] || '📦'}</i><b>${esc(it.n)}</b><small>×${S.inv[id]} · toca para usar</small></li>`; }
+  if (invTab === 'otro') cards += `<li class="icard" data-roulette="1"><i>🎰</i><b>Apuestas · Ruleta</b><small>${S.money.toLocaleString('es-ES')} € disponibles · incluye apuesta total</small></li>`;
   L.innerHTML = `<li class="itabs">${tabs}</li>` + (cards || `<li class="iempty">No llevas nada de esto.</li>`);
   L.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { invTab = b.dataset.tab; renderInv(); });
   L.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => { equip2(b.dataset.eq); renderInv(); });
   L.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { useItem(b.dataset.use); renderInv(); });
+  L.querySelector('[data-roulette]')?.addEventListener('click', () => { $('ovInv').classList.remove('on'); roulette(); });
   const st = $('invStats'); if (st) st.textContent = `${S.money.toLocaleString('es-ES')} € · Vida ${Math.round(S.hp)} · Balas ${S.ammo}`;
 };
 function openWheel() {
@@ -6466,11 +6538,12 @@ function importSave() { const code = prompt('Pega aquí tu código de partida:')
 // ---------- arranque y bucle ----------
 function buildBlock17() {
   hookCombat(); hookExplosions(); hookDeath(); wireInv17(); buildRealPlaces(); buildDealerHouses(); buildIgli(); buildLasVegas(); buildVegasInterior(); buildHaciendaInterior(); buildQuevedo(); buildSports2(); betterTextures(); hookSave();
-  $('mExp').onclick = exportSave; $('mImp').onclick = importSave; wrapDoorHours();
+  if ($('mExp')) $('mExp').onclick = exportSave; if ($('mImp')) $('mImp').onclick = importSave; wrapDoorHours();
   if (window.__game) Object.assign(window.__game, { exitRoom: () => exitRoom(), openWheel, damageCar, quevedoToday, applySave, exportSave, SPORT, get CLOUD() { return CLOUD; } });
 }
 function updBlock17(dt) {
   updCombat(dt); updDeath(dt); biggerBikes(); updSports(dt);
+  autosaveT -= dt; if (autosaveT <= 0) { autosaveT = 15; save(); }
   cloudT -= dt; if (cloudT <= 0) { cloudT = 20; if (cloudDirty) cloudPush(); }
 }
 
@@ -6498,7 +6571,7 @@ function buildBlock18() {
   $('ovPause').addEventListener('click', e => { if (e.target.id === 'ovPause') closePause(true); });
   const STAY = { mCam: 'Cámara', mSnd: 0, mGfx: 0 }; // estos se cambian sin salir de la pausa
   const syncPB = () => { for (const b of document.querySelectorAll('#ovPause [data-go]')) if (b.dataset.go in STAY) { const t = $(b.dataset.go); b.textContent = b.dataset.go === 'mCam' ? 'Cámara ' + (S.cam + 1) + '/3' : t ? t.firstChild.textContent : b.textContent; } };
-  for (const b of document.querySelectorAll('#ovPause [data-go]')) b.onclick = () => { const id = b.dataset.go, t = $(id); if (!(id in STAY)) closePause(false); if (t) t.click(); document.body.classList.remove('menuopen'); syncPB(); };
+  for (const b of document.querySelectorAll('#ovPause [data-go]')) b.onclick = () => { const id = b.dataset.go, t = $(id); if (!(id in STAY)) closePause(false); if (id === 'mAcc') openAcc(); else if (t) t.click(); document.body.classList.remove('menuopen'); syncPB(); };
   const oOpen = openPause; openPause = () => { oOpen(); syncPB(); };
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) { closePause(false); if (!lockedOnce) { lockedOnce = true; hint('Esc: pausa y menú', 3); } return; }
@@ -6521,7 +6594,7 @@ function openSaveBox(load) {
 }
 function wireSaveBox() {
   const t = $('svCode'), m = $('svM');
-  $('mExp').onclick = () => openSaveBox(false); $('mImp').onclick = () => openSaveBox(true);
+  if ($('mExp')) $('mExp').onclick = () => openSaveBox(false); if ($('mImp')) $('mImp').onclick = () => openSaveBox(true);
   $('svClose').onclick = () => { $('ovSave').classList.remove('on'); relockSoon(); };
   $('ovSave').addEventListener('click', e => { if (e.target.id === 'ovSave') $('ovSave').classList.remove('on'); });
   $('svCopy').onclick = async () => {
@@ -6595,6 +6668,13 @@ if (IOS && !STANDALONE) showInstall('<b>Juega a pantalla completa:</b> pulsa <b>
 // escribir su propio documento (reglas en nube/firestore.rules).
 const FB = { key: 'AIzaSyCHQ5uo2qTNKhIoUYRMSllrrD5hVrNvors', project: 'valdeiglesias-wanted', mail: '@jugadores.valdeiglesias-wanted.firebaseapp.com' };
 const ACC = { user: '', uid: '', rt: '', tok: '', exp: 0, last: 0 };
+let accountReady = false, worldReady = false, autosaveT = 15;
+function updateStartGate() {
+  const go = $('go'); if (!go) return;
+  go.disabled = !worldReady;
+  go.textContent = !worldReady ? 'CARGANDO…' : accountReady ? 'JUGAR' : 'ENTRAR / CREAR CUENTA';
+  if (worldReady) $('load').textContent = accountReady ? 'Cuenta verificada · guardado automático en Firebase' : 'Inicia sesión o crea una cuenta para jugar';
+}
 try { Object.assign(ACC, JSON.parse(localStorage.getItem('vw_acc') || '{}')); } catch (e) { }
 const accSaveLocal = () => { try { localStorage.setItem('vw_acc', JSON.stringify({ user: ACC.user, uid: ACC.uid, rt: ACC.rt })); } catch (e) { } };
 const accUserOk = u => /^[a-z0-9_]{3,20}$/.test(u);
@@ -6669,8 +6749,8 @@ async function accSync(ask) {
   $('accPickL').onclick = async () => { $('ovAcc').classList.remove('pick'); cloudDirty = true; try { await cloudPush(); accMsg('Subida la partida de este dispositivo ✓'); } catch (e) { accMsg(e.message, true); } };
 }
 function accLogout(expired) {
-  Object.assign(ACC, { user: '', uid: '', rt: '', tok: '', exp: 0, last: 0 }); try { localStorage.removeItem('vw_acc'); } catch (e) { }
-  if (CLOUD === CLOUD_FB) CLOUD = null; accRender(); if (expired) hint('Tu sesión de la nube ha caducado: vuelve a entrar', 3);
+  accountReady = false; Object.assign(ACC, { user: '', uid: '', rt: '', tok: '', exp: 0, last: 0 }); try { localStorage.removeItem('vw_acc'); } catch (e) { }
+  if (CLOUD === CLOUD_FB) CLOUD = null; accRender(); updateStartGate(); if (expired) hint('Tu sesión de la nube ha caducado: vuelve a entrar', 3); if (running) openAcc();
 }
 function accMsg(t, bad) { const m = $('accM'); if (!m) return; m.textContent = t || ''; m.className = bad ? 'bad' : ''; }
 function accRender() {
@@ -6679,10 +6759,10 @@ function accRender() {
   $('accSync').textContent = ACC.last ? 'Último guardado en la nube: ' + new Date(ACC.last).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
   const bar = $('accBar'); bar.innerHTML = ''; bar.classList.add('on');
   const s = document.createElement('span'), b = document.createElement('button');
-  if (on) { s.innerHTML = '☁ Partida en la nube: <b></b>'; s.querySelector('b').textContent = ACC.user; b.textContent = 'Cuenta'; }
-  else { s.textContent = '☁ Guarda tu partida en la nube y juega en el móvil y el PC'; b.textContent = 'Entrar / crear cuenta'; }
-  b.onclick = () => openAcc(); bar.append(s, b);
-  $('mAcc').textContent = on ? 'Cuenta: ' + ACC.user : 'Cuenta (nube)';
+  if (on) { s.innerHTML = (accountReady ? '☁ Cuenta activa: <b></b> · guardado automático' : '☁ Comprobando la cuenta: <b></b>'); s.querySelector('b').textContent = ACC.user; b.textContent = 'Cuenta'; }
+  else s.textContent = 'Cuenta necesaria para jugar · partida guardada automáticamente';
+  b.onclick = () => openAcc(); bar.append(s); if (on) bar.append(b);
+  const accountButton = $('mAcc'); if (accountButton) accountButton.textContent = on ? 'Cuenta: ' + ACC.user : 'Cuenta'; updateStartGate();
 }
 function openAcc() { if (document.pointerLockElement) document.exitPointerLock(); accMsg(''); $('ovAcc').classList.remove('pick'); accRender(); $('ovAcc').classList.add('on'); if (!ACC.rt) setTimeout(() => $('accU').focus(), 60); }
 function wireAcc() {
@@ -6695,22 +6775,23 @@ function wireAcc() {
     if (p.length < 6) return accMsg('La contraseña debe tener al menos 6 caracteres.', true);
     if (mode === 'up' && p !== $('accP2').value) return accMsg('Las dos contraseñas no coinciden.', true);
     const go = $('accGo'); go.disabled = true; accMsg(mode === 'up' ? 'Creando la cuenta…' : 'Entrando…');
-    try { await accAuth(mode, u, p); $('accP').value = $('accP2').value = ''; accRender(); accMsg('¡Hola, ' + u + '! Comprobando tu partida…'); await accSync(true); }
+    try { await accAuth(mode, u, p); accountReady = true; CLOUD = CLOUD_FB; cloudDirty = true; $('accP').value = $('accP2').value = ''; accRender(); accMsg('¡Hola, ' + u + '! Comprobando tu partida…'); await accSync(true); }
     catch (er) { accMsg(er instanceof AccError ? er.message : 'Algo ha fallado. Prueba otra vez.', true); }
     go.disabled = false;
   });
   $('accNow').onclick = async () => { accMsg('Guardando…'); try { save(); cloudDirty = true; CLOUD = CLOUD_FB; await cloudSetDoc({ json: localStorage.getItem('valdeiglesias') || '{}', ts: (localSave() || {}).ts || Date.now() }); accMsg('Guardado en la nube ✓'); } catch (e) { accMsg(e.message, true); } };
   $('accOutB').onclick = () => { accLogout(); accMsg('Sesión cerrada. Tu partida sigue en este dispositivo.'); };
-  $('accClose').onclick = () => { $('ovAcc').classList.remove('on'); relockSoon(); };
-  $('ovAcc').addEventListener('click', e => { if (e.target.id === 'ovAcc' && !$('ovAcc').classList.contains('pick')) $('ovAcc').classList.remove('on'); });
-  $('mAcc').onclick = () => openAcc();
-  addEventListener('keydown', e => { if (e.code === 'Escape' && $('ovAcc').classList.contains('on') && !$('ovAcc').classList.contains('pick')) $('ovAcc').classList.remove('on'); });
+  const closeAccount = () => { if (running && !accountReady) return; $('ovAcc').classList.remove('on'); relockSoon(); };
+  $('accClose').onclick = closeAccount;
+  $('ovAcc').addEventListener('click', e => { if (e.target.id === 'ovAcc' && !$('ovAcc').classList.contains('pick')) closeAccount(); });
+  $('mAcc')?.addEventListener('click', () => openAcc());
+  addEventListener('keydown', e => { if (e.code === 'Escape' && $('ovAcc').classList.contains('on') && !$('ovAcc').classList.contains('pick')) closeAccount(); });
   accRender();
 }
 wireAcc();
 Object.assign(window, { __acc: { ACC, accSync, cloudGetDoc, takeCloud, saveEmpty, localSave } }); // para probar desde la consola
 // al abrir el juego con la sesión iniciada: baja la partida más nueva o sube la de aquí
-if (ACC.rt) accSync(false).catch(e => { if (!(e instanceof AccError)) console.warn(e); });
+if (ACC.rt) accToken().then(() => { accountReady = true; accRender(); return accSync(false).catch(e => { accMsg(e.message, true); }); }).catch(e => { accountReady = false; accRender(); accMsg(e.message, true); });
 
 
 // =====================================================================
@@ -7655,6 +7736,7 @@ async function boot() {
     const p = roadPointNear(POI.ayto); player.x = p.x; player.z = p.z;
     const r = nearSeg(player.x, player.z, 60, s => s.drive);
     if (r) { const c = makeCar('civil', '#b8231d'); c.x = r.s.ax + r.s.dx * r.t; c.z = r.s.az + r.s.dz * r.t; c.yaw = Math.atan2(r.s.dx, r.s.dz); c.mode = 'parked'; placeCar(c); player.yaw = c.yaw; player.x = c.x + Math.cos(c.yaw) * 2.3; player.z = c.z - Math.sin(c.yaw) * 2.3; collideCircle(player, .45, 0); }
+    if (SAVED_POS && Math.abs(SAVED_POS.x) < 5100 && Math.abs(SAVED_POS.z) < 1900) { player.x = SAVED_POS.x; player.z = SAVED_POS.z; player.yaw = SAVED_POS.yaw; player.vx = player.vz = 0; player.y = hgt(player.x, player.z); }
     camS.yaw = player.yaw; camS.x = player.x - Math.sin(camS.yaw) * 5; camS.z = player.z - Math.cos(camS.yaw) * 5; camS.y = hgt(player.x, player.z) + 3;
     player.y = hgt(player.x, player.z);
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
@@ -7663,10 +7745,11 @@ async function boot() {
     spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock24(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
-    $('load').textContent = segs.length + ' tramos de calle · ' + blds.length + ' edificios';
-    go.disabled = false; go.textContent = 'JUGAR';
+    worldReady = true; updateStartGate();
+    $('load').textContent = (accountReady ? 'Cuenta verificada · guardado automático en Firebase' : 'Inicia sesión o crea una cuenta para jugar') + ` · ${segs.length} tramos de calle · ${blds.length} edificios`;
   } catch (e) { console.error(e); $('load').textContent = 'No se pudo cargar el pueblo: ' + e.message; }
   go.onclick = () => {
+    if (!accountReady) { openAcc(); return; }
     S.name = ($('pname').value || '').trim().slice(0, 16); save(); $('pn').textContent = NM() === 'Tú' ? '' : NM();
     $('start').style.display = 'none'; running = true; initAudio();
     if (TOUCH) { try { const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; if (rq) { const pr = rq.call(el, { navigationUI: 'hide' }); pr && pr.then && pr.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e2) { } }).catch(() => { }); } } catch (e1) { }

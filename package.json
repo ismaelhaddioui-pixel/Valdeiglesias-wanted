@@ -1,0 +1,40 @@
+{
+  "name": "valdeiglesias-wanted",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "npm run typecheck && vite build && node scripts/copy-runtime.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests vite.config.ts vitest.config.ts playwright.config.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:rules:unit": "vitest run tests/firebase.rules.test.ts",
+    "test:rules": "firebase emulators:exec --config nube/firebase.json --project demo-valdeiglesias-wanted --only auth,firestore \"npm run test:rules:unit\"",
+    "test:all": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e && npm run test:rules"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.40.0",
+    "@babylonjs/gui": "9.40.0",
+    "@babylonjs/havok": "1.3.14"
+  },
+  "devDependencies": {
+    "@babylonjs/inspector": "9.40.0",
+    "@eslint/js": "10.0.1",
+    "@firebase/rules-unit-testing": "6.0.0",
+    "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "firebase": "13.5.1",
+    "firebase-tools": "16.0.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}
