@@ -185,7 +185,7 @@ body.dying #hud::after{content:'';position:fixed;inset:0;background:radial-gradi
   </div>
 </div>
 <div id="menu">
-  <button id="mTog" aria-label="Menú">☰</button><button id="mPhone">Móvil</button><button id="mInv">Inventario</button><button id="mMap">Mapa</button><button id="mMis">Misiones</button><button id="mCam">Cámara</button><button id="mSnd">Sonido</button><button id="mGfx">Gráficos</button><button id="mCtl">Controles</button><button id="mDrv">Conducción</button><button id="mExp">Guardar partida (código)</button><button id="mImp">Cargar partida (código)</button><button id="mFull">Pantalla completa</button>
+  <button id="mTog" aria-label="Menú">☰</button><button id="mPhone">Móvil</button><button id="mInv">Inventario</button><button id="mMap">Mapa</button><button id="mMis">Misiones</button><button id="mCam">Cámara</button><button id="mSnd">Sonido</button><button id="mGfx">Gráficos</button><button id="mCtl">Controles</button><button id="mDrv">Conducción</button><button id="mAcc">Cuenta (nube)</button><button id="mExp">Guardar partida (código)</button><button id="mImp">Cargar partida (código)</button><button id="mFull">Pantalla completa</button>
 </div>
 
 <style>
@@ -273,13 +273,38 @@ body.phoneon #top,body.phoneon #feed,body.phoneon #ctl{visibility:hidden}
   <p id="svM"></p>
   <button class="close" id="svClose">Cerrar</button>
 </div></div>
+<div class="ov" id="ovAcc"><div class="panel accpanel">
+  <h2>Partida en la nube</h2>
+  <div id="accOut">
+    <p class="accp">Crea una cuenta y tu partida se guarda sola en internet: la recuperas en cualquier móvil u ordenador.</p>
+    <div class="acctabs"><button class="itab on" data-acc="in">Entrar</button><button class="itab" data-acc="up">Crear cuenta</button></div>
+    <form id="accForm" autocomplete="on">
+      <label>Usuario<input id="accU" name="username" autocomplete="username" maxlength="20" autocapitalize="off" spellcheck="false" placeholder="por ejemplo: pepe_sm"></label>
+      <label>Contraseña<input id="accP" name="password" type="password" autocomplete="current-password" maxlength="64" placeholder="mínimo 6 caracteres"></label>
+      <label class="acc2">Repite la contraseña<input id="accP2" type="password" autocomplete="new-password" maxlength="64"></label>
+      <button class="sb accgo" id="accGo" type="submit">Entrar</button>
+    </form>
+    <p class="accnote">No hace falta correo. Si olvidas la contraseña no se puede recuperar, así que no uses la de otras cuentas y guarda también el código de partida de vez en cuando.</p>
+  </div>
+  <div id="accIn">
+    <p class="accp">Conectado como <b id="accName"></b>. Tu partida se guarda sola en la nube.</p>
+    <p id="accSync" class="accp"></p>
+    <div class="svrow"><button class="sb" id="accNow">Guardar ahora</button><button class="sb" id="accOutB">Cerrar sesión</button></div>
+  </div>
+  <div id="accPick">
+    <p class="accp">Tienes dos partidas distintas. ¿Con cuál te quedas? La otra se perderá.</p>
+    <div class="accpick"><button class="accc" id="accPickC"></button><button class="accc" id="accPickL"></button></div>
+  </div>
+  <p id="accM"></p>
+  <button class="close" id="accClose">Cerrar</button>
+</div></div>
 <div class="ov" id="ovPause"><div class="panel ppanel">
   <h2>Pausa</h2>
   <button class="close" id="pResume">SEGUIR JUGANDO</button>
   <div class="pgrid">
     <button class="pb" data-go="mMap">Mapa</button><button class="pb" data-go="mMis">Misiones</button><button class="pb" data-go="mInv">Inventario</button>
     <button class="pb" data-go="mPhone">Móvil</button><button class="pb" data-go="mCam">Cámara</button><button class="pb" data-go="mGfx">Gráficos</button>
-    <button class="pb" data-go="mSnd">Sonido</button><button class="pb" data-go="mExp">Guardar (código)</button><button class="pb" data-go="mImp">Cargar (código)</button>
+    <button class="pb" data-go="mAcc">Cuenta (nube)</button><button class="pb" data-go="mSnd">Sonido</button><button class="pb" data-go="mExp">Guardar (código)</button><button class="pb" data-go="mImp">Cargar (código)</button>
   </div>
   <h3>Controles</h3>
   <div class="keys" id="pKeys"></div>
@@ -305,6 +330,7 @@ background:radial-gradient(ellipse at 50% 120%,#f6a04b 0%,#c5532f 35%,#3a1d33 75
   <button id="go" disabled>CARGANDO…</button>
   <div id="load">Preparando el pueblo…</div>
   <div id="install"></div>
+  <div id="accBar"></div>
   <div id="keys"></div>
   <div id="attr">Calles y lugares © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL). Edificios generados.</div>
 </div>
@@ -478,6 +504,32 @@ body:not(.touch) #mCtl{display:none!important}
 #install .ib{flex:none;background:var(--y);color:#000;border:0;border-radius:8px;padding:6px 12px;font-weight:700;font-size:15px;min-height:36px}
 #install .ix{flex:none;background:none;border:0;color:#fff9;font-size:20px;padding:0 4px;min-height:36px}
 @media (max-height:520px){#install{margin-top:6px;font-size:13px;padding:6px 10px}}
+/* cuenta y nube */
+#accBar{display:none;margin-top:8px;font-size:15px;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+#accBar.on{display:flex}
+#accBar b{color:var(--y)}
+#accBar button{background:#0007;border:1px solid #fff6;border-radius:8px;padding:5px 12px;font-weight:700;font-size:15px;min-height:36px}
+#ovAcc{z-index:10}
+.accpanel{max-width:440px}
+.accp{color:#ddd;font-size:15px;margin:0 0 10px;line-height:1.35}.accp b{color:var(--y)}
+.acctabs{display:flex;gap:6px;margin-bottom:10px}.acctabs .itab{flex:1;padding:8px 6px;border-radius:8px;border:2px solid #fff3;background:#222;color:#fff;font-weight:700}
+.acctabs .itab.on{background:var(--y);color:#000;border-color:var(--y)}
+#accForm{display:flex;flex-direction:column;gap:8px}
+#accForm label{display:flex;flex-direction:column;gap:3px;font-size:14px;color:#ccc}
+#accForm input{font:inherit;font-size:18px;padding:8px 10px;border-radius:8px;border:2px solid #fff3;background:#0b0c10;color:#fff;user-select:text;-webkit-user-select:text}
+#accForm input:focus{outline:none;border-color:var(--y)}
+#accForm .acc2{display:none}#ovAcc.up #accForm .acc2{display:flex}
+.accgo{font-size:18px;min-height:46px;margin-top:4px}.accgo:disabled{opacity:.6}
+.accnote{font-size:12px;color:#aaa;margin:10px 0 0;line-height:1.35}
+#accM{min-height:20px;margin:8px 0 0;font-size:15px;color:#8be07a}#accM.bad{color:#ff7b7b}
+#accIn,#accPick{display:none}
+#ovAcc.logged #accOut{display:none}#ovAcc.logged #accIn{display:block}
+#ovAcc.pick #accOut,#ovAcc.pick #accIn{display:none}#ovAcc.pick #accPick{display:block}#ovAcc.pick #accClose{display:none}
+.accpick{display:flex;gap:8px}
+.accc{flex:1;text-align:left;background:#1e1f26;border:2px solid #fff3;border-radius:10px;padding:10px;font-size:14px;line-height:1.4;color:#ddd}
+.accc b{display:block;color:var(--y);font-size:17px;margin-bottom:2px}
+.accc:hover,.accc:focus-visible{border-color:var(--y)}
+@media (max-height:520px){.accpanel{padding:12px 16px}.accpanel h2{font-size:24px}#accForm{gap:5px}#accForm input{font-size:16px;padding:6px 10px}.accnote{display:none}}
 /* tiendas */
 .ml li .own{margin-left:auto;color:#8be07a;font-size:13px;font-weight:700}
 .ml li .own:empty{display:none}

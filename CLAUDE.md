@@ -13,14 +13,14 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 
 ## Archivos
 - `index.html`: la página, el menú, el HUD y los estilos.
-- `game.js`: todo el juego (unas 6.500 líneas). Usa Three.js r128 desde cdnjs.
+- `game.js`: todo el juego (unas 6.500 líneas). Usa Three.js r128 (en `lib/`).
 - `data.json`: calles y edificios reales del pueblo (sacados de OpenStreetMap).
 - `music/`, `sfx/`, `voz/`: música, efectos y voces (`voz/map.js` dice dónde está cada frase).
 - `lib/three.min.js`: Three.js r128 guardado en el repo (antes venía de cdnjs), para que funcione sin conexión.
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (`vw-v1` → `vw-v2`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (por ejemplo `vw-v2` → `vw-v3`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
@@ -42,6 +42,17 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
     `renderer.setPixelRatio` a mano; usa `applyQuality()`.
 - Las coordenadas del mundo salen de lat/lon: `x = (lon + 4.39865) * 84849`, `z = -(lat - 40.3625) * 111030`.
 - `window.__game` expone muchas cosas internas para probar desde la consola del navegador.
+
+## Partida en la nube (bloque 20, Firebase gratis)
+- Proyecto de Firebase `valdeiglesias-wanted` (plan Spark, gratis). Lo administra Said (soudrich).
+- Cuentas con usuario + contraseña, sin correo: el usuario se guarda como `usuario@jugadores.valdeiglesias-wanted.firebaseapp.com`.
+- Cada partida está en Firestore en `partidas/{uid}` con `{ json, ts, name }`. `json` es lo mismo que hay en
+  `localStorage['valdeiglesias']`. Las reglas (`nube/firestore.rules`) solo dejan a cada uno leer y escribir la suya.
+- Se sube sola cada 20 s si hay cambios (`cloudPush`) y al salir. Al abrir el juego, si la nube es más nueva
+  que el dispositivo, se baja y se recarga. Si al entrar hay dos partidas distintas, el jugador elige.
+- Si añades datos nuevos a la partida, van dentro de `save()`/`applySave()` como siempre: la nube guarda lo mismo.
+- Para cambiar las reglas: edita `nube/firestore.rules` y, con acceso al proyecto, `cd nube && npx firebase-tools deploy --only firestore`.
+- La clave `apiKey` del código es pública (así funciona Firebase en la web); lo que protege los datos son las reglas.
 
 ## Antes de subir
 - Comprueba que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
