@@ -1,0 +1,4 @@
+{
+  "firestore": { "rules": "firestore.rules", "database": "(default)", "location": "europe-southwest1" },
+  "auth": { "providers": { "emailPassword": true } }
+}

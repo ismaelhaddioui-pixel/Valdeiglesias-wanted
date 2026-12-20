@@ -6477,8 +6477,8 @@ function updBlock17(dt) {
 // ---------- bloque 18: pausa, menú de pausa y resolución automática ----------
 let pauseOn = false, lockedOnce = false;
 // el juego se para con el menú, el mapa, las misiones, el inventario o la pantalla de pausa
-function isPaused() { const c = document.body.classList; return pauseOn || c.contains('menuopen') || $('ovMis').classList.contains('on') || $('ovInv').classList.contains('on') || $('ovMap').classList.contains('on') || $('wheel').classList.contains('on') || $('ovSave').classList.contains('on'); }
-function canPause() { return running && !uiOpen() && !$('wheel').classList.contains('on') && !$('ovSave').classList.contains('on') && $('start').style.display === 'none' && !document.body.classList.contains('dying'); }
+function isPaused() { const c = document.body.classList; return pauseOn || c.contains('menuopen') || $('ovMis').classList.contains('on') || $('ovInv').classList.contains('on') || $('ovMap').classList.contains('on') || $('wheel').classList.contains('on') || $('ovSave').classList.contains('on') || $('ovAcc').classList.contains('on'); }
+function canPause() { return running && !uiOpen() && !$('wheel').classList.contains('on') && !$('ovSave').classList.contains('on') && !$('ovAcc').classList.contains('on') && $('start').style.display === 'none' && !document.body.classList.contains('dying'); }
 function openPause() {
   if (!canPause()) return;
   pauseOn = true; $('pKeys').innerHTML = keysHelpHTML(); $('ovPause').classList.add('on');
@@ -6588,6 +6588,129 @@ if (IOS && !STANDALONE) showInstall('<b>Juega a pantalla completa:</b> pulsa <b>
   addEventListener('pointerdown', wake, true); addEventListener('touchend', wake, true); addEventListener('keydown', wake, true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 }
+
+// ---------- bloque 20: cuenta y partida en la nube (Firebase, plan gratuito) ----------
+// Se habla directamente con la API de Firebase (sin librerías). Usuario + contraseña, sin correo:
+// el usuario se convierte en un correo interno que nadie recibe. Cada jugador solo puede leer y
+// escribir su propio documento (reglas en nube/firestore.rules).
+const FB = { key: 'AIzaSyCHQ5uo2qTNKhIoUYRMSllrrD5hVrNvors', project: 'valdeiglesias-wanted', mail: '@jugadores.valdeiglesias-wanted.firebaseapp.com' };
+const ACC = { user: '', uid: '', rt: '', tok: '', exp: 0, last: 0 };
+try { Object.assign(ACC, JSON.parse(localStorage.getItem('vw_acc') || '{}')); } catch (e) { }
+const accSaveLocal = () => { try { localStorage.setItem('vw_acc', JSON.stringify({ user: ACC.user, uid: ACC.uid, rt: ACC.rt })); } catch (e) { } };
+const accUserOk = u => /^[a-z0-9_]{3,20}$/.test(u);
+const accNorm = u => String(u || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ñ/g, 'n').replace(/[\s.\-]+/g, '_');
+const ACC_ERR = { EMAIL_EXISTS: 'Ese usuario ya existe. Elige otro o entra con él.', INVALID_LOGIN_CREDENTIALS: 'Usuario o contraseña incorrectos.', INVALID_PASSWORD: 'Usuario o contraseña incorrectos.', EMAIL_NOT_FOUND: 'Usuario o contraseña incorrectos.', USER_DISABLED: 'Esta cuenta está desactivada.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Demasiados intentos. Espera un rato y prueba otra vez.', WEAK_PASSWORD: 'La contraseña debe tener al menos 6 caracteres.', TOKEN_EXPIRED: 'La sesión ha caducado: vuelve a entrar.', INVALID_REFRESH_TOKEN: 'La sesión ha caducado: vuelve a entrar.' };
+class AccError extends Error { }
+async function accPost(url, body, form) {
+  let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(body) : JSON.stringify(body) }); }
+  catch (e) { throw new AccError('Sin conexión. Prueba otra vez cuando tengas internet.'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const code = String((j.error && j.error.message) || '').split(' ')[0].split(':')[0]; throw new AccError(ACC_ERR[code] || 'No se pudo conectar con la nube (' + (code || r.status) + ').'); }
+  return j;
+}
+async function accAuth(mode, user, pass) {
+  const j = await accPost(`https://identitytoolkit.googleapis.com/v1/accounts:${mode === 'up' ? 'signUp' : 'signInWithPassword'}?key=${FB.key}`, { email: user + FB.mail, password: pass, returnSecureToken: true });
+  Object.assign(ACC, { user, uid: j.localId, rt: j.refreshToken, tok: j.idToken, exp: Date.now() + (+j.expiresIn - 60) * 1000 }); accSaveLocal();
+}
+async function accToken() {
+  if (ACC.tok && Date.now() < ACC.exp) return ACC.tok;
+  if (!ACC.rt) throw new AccError('No has entrado en tu cuenta.');
+  try { const j = await accPost(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`, { grant_type: 'refresh_token', refresh_token: ACC.rt }, true); ACC.tok = j.id_token; ACC.rt = j.refresh_token; ACC.uid = j.user_id; ACC.exp = Date.now() + (+j.expires_in - 60) * 1000; accSaveLocal(); return ACC.tok; }
+  catch (e) { if (/caducado/.test(e.message)) accLogout(true); throw e; }
+}
+const docURL = () => `https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents/partidas/${ACC.uid}`;
+async function cloudGetDoc() {
+  const t = await accToken(); let r;
+  try { r = await fetch(docURL(), { headers: { Authorization: 'Bearer ' + t } }); } catch (e) { throw new AccError('Sin conexión.'); }
+  if (r.status === 404) return null; if (!r.ok) throw new AccError('No se pudo leer la partida de la nube (' + r.status + ').');
+  const f = (await r.json()).fields || {}; return { json: f.json ? f.json.stringValue : '', ts: f.ts ? +f.ts.integerValue : 0 };
+}
+async function cloudSetDoc(o) {
+  const t = await accToken(); let r;
+  try { r = await fetch(docURL(), { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { json: { stringValue: o.json }, ts: { integerValue: String(Math.round(o.ts || Date.now())) }, name: { stringValue: ACC.user } } }) }); }
+  catch (e) { throw new AccError('Sin conexión.'); }
+  if (!r.ok) throw new AccError('No se pudo guardar en la nube (' + r.status + ').');
+  ACC.last = Date.now(); accRender();
+}
+// mismo formato que usa cloudPush(): get() → { exists, data() } y set({ ts, json })
+const CLOUD_FB = { async get() { const d = await cloudGetDoc(); return { exists: !!d, data: () => d }; }, set: o => cloudSetDoc(o) };
+const localSave = () => { try { return JSON.parse(localStorage.getItem('valdeiglesias') || 'null'); } catch (e) { return null; } };
+// fecha de la partida de este dispositivo ANTES de arrancar (el juego guarda nada más empezar y la pondría al día)
+const LOCAL_TS0 = (localSave() || {}).ts || 0;
+const saveEmpty = sv => !sv || (!(sv.money > 0) && !sv.chap && !Object.keys(sv.done || {}).length && !Object.keys(sv.quests || {}).length);
+function saveSummary(sv, title) {
+  const d = sv && sv.ts ? new Date(sv.ts).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'sin fecha';
+  const n = Object.keys((sv && sv.done) || {}).length;
+  return `<b>${title}</b>${(sv && sv.money || 0).toLocaleString('es-ES')} €<br>Capítulo ${(sv && sv.chap) || 0} · ${n} misiones<br><small>Guardada: ${d}</small>`;
+}
+// cargar la partida de la nube: se guarda en este dispositivo y se recarga el juego para empezar limpio
+let accReloading = false;
+function takeCloud(json) {
+  if (accReloading) return; accReloading = true; CLOUD = null; cloudDirty = false;
+  try { const sv = JSON.parse(json); sv.ts = Date.now(); localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { try { localStorage.setItem('valdeiglesias', json); } catch (e2) { } }
+  // mientras se recarga, que nada vuelva a escribir la partida vieja encima (el juego guarda al cerrarse)
+  try { const set0 = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'valdeiglesias') return; return set0.call(this, k, v); }; } catch (e) { } if (running) { $('fade').classList.add('on'); hint('Cargando tu partida de la nube…', 3); } else $('load').textContent = 'Cargando tu partida de la nube…'; setTimeout(() => location.reload(), 600); }
+// después de entrar: decidir qué partida vale
+async function accSync(ask) {
+  const cloud = await cloudGetDoc(), local = localSave();
+  CLOUD = CLOUD_FB;
+  if (!cloud || !cloud.json) { cloudDirty = true; await cloudPush(); accMsg('Partida subida a la nube ✓'); return; }
+  let csv = null; try { csv = JSON.parse(cloud.json); } catch (e) { }
+  const lj = localStorage.getItem('valdeiglesias') || '';
+  if (lj === cloud.json || !csv) { accMsg('Todo al día ✓'); return; }
+  accMsg('');
+  if (saveEmpty(local)) return takeCloud(cloud.json);
+  if (!ask) { if ((cloud.ts || 0) > LOCAL_TS0) return takeCloud(cloud.json); cloudDirty = true; return; }
+  // dos partidas distintas: que elija el jugador
+  $('accPickC').innerHTML = saveSummary(Object.assign({ ts: cloud.ts }, csv), 'La de la nube');
+  $('accPickL').innerHTML = saveSummary(local, 'La de este dispositivo');
+  $('ovAcc').classList.add('pick');
+  $('accPickC').onclick = () => { $('ovAcc').classList.remove('pick'); takeCloud(cloud.json); };
+  $('accPickL').onclick = async () => { $('ovAcc').classList.remove('pick'); cloudDirty = true; try { await cloudPush(); accMsg('Subida la partida de este dispositivo ✓'); } catch (e) { accMsg(e.message, true); } };
+}
+function accLogout(expired) {
+  Object.assign(ACC, { user: '', uid: '', rt: '', tok: '', exp: 0, last: 0 }); try { localStorage.removeItem('vw_acc'); } catch (e) { }
+  if (CLOUD === CLOUD_FB) CLOUD = null; accRender(); if (expired) hint('Tu sesión de la nube ha caducado: vuelve a entrar', 3);
+}
+function accMsg(t, bad) { const m = $('accM'); if (!m) return; m.textContent = t || ''; m.className = bad ? 'bad' : ''; }
+function accRender() {
+  const on = !!ACC.rt, o = $('ovAcc'); if (!o) return;
+  o.classList.toggle('logged', on); $('accName').textContent = ACC.user;
+  $('accSync').textContent = ACC.last ? 'Último guardado en la nube: ' + new Date(ACC.last).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
+  const bar = $('accBar'); bar.innerHTML = ''; bar.classList.add('on');
+  const s = document.createElement('span'), b = document.createElement('button');
+  if (on) { s.innerHTML = '☁ Partida en la nube: <b></b>'; s.querySelector('b').textContent = ACC.user; b.textContent = 'Cuenta'; }
+  else { s.textContent = '☁ Guarda tu partida en la nube y juega en el móvil y el PC'; b.textContent = 'Entrar / crear cuenta'; }
+  b.onclick = () => openAcc(); bar.append(s, b);
+  $('mAcc').textContent = on ? 'Cuenta: ' + ACC.user : 'Cuenta (nube)';
+}
+function openAcc() { if (document.pointerLockElement) document.exitPointerLock(); accMsg(''); $('ovAcc').classList.remove('pick'); accRender(); $('ovAcc').classList.add('on'); if (!ACC.rt) setTimeout(() => $('accU').focus(), 60); }
+function wireAcc() {
+  let mode = 'in';
+  const setMode = m => { mode = m; document.querySelectorAll('[data-acc]').forEach(b => b.classList.toggle('on', b.dataset.acc === m)); $('ovAcc').classList.toggle('up', m === 'up'); $('accGo').textContent = m === 'up' ? 'Crear cuenta' : 'Entrar'; $('accP').autocomplete = m === 'up' ? 'new-password' : 'current-password'; accMsg(''); };
+  document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => setMode(b.dataset.acc));
+  $('accForm').addEventListener('submit', async e => {
+    e.preventDefault(); const u = accNorm($('accU').value), p = $('accP').value;
+    if (!accUserOk(u)) return accMsg('El usuario debe tener de 3 a 20 letras, números o _ (sin espacios ni símbolos).', true);
+    if (p.length < 6) return accMsg('La contraseña debe tener al menos 6 caracteres.', true);
+    if (mode === 'up' && p !== $('accP2').value) return accMsg('Las dos contraseñas no coinciden.', true);
+    const go = $('accGo'); go.disabled = true; accMsg(mode === 'up' ? 'Creando la cuenta…' : 'Entrando…');
+    try { await accAuth(mode, u, p); $('accP').value = $('accP2').value = ''; accRender(); accMsg('¡Hola, ' + u + '! Comprobando tu partida…'); await accSync(true); }
+    catch (er) { accMsg(er instanceof AccError ? er.message : 'Algo ha fallado. Prueba otra vez.', true); }
+    go.disabled = false;
+  });
+  $('accNow').onclick = async () => { accMsg('Guardando…'); try { save(); cloudDirty = true; CLOUD = CLOUD_FB; await cloudSetDoc({ json: localStorage.getItem('valdeiglesias') || '{}', ts: (localSave() || {}).ts || Date.now() }); accMsg('Guardado en la nube ✓'); } catch (e) { accMsg(e.message, true); } };
+  $('accOutB').onclick = () => { accLogout(); accMsg('Sesión cerrada. Tu partida sigue en este dispositivo.'); };
+  $('accClose').onclick = () => { $('ovAcc').classList.remove('on'); relockSoon(); };
+  $('ovAcc').addEventListener('click', e => { if (e.target.id === 'ovAcc' && !$('ovAcc').classList.contains('pick')) $('ovAcc').classList.remove('on'); });
+  $('mAcc').onclick = () => openAcc();
+  addEventListener('keydown', e => { if (e.code === 'Escape' && $('ovAcc').classList.contains('on') && !$('ovAcc').classList.contains('pick')) $('ovAcc').classList.remove('on'); });
+  accRender();
+}
+wireAcc();
+Object.assign(window, { __acc: { ACC, accSync, cloudGetDoc, takeCloud, saveEmpty, localSave } }); // para probar desde la consola
+// al abrir el juego con la sesión iniciada: baja la partida más nueva o sube la de aquí
+if (ACC.rt) accSync(false).catch(e => { if (!(e instanceof AccError)) console.warn(e); });
 
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {

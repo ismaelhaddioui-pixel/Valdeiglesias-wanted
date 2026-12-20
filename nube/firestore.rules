@@ -1,0 +1,18 @@
+rules_version = '2';
+// Partidas guardadas: cada jugador solo puede leer y escribir la suya.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /partidas/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['json', 'ts', 'name'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 300000
+        && request.resource.data.ts is int;
+    }
+    // todo lo demás, cerrado
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
