@@ -2,7 +2,8 @@ import '@babylonjs/core/Meshes/instancedMesh';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 
@@ -36,5 +37,37 @@ export function instance(scene: Scene, key: string, make: () => Mesh, color: str
   i.instancedBuffers.color = Color4.FromHexString(color.length === 7 ? color + 'ff' : color);
   i.parent = parent;
   i.isPickable = false;
+  return i;
+}
+
+/** Pinta una malla de un color fijo (colores por vértice) para poder juntarla con otras de colores distintos. */
+export function painted(m: Mesh, color: string): Mesh {
+  const c = Color4.FromHexString(color.length === 7 ? color + 'ff' : color), n = m.getTotalVertices(), col = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b, 1], i * 4);
+  m.setVerticesData(VertexBuffer.ColorKind, col);
+  return m;
+}
+
+/** Junta piezas ya pintadas en una malla (una plantilla de colores fijos). */
+export function merged(parts: Mesh[]): Mesh {
+  return Mesh.MergeMeshes(parts, true, true)!;
+}
+
+/** Copia de una plantilla de colores fijos (colores por vértice, sin color por copia). */
+export function instanceFixed(scene: Scene, key: string, make: () => Mesh, parent: TransformNode, gloss = 0.3): InstancedMesh {
+  let map = cache.get(scene);
+  if (!map) { map = new Map(); cache.set(scene, map); }
+  let src = map.get(key);
+  if (!src) {
+    src = make();
+    src.name = 'plantilla-' + key;
+    const m = new StandardMaterial('mat-' + key, scene);
+    m.diffuseColor = Color3.White(); m.specularColor = new Color3(gloss, gloss, gloss);
+    src.material = m; src.useVertexColors = true;
+    src.position.y = -10000; src.isPickable = false;
+    map.set(key, src);
+  }
+  const i = src.createInstance(key);
+  i.parent = parent; i.isPickable = false;
   return i;
 }

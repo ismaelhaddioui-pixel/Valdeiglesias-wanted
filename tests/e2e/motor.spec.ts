@@ -6,7 +6,7 @@ async function open(page: Page, extra = ''): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto('motor.html?calidad=baja' + extra);
+  await page.goto('motor.html?calidad=baja&res=fija' + extra);
   await page.waitForFunction(() => (window as unknown as { __motor?: Motor }).__motor?.ready === true, null, { timeout: 90_000 });
   return errors;
 }

@@ -8,7 +8,7 @@ import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
 import { PhysicsShapeBox } from '@babylonjs/core/Physics/v2/physicsShape';
 import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResult';
 import type { Scene } from '@babylonjs/core/scene';
-import { instance } from '../render/templates';
+import { instance, instanceFixed, merged, painted } from '../render/templates';
 
 /**
  * Coche con "vehículo de rayos": la carrocería es un cuerpo rígido de Havok y cada rueda es un rayo
@@ -169,19 +169,30 @@ export function carLook(s: Scene, parent: TransformNode, color: string, spec: Ca
   const put = (key: string, make: () => Mesh, c: string, x: number, y: number, z: number, gloss?: number): void => {
     const i = instance(s, key + k, make, c, parent, gloss); i.position.set(x, y, z);
   };
-  put('carroceria', () => CreateBox('c', { width: w, height: h * 0.75, depth: l }, s), color, 0, 0, 0, 0.5);
-  put('cabina', () => CreateBox('c', { width: w * 0.86, height: h * 0.62, depth: l * 0.5 }, s), '#1c2a36', 0, h * 0.62, -l * 0.06, 0.8);
-  put('techo', () => CreateBox('c', { width: w * 0.84, height: 0.06, depth: l * 0.46 }, s), color, 0, h * 0.95, -l * 0.07, 0.5);
-  for (const x of [-w * 0.3, w * 0.3]) {
-    put('faro', () => CreateBox('c', { width: 0.3, height: 0.12, depth: 0.04 }, s), '#fff6d8', x, 0.05, l / 2 + 0.01, 0.9);
-    put('piloto', () => CreateBox('c', { width: 0.3, height: 0.1, depth: 0.04 }, s), '#b3121b', x, 0.08, -l / 2 - 0.01, 0.3);
-  }
+  // carrocería y techo: del color del coche (una copia con su color)
+  put('carroceria', () => merged([
+    CreateBox('c', { width: w, height: h * 0.75, depth: l }, s),
+    (() => { const t = CreateBox('c', { width: w * 0.84, height: 0.06, depth: l * 0.46 }, s); t.position.set(0, h * 0.95, -l * 0.07); return t; })(),
+  ]), color, 0, 0, 0, 0.5);
+  // cabina, faros y pilotos: iguales en todos los coches (colores fijos, una sola pieza)
+  const fixedPart = (make: () => Mesh, c: string, x: number, y: number, z: number): Mesh => { const m = painted(make(), c); m.position.set(x, y, z); return m; };
+  const det = instanceFixed(s, 'detalles-coche' + k, () => merged([
+    fixedPart(() => CreateBox('c', { width: w * 0.86, height: h * 0.62, depth: l * 0.5 }, s), '#1c2a36', 0, h * 0.62, -l * 0.06),
+    ...[-w * 0.3, w * 0.3].flatMap((x) => [
+      fixedPart(() => CreateBox('c', { width: 0.3, height: 0.12, depth: 0.04 }, s), '#fff6d8', x, 0.05, l / 2 + 0.01),
+      fixedPart(() => CreateBox('c', { width: 0.3, height: 0.1, depth: 0.04 }, s), '#b3121b', x, 0.08, -l / 2 - 0.01),
+    ]),
+  ]), parent, 0.6);
+  void det;
   const { wheelX, wheelFront, wheelBack, radius } = spec;
+  const wheel = (): Mesh => {
+    const t = painted(CreateCylinder('c', { diameter: radius * 2, height: 0.22, tessellation: 16 }, s), '#1a1a1a');
+    const c = painted(CreateCylinder('c', { diameter: radius * 1.1, height: 0.24, tessellation: 12 }, s), '#b9bec4');
+    const m = merged([t, c]); m.rotation.z = Math.PI / 2; m.bakeCurrentTransformIntoVertices(); return m;
+  };
   for (const [x, z] of [[-wheelX, wheelFront], [wheelX, wheelFront], [-wheelX, wheelBack], [wheelX, wheelBack]] as const) {
     const pivot = new TransformNode('rueda', s); pivot.parent = parent; pivot.position.set(x, 0, z);
-    const tyre = instance(s, 'neumatico' + radius, () => { const m = CreateCylinder('c', { diameter: radius * 2, height: 0.22, tessellation: 16 }, s); m.rotation.z = Math.PI / 2; m.bakeCurrentTransformIntoVertices(); return m; }, '#1a1a1a', pivot);
-    const cap = instance(s, 'tapacubos' + radius, () => { const m = CreateCylinder('c', { diameter: radius * 1.1, height: 0.24, tessellation: 12 }, s); m.rotation.z = Math.PI / 2; m.bakeCurrentTransformIntoVertices(); return m; }, '#b9bec4', pivot, 0.4);
-    void tyre; void cap;
+    instanceFixed(s, 'rueda' + radius, wheel, pivot, 0.2);
     wheels.push(pivot);
   }
   return wheels;

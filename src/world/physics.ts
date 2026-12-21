@@ -1,7 +1,8 @@
 import '@babylonjs/core/Physics/joinedPhysicsEngineComponent';
 import '@babylonjs/core/Physics/v2/physicsEngineComponent';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { PhysicsMotionType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin';
 import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
 import { PhysicsShapeBox, PhysicsShapeContainer, PhysicsShapeMesh } from '@babylonjs/core/Physics/v2/physicsShape';
@@ -31,7 +32,7 @@ export function addStaticWorld(scene: Scene, terrain: Mesh[], plans: BuildingPla
     }
   });
   for (const [key, cont] of chunks) {
-    const node = new Mesh('fisica-' + key, scene);
+    const node = new TransformNode('fisica-' + key, scene); // solo sostiene el cuerpo: no se dibuja ni se revisa
     const b = new PhysicsBody(node, PhysicsMotionType.STATIC, false, scene); b.shape = cont; bodies++;
   }
   return { bodies, boxes };

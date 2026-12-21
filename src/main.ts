@@ -1,6 +1,7 @@
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import '@babylonjs/core/Physics/joinedPhysicsEngineComponent';
 import '@babylonjs/core/Physics/v2/physicsEngineComponent';
+import '@babylonjs/core/Culling/Octrees/octreeSceneComponent';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
@@ -26,6 +27,7 @@ import { Vehicle } from './game/vehicle';
 import { touchControls } from './ui/touch';
 import type { GeoBuilder } from './render/geoBuilder';
 import { shadowProxy } from './render/shadowProxy';
+import { AutoRes } from './render/autoRes';
 import { createSky } from './render/sky';
 import { templates } from './render/templates';
 import { asphalt, cobbles, facadeGround, facadeUpper, groundNoise, roofTiles, sidewalk, canvasTexture, noise } from './render/textures';
@@ -48,7 +50,14 @@ const NO_TRAFFIC = PARAMS.get('trafico') === '0';
 /** ?debug: contadores de rendimiento en el HUD */
 const DEBUG = PARAMS.has('debug');
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
-const status = (t: string): void => { $('estado').textContent = t; };
+let phase = 'inicio', phaseT = performance.now();
+/** texto de la pantalla de carga + medida de cuánto tardó la fase anterior (performance.measure) */
+const status = (t: string): void => {
+  const now = performance.now();
+  performance.measure('carga:' + phase, { start: phaseT, end: now });
+  phase = t || 'fin'; phaseT = now;
+  $('estado').textContent = t;
+};
 
 declare global { interface Window { __motor?: Record<string, unknown> } }
 
@@ -67,6 +76,9 @@ async function main(): Promise<void> {
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true; // mismas coordenadas que game.js (Three.js)
   scene.clearColor = new Color4(0.66, 0.8, 0.91, 1);
+  // no buscar objetos bajo el puntero cada vez que se mueve (no se usa). Ojo: ScenePerformancePriority.Intermediate
+  // se midió (scripts/perf.mjs) y va PEOR aquí: de ~33 a ~25 fps con la CPU x4.
+  scene.skipPointerMovePicking = true;
   scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
   // física en pasos fijos de 1/60 s: igual de estable a 10 fps que a 144 fps
   scene.getPhysicsEngine()!.setSubTimeStep(1000 / 60);
@@ -143,12 +155,10 @@ async function main(): Promise<void> {
   const casters: Mesh[] = [];
   for (const ch of chunks.values()) {
     const parts: GeoBuilder[] = [];
-    // más allá de la niebla no se ve nada: no se dibuja (LOD vacío)
-    const far = (m: Mesh | null): Mesh | null => { m?.addLODLevel(scene.fogEnd + 150, null); return m; };
-    for (const k in ch.walls) { const g = ch.walls[k as keyof typeof ch.walls]; if (far(addB(g, `muros-${k}-${ch.key}`, mWalls[k]!))) parts.push(g); }
-    if (far(addB(ch.roof, 'tejados-' + ch.key, mRoof))) parts.push(ch.roof);
+    for (const k in ch.walls) { const g = ch.walls[k as keyof typeof ch.walls]; if (addB(g, `muros-${k}-${ch.key}`, mWalls[k]!)) parts.push(g); }
+    if (addB(ch.roof, 'tejados-' + ch.key, mRoof)) parts.push(ch.roof);
     const det = addB(ch.plain, 'detalles-' + ch.key, mPlain);
-    if (det) { parts.push(ch.plain); det.addLODLevel(450, null); } // chimeneas y petos: no se ven de lejos
+    if (det) parts.push(ch.plain);
     // una sola malla por trozo para el mapa de sombras (la cámara no la ve: otra capa)
     const proxy = shadowProxy(scene, 'sombra-' + ch.key, parts);
     if (proxy) casters.push(proxy);
@@ -157,6 +167,7 @@ async function main(): Promise<void> {
   // ---------- física: terreno y edificios estáticos ----------
   status('Física…');
   addStaticWorld(scene, terrainMeshes, plans, info);
+
 
   // ---------- jugador ----------
   const input = new Input();
@@ -228,15 +239,24 @@ async function main(): Promise<void> {
       const v = player.vehicle;
       touch?.setDriving(!!v); touch?.setCanEnter(!!v || !!player.nearestCar());
       const extra = v ? ` · ${Math.round(Math.abs(v.speed) * 3.6)} km/h` : player.nearestCar() ? ' · E: subir al coche' : '';
-      const dbg = inst ? ` · ${inst.drawCallsCounter.current} draws · ${scene.getActiveMeshes().length} mallas · cpu ${inst.frameTimeCounter.lastSecAverage.toFixed(1)} ms (eval ${inst.activeMeshesEvaluationTimeCounter.lastSecAverage.toFixed(1)}, render ${inst.renderTimeCounter.lastSecAverage.toFixed(1)})` : '';
+      const dbg = inst ? ` · res ×${(1 / engine.getHardwareScalingLevel()).toFixed(2)} · ${inst.drawCallsCounter.current} draws · ${scene.getActiveMeshes().length} mallas · cpu ${inst.frameTimeCounter.lastSecAverage.toFixed(1)} ms (eval ${inst.activeMeshesEvaluationTimeCounter.lastSecAverage.toFixed(1)}, render ${inst.renderTimeCounter.lastSecAverage.toFixed(1)})` : '';
       $('hud').textContent = `${Math.round((frames * 1000) / acc)} fps${dbg} · ${Math.round(p.x)}, ${Math.round(p.z)} · ${stats.ok} edificios del Catastro${extra}`;
       acc = 0; frames = 0;
     }
   });
   // empezar a dibujar ya, pero no quitar la pantalla de carga hasta que todos los materiales estén compilados
-  engine.runRenderLoop(() => scene.render());
+  // resolución automática (?res=fija para desactivarla, p. ej. en las capturas de referencia)
+  const base = engine.getHardwareScalingLevel();
+  const auto = PARAMS.get('res') === 'fija' ? null
+    : new AutoRes({ base, max: Math.max(base, TOUCH ? 2 : 1.6), targetMs: 1000 / (TOUCH ? 30 : 60) });
+  engine.runRenderLoop(() => {
+    scene.render();
+    if (auto?.push(engine.getDeltaTime())) engine.setHardwareScalingLevel(auto.level);
+  });
   status('Preparando gráficos…');
   await scene.whenReadyAsync();
+  // materiales que ya no cambian: congelados (Babylon deja de revisarlos en cada fotograma)
+  for (const m of scene.materials) if (m.name !== 'cielo') m.freeze();
   status('');
   $('carga').classList.add('oculto');
   window.__motor = { engine, scene, player, stats, ready: true, plans, input, cars, traffic };
