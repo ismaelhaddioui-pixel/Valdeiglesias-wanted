@@ -18,7 +18,8 @@
     "test:humo": "node scripts/humo.mjs",
     "test:rules:unit": "vitest run tests/firebase.rules.test.ts",
     "test:rules": "firebase emulators:exec --config nube/firebase.json --project demo-valdeiglesias-wanted --only auth,firestore \"npm run test:rules:unit\"",
-    "test:all": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e && npm run test:rules"
+    "test:all": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e && npm run test:rules",
+    "vendor:three": "rolldown scripts/three-vendor.js -f iife -m -o lib/three.min.js --banner \"/* three.js r188 (MIT) + GLTFLoader + SkeletonUtils, empaquetado con: npm run vendor:three */\""
   },
   "dependencies": {
     "@babylonjs/core": "9.40.0",
@@ -35,6 +36,7 @@
     "eslint": "10.17.0",
     "firebase": "13.5.1",
     "firebase-tools": "16.0.1",
+    "three": "^0.188.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vite": "8.4.4",

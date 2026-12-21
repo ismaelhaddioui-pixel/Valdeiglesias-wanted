@@ -14,7 +14,7 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - Barlow Condensed (Jeremy Tribby) y DM Serif Text (Colophon Foundry), SIL Open Font License 1.1, en `fuentes/` (solo letras latinas).
 
-- `lib/GLTFLoader.js` y `lib/SkeletonUtils.js`: Three.js r128 (licencia MIT), los mismos que la versión de `lib/three.min.js`.
+- `lib/three.min.js`: Three.js r188 con GLTFLoader y SkeletonUtils (licencia MIT), empaquetado con `npm run vendor:three`.
 
 ## Coches (Kenney, CC0)
 

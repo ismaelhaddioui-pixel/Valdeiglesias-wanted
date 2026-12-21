@@ -12,11 +12,13 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 ## Archivos
 - `index.html`: la página, el menú, el HUD y los estilos.
 - `tema.css`: el tema visual (azul noche, crema y rosa). Va al final para pisar los estilos de `index.html`.
-- `game.js`: todo el juego (unas 9.400 líneas, bloques hasta el 27). Usa Three.js r128 (en `lib/`).
+- `game.js`: todo el juego (unas 9.400 líneas, bloques hasta el 27). Usa Three.js r188 (en `lib/`, ver abajo).
 - `data.json`: calles y edificios reales del pueblo (sacados de OpenStreetMap).
 - `music/`, `sfx/`, `voz/`: música, efectos y voces (`voz/map.js` dice dónde está cada frase).
-- `lib/`: `three.min.js` (Three.js r128, guardado en el repo para que funcione sin conexión), `GLTFLoader.js`
-  y `SkeletonUtils.js` (de la misma versión, para cargar modelos `.glb`) e `iconos.js`.
+- `lib/`: `three.min.js` (Three.js r188 con `GLTFLoader` y `SkeletonUtils`, en un solo archivo que deja todo en
+  `window.THREE`, guardado en el repo para que funcione sin conexión), `js-yaml.min.js` e `iconos.js`.
+  Para cambiar de versión: `npm i -D three@<versión>` y `npm run vendor:three` (sale de `scripts/three-vendor.js`).
+  Las luces van ×π (`LI`) y sin gestión de color para verse igual que con r128; no cambies `renderer.setPixelRatio` a mano.
 - Modelos 3D (`.glb`): `gente/` (vecinos con animaciones, y sus texturas de piel en `gente/piel/`),
   `coches/` (coches y policía) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
 - `fuentes/`: letras propias (Barlow Condensed y DM Serif Text, sin pedir nada a Google). `assets/`: imagen del título.
@@ -25,7 +27,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (ahora es `vw-v13` → `vw-v14`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v14` → `vw-v15`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función

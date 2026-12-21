@@ -185,14 +185,19 @@ window.claude?.hot?.snapshot?.(() => ({ money: S.money, done: S.done, inv: S.inv
 const hotData = window.claude?.hot?.data;
 if (hotData && hotData.money !== undefined) { S.money = hotData.money; S.done = hotData.done || {}; for (const k of ['inv', 'weap', 'ammo', 'quests']) if (hotData[k] !== undefined) S[k] = hotData[k]; }
 
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// colores como con r128 (sin gestión de color); la fase 2b pasa a color real con tono de cine
+THREE.ColorManagement.enabled = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.shadowMap.type = THREE.PCFShadowMap; // en Three.js moderno ya sale suavizada
 const scene = new THREE.Scene();
 const SKY = col('#a9cbe8');
 scene.background = SKY;
 scene.fog = new THREE.Fog(col('#c7d9e6'), 180, 1300);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 6000);
-const hemi = new THREE.HemisphereLight(0xdfeaff, 0x7d6a4c, 0.72); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff1d8, 0.85);
+// Three.js moderno mide la luz en unidades físicas: ×π (LI) da la misma luz que tenía el juego con r128,
+// y las luces de punto/foco usan decay 0 (caída suave hasta su alcance, como antes).
+const LI = Math.PI;
+const hemi = new THREE.HemisphereLight(0xdfeaff, 0x7d6a4c, 0.72 * LI); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d8, 0.85 * LI);
 const SUNDIR = new THREE.Vector3(-0.55, 0.75, 0.38).normalize();
 sun.shadow.camera.left = -90; sun.shadow.camera.right = 90; sun.shadow.camera.top = 90; sun.shadow.camera.bottom = -90;
 sun.shadow.camera.near = 10; sun.shadow.camera.far = 500; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
@@ -323,7 +328,7 @@ function arbLoad(crowns, pines, trunks) {
       g.scene.updateMatrixWorld(true);
       g.scene.traverse(o => {
         if (!o.isMesh) return;
-        const m0 = o.material; if (m0.map) m0.map.encoding = THREE.LinearEncoding; // el juego pinta sin corrección de color
+        const m0 = o.material; if (m0.map) m0.map.colorSpace = THREE.NoColorSpace; // el juego pinta sin corrección de color
         const leaf = m0.alphaTest > 0 || m0.transparent;
         const mt = new THREE.MeshLambertMaterial({ map: m0.map, alphaTest: leaf ? .5 : 0, side: leaf ? THREE.DoubleSide : THREE.FrontSide, color: leaf ? 0xd8e6c0 : 0xffffff });
         const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
@@ -1371,14 +1376,14 @@ function skinGeo(name, i, L) {
 function skinTone(L) { const c = col(L[1]), l = c.r * .3 + c.g * .59 + c.b * .11; return l > .6 ? 'clara' : l > .4 ? 'media' : 'oscura'; }
 function skinTex(file) {
   if (SKIN.tex[file]) return SKIN.tex[file];
-  const t = new THREE.TextureLoader().load('gente/piel/' + file); t.flipY = false; t.encoding = THREE.LinearEncoding; t.anisotropy = 4;
+  const t = new THREE.TextureLoader().load('gente/piel/' + file); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4;
   return SKIN.tex[file] = t;
 }
 function skinMat(name, i, skinFile) {
   const key = name + '|' + i + '|' + (skinFile || ''); if (SKIN.mats[key]) return SKIN.mats[key];
   const m0 = SKIN.models[name].meshes[i].material, alpha = m0.alphaTest > 0 || m0.transparent;
-  if (m0.map) m0.map.encoding = THREE.LinearEncoding;
-  return SKIN.mats[key] = new THREE.MeshLambertMaterial({ map: skinFile ? skinTex(skinFile) : m0.map, vertexColors: true, skinning: true, alphaTest: alpha ? .5 : 0, side: alpha ? THREE.DoubleSide : THREE.FrontSide });
+  if (m0.map) m0.map.colorSpace = THREE.NoColorSpace;
+  return SKIN.mats[key] = new THREE.MeshLambertMaterial({ map: skinFile ? skinTex(skinFile) : m0.map, vertexColors: true, alphaTest: alpha ? .5 : 0, side: alpha ? THREE.DoubleSide : THREE.FrontSide });
 }
 function skinUpgrade(g) { if (SKIN.ready && g.userData.look && !g.userData.sk) g.userData.sk = { on: false }; }
 // el cuerpo animado solo existe mientras la persona está cerca y se ve: los huesos cuestan aunque no se dibujen
@@ -2511,7 +2516,7 @@ function buildNight() {
   const sp = []; for (let i = 0; i < 900; i++) { const a = Math.random() * 6.283, e = Math.random() * 1.4 + .05, r = 4200; sp.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
   stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); scene.add(stars);
-  headLight = new THREE.SpotLight(0xfff1c8, 0, 60, .5, .6, 1.2); scene.add(headLight, headLight.target);
+  headLight = new THREE.SpotLight(0xfff1c8, 0, 60, .5, .6, 0); scene.add(headLight, headLight.target);
 }
 const C_DAY = { top: col('#5f97d1'), mid: col('#a9cbe8'), bot: col('#e8e2cf') }, C_NIGHT = { top: col('#0d1838'), mid: col('#2b3d6b'), bot: col('#1d2744') }, C_DUSK = col('#f0985a');
 const tmpCol = new THREE.Color();
@@ -2521,7 +2526,7 @@ function updDayNight(dt) {
   const day = clamp((el + .12) / .4, 0, 1); nightK = 1 - day;
   const dusk = clamp(1 - Math.abs(el) / .25, 0, 1);
   SUNDIR.set(Math.sin(ang) * .8, clamp(el, .18, .62), .38).normalize(); // sol nunca muy alto: sombras largas todo el día
-  sun.intensity = 1.18 * day + .32 * nightK; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = .5 + .12 * day;
+  sun.intensity = (1.18 * day + .32 * nightK) * LI; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI;
   hemi.color.copy(tmpCol.set('#8fa6dd').lerp(col('#c6dcff'), day)); hemi.groundColor.copy(tmpCol.set('#4a4a5a').lerp(col('#6e5a3e'), day));
   const U = scene.userData.sky.material.uniforms;
   U.top.value.copy(C_NIGHT.top).lerp(C_DAY.top, day); U.mid.value.copy(C_NIGHT.mid).lerp(C_DAY.mid, day).lerp(C_DUSK, dusk * .55); U.bot.value.copy(C_NIGHT.bot).lerp(C_DAY.bot, day).lerp(C_DUSK, dusk * .35);
@@ -2533,7 +2538,7 @@ function updDayNight(dt) {
   if (jaki && jaki.label) jaki.label.visible = player.car !== jaki;
   // faros del coche del jugador
   const pc = player.car;
-  if (pc && nightK > .2) { const f0 = Math.sin(pc.yaw), f1 = Math.cos(pc.yaw), y = hgt(pc.x, pc.z); headLight.intensity = nightK * 2.4; headLight.position.set(pc.x + f0 * 2.2, y + .9, pc.z + f1 * 2.2); headLight.target.position.set(pc.x + f0 * 20, y, pc.z + f1 * 20); }
+  if (pc && nightK > .2) { const f0 = Math.sin(pc.yaw), f1 = Math.cos(pc.yaw), y = hgt(pc.x, pc.z); headLight.intensity = nightK * 2.4 * LI; headLight.position.set(pc.x + f0 * 2.2, y + .9, pc.z + f1 * 2.2); headLight.target.position.set(pc.x + f0 * 20, y, pc.z + f1 * 20); }
   else headLight.intensity = 0;
   const h = Math.floor(t * 24), m = Math.floor((t * 24 - h) * 60);
   const ck = (typeof dayShort === 'function' ? dayShort() + ' ' : '') + String(h).padStart(2, '0') + ':' + String(m - m % 5).padStart(2, '0'); const ce = $('clock'); if (ce.dataset.t !== ck) { ce.dataset.t = ck; ce.innerHTML = ico('clock') + '<span>' + ck + '</span>'; }
@@ -6548,8 +6553,8 @@ function hookExplosions() {
 }
 const debris = []; let boomLight = null;
 function flashBoom(x, y, z) {
-  if (!boomLight) { boomLight = new THREE.PointLight(0xffa040, 0, 40); scene.add(boomLight); }
-  boomLight.position.set(x, y, z); boomLight.intensity = 4; boomLight.userData.t = .5;
+  if (!boomLight) { boomLight = new THREE.PointLight(0xffa040, 0, 40, 0); scene.add(boomLight); }
+  boomLight.position.set(x, y, z); boomLight.intensity = 4 * LI; boomLight.userData.t = .5;
   const sc = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: .7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); sc.position.set(x, hgt(x, z) + .03, z); sc.scale.setScalar(3.5); scene.add(sc); pools.push(sc);
 }
 let burnT = 0;
@@ -6558,7 +6563,7 @@ function updCombat(dt) {
   for (const m of pools) if (m.userData.max && m.userData.t < 1) { m.userData.t += dt * .6; m.scale.setScalar(.1 + m.userData.max * Math.min(1, m.userData.t)); }
   for (let i = debris.length - 1; i >= 0; i--) { const d = debris[i]; d.t -= dt; d.vy -= 20 * dt; d.m.position.x += d.vx * dt; d.m.position.y += d.vy * dt; d.m.position.z += d.vz * dt; d.m.rotation.x += dt * 6; d.m.rotation.z += dt * 4;
     const gy = hgt(d.m.position.x, d.m.position.z) + .05; if (d.m.position.y < gy) { d.m.position.y = gy; d.vy *= -.3; d.vx *= .5; d.vz *= .5; } if (d.t <= 0) { scene.remove(d.m); debris.splice(i, 1); } }
-  if (boomLight && boomLight.userData.t > 0) { boomLight.userData.t -= dt; boomLight.intensity = Math.max(0, boomLight.userData.t * 8); }
+  if (boomLight && boomLight.userData.t > 0) { boomLight.userData.t -= dt; boomLight.intensity = Math.max(0, boomLight.userData.t * 8) * LI; }
   burnT -= dt; const doSmoke = burnT <= 0; if (doSmoke) burnT = .25;
   for (const c of [...cars]) {
     if (c.burnt) continue;
@@ -6726,7 +6731,7 @@ function buildDealerHouses() {
     for (let i = 0; i < 4; i++) G.box(ox - 3.4, y, oz + 1.5 - i * .6, .25, .45, .25, 1, 0, col('#8d6e63')); // cajas
     G.box(ox + 3.2, y, oz + 2.4, .5, .05, .5, 1, 0, col('#5d4037')); for (let i = 0; i < 3; i++) G.box(ox + 2.9 + i * .3, y + .05, oz + 2.4, .08, .5, .08, 1, 0, col('#2e7d32')); // plantitas bajo la lámpara
     finishRoom(R); glow(ox, IY + 3.38, oz, .8, .2);
-    const lamp = new THREE.PointLight(0xff66ff, .8, 4); lamp.position.set(ox + 3.2, y + 1.6, oz + 2.4); scene.add(lamp);
+    const lamp = new THREE.PointLight(0xff66ff, .8 * LI, 4, 0); lamp.position.set(ox + 3.2, y + 1.6, oz + 2.4); scene.add(lamp);
     ROOM_NAMES.h_jareto = 'Casa de Jareto';
     const j = chr('jareto'); const p = j ? { x: j.hx + 3, z: j.hz + 3 } : roadPointNear(POI.toros);
     placeDoor('h_jareto', p.x, p.z, 'Llamar a casa de Jareto', 'LLAMAR', () => enterRoom('h_jareto'), 'CASA DE JARETO', 'rgba(80,70,50,.9)'); }
