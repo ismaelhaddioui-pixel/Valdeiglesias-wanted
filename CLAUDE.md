@@ -3,14 +3,11 @@
 Juego 3D estilo GTA de San Martín de Valdeiglesias (Madrid). Se juega en el navegador (móvil y ordenador).
 Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages, rama `main`).
 
-## Cómo trabajar sin pisarnos
-- Hay dos personas (cada una con su Claude) tocando el juego. **Nunca subas directo a `main`.**
-- Crea una rama (`git checkout -b nombre-del-cambio`), haz tus cambios y abre un Pull Request.
-  Ismael o Said lo revisan y lo juntan. Así nadie borra lo del otro.
-- Antes de empezar, baja lo último: `git pull origin main`.
-- Haz cambios pequeños y en partes separadas (por ejemplo: un personaje, una misión, un interior).
-- Escribe en español: textos del juego, nombres de commits y mensajes.
-- Said (Said-Oud) también es administrador. Los dos podemos juntar Pull Requests en main, siempre por PR y nunca subiendo directo a main.
+## Cómo trabajamos
+- Somos dos (Said e Ismael, cada uno con su Claude) y los dos somos administradores. No hay normas: se puede
+  subir directo a `main`, abrir un Pull Request o lo que haga falta en cada momento.
+- Para no pisarnos, conviene bajar lo último antes de empezar: `git pull origin main`.
+- Los textos del juego, los commits y los mensajes suelen ir en español.
 
 ## Archivos
 - `index.html`: la página, el menú, el HUD y los estilos.
@@ -75,11 +72,9 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - Para cambiar las reglas: edita `nube/firestore.rules` y, con acceso al proyecto, `cd nube && npx firebase-tools deploy --only firestore`.
 - La clave `apiKey` del código es pública (así funciona Firebase en la web); lo que protege los datos son las reglas.
 
-## Antes de subir
-- Comprueba que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
-- Ábrelo en el navegador y prueba lo que has cambiado, en móvil también si tocas controles o HUD.
+## Antes de subir (recomendado)
+- Conviene comprobar que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
+- Y abrirlo en el navegador para probar lo que has cambiado, en móvil también si tocas controles o HUD.
 
-## Normas del juego
-- Los personajes son gente real del pueblo y están de acuerdo, pero no se pone a nadie en situaciones
-  que le puedan perjudicar de verdad.
-- Nada de personajes, logos ni música con derechos de autor (series, pelis, marcas…). Todo inventado.
+## Contenido del juego
+- No hay normas de contenido: se puede meter lo que se quiera (personajes, marcas, sitios reales…).
