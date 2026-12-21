@@ -127,3 +127,56 @@ body.touch #speed small{font-size:16px!important}
 @media (orientation:landscape){
   body.touch #mis,body.dpad.touch #mis{left:calc(max(12px,env(safe-area-inset-left)) + 122px)!important}
 }
+
+/* Portada cinematográfica propia de San Martín; la imagen deja libre el panel izquierdo. */
+#start{
+  isolation:isolate!important;
+  justify-content:center!important;
+  padding:clamp(24px,7vw,112px)!important;
+  background:#181522 url("assets/title-san-martin.png") center/cover no-repeat!important;
+  overflow:hidden!important;
+}
+#start::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(18,16,25,.97) 0%,rgba(18,16,25,.88) 27%,rgba(18,16,25,.48) 52%,rgba(18,16,25,.05) 100%),linear-gradient(0deg,rgba(18,16,25,.44),transparent 42%);
+}
+#start::after{
+  content:"SAN MARTÍN DE VALDEIGLESIAS  /  MADRID";position:absolute;right:clamp(18px,3vw,48px);bottom:max(18px,env(safe-area-inset-bottom));
+  color:rgba(255,246,240,.72);font-size:11px;font-weight:800;letter-spacing:.2em;pointer-events:none;
+}
+#start>*{position:relative;z-index:1}
+#start h1{max-width:760px;font-size:clamp(64px,9vw,142px)!important;letter-spacing:-.055em!important;line-height:.76!important;margin:0 0 22px!important}
+#start h1::before{content:"GTA  ·  MADRID, ESPAÑA";display:block;margin:0 0 16px;color:var(--rosa);font-family:"Barlow Condensed",sans-serif;font-size:clamp(13px,1.3vw,18px);font-weight:800;letter-spacing:.22em}
+#start h1 span{margin-top:.11em;color:#f2a889!important;font-size:.57em!important;letter-spacing:.08em!important}
+#start p{max-width:470px!important;margin:20px 0 22px!important;color:rgba(255,246,240,.88);font-size:clamp(16px,1.5vw,20px)!important;line-height:1.45}
+#pname{width:min(360px,88vw)!important;margin:0 0 10px!important;padding:12px 4px!important;border-bottom-color:#f2a889!important;font-size:18px!important;text-align:left!important}
+#go{min-width:min(330px,88vw);min-height:56px!important;margin:8px 0 0!important;padding:8px 56px 8px 18px!important;text-align:left!important;font-size:24px!important}
+#load{min-height:20px;margin-top:12px!important;font-size:12px!important;letter-spacing:.16em!important}
+#keys{max-width:470px!important;margin-top:14px!important;font-size:13px!important;line-height:1.8!important}
+#keys .kh{margin:2px 12px 2px 0!important}
+#keys kbd{font-size:11px!important}
+#accBar{justify-content:flex-start!important;max-width:460px;margin-top:12px!important}
+#accBar button{border-radius:2px!important;border-color:rgba(255,246,240,.34)!important;background:rgba(20,18,29,.7)!important;color:var(--crema)!important}
+
+/* Acciones de juego principales compactas; los ajustes permanecen en su desplegable. */
+#menu{top:max(14px,env(safe-area-inset-top))!important}
+#menu .mMain{background:rgba(20,18,29,.76)!important;border-color:rgba(255,246,240,.2)!important;border-radius:3px!important;backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.2)!important}
+#menu .mMain:hover,#menu.more #mSet{border-color:#f2a889!important;color:#f2a889!important}
+#mMore{background:rgba(20,18,29,.94)!important;border-color:rgba(255,246,240,.16)!important;border-radius:4px!important;backdrop-filter:blur(14px)}
+#mMore button{border-radius:2px!important}
+
+@media (max-width:720px){
+  #start{justify-content:flex-end!important;padding:0 24px max(34px,env(safe-area-inset-bottom))!important;background-position:58% center!important}
+  #start::before{background:linear-gradient(0deg,rgba(18,16,25,.98) 0%,rgba(18,16,25,.86) 44%,rgba(18,16,25,.12) 100%),linear-gradient(90deg,rgba(18,16,25,.24),transparent)!important}
+  #start h1{font-size:clamp(58px,15vw,96px)!important;margin-bottom:12px!important}
+  #start h1::before{font-size:12px;margin-bottom:12px}
+  #start p{margin:10px 0 14px!important;font-size:15px!important}
+  #keys{max-height:14vh;overflow:auto}
+  #start::after{right:18px;bottom:max(12px,env(safe-area-inset-bottom));font-size:9px}
+}
+@media (max-height:520px){
+  #start{justify-content:flex-start!important;padding-top:max(18px,env(safe-area-inset-top))!important}
+  #start h1{font-size:min(19vh,10vw)!important;margin-bottom:8px!important}
+  #start h1::before{margin-bottom:8px}
+  #start p{margin:8px 0!important}
+}
