@@ -6,10 +6,11 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 ## Cómo trabajar sin pisarnos
 - Hay dos personas (cada una con su Claude) tocando el juego. **Nunca subas directo a `main`.**
 - Crea una rama (`git checkout -b nombre-del-cambio`), haz tus cambios y abre un Pull Request.
-  Ismael revisa y lo junta. Así nadie borra lo del otro.
+  Ismael o Said lo revisan y lo juntan. Así nadie borra lo del otro.
 - Antes de empezar, baja lo último: `git pull origin main`.
 - Haz cambios pequeños y en partes separadas (por ejemplo: un personaje, una misión, un interior).
 - Escribe en español: textos del juego, nombres de commits y mensajes.
+- Said (Said-Oud) también es administrador. Los dos podemos juntar Pull Requests en main, siempre por PR y nunca subiendo directo a main.
 
 ## Archivos
 - `index.html`: la página, el menú, el HUD y los estilos.
