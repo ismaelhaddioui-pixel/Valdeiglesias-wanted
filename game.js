@@ -6015,7 +6015,7 @@ function updBlock13(dt) { updAaron(dt); updBusControl(dt); }
 // =====================================================================
 const MV = { s: 0, cx: 0, cz: 0, ptrs: new Map(), moved: false, pinch: null, lastTap: 0, drawT: 0, sel: null };
 function mvSize() { const c = $('bigmap'), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } return { c, dpr, W, H }; }
-function mvLimits(W, H) { return [Math.min(W, H) / 2600, 7 * Math.min(2, devicePixelRatio || 1)]; }
+function mvLimits(W, H) { return [Math.min(W, H) / 6000, 7 * Math.min(2, devicePixelRatio || 1)]; }
 function mvReset() {
   const { W, H, dpr } = mvSize();
   const mapW = mapImg ? mapImg.width : W, mapH = mapImg ? mapImg.height : H;
@@ -6036,13 +6036,46 @@ function pill(g, txt, x, y, fg, bg, fs) {
   g.fillStyle = fg; g.textAlign = 'center'; g.fillText(txt, x, y - h * .27);
 }
 function dot(g, x, y, r, c, stroke = '#000') { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = Math.max(1.5, r * .3); g.strokeStyle = stroke; g.stroke(); }
+function drawMapVectors(g, W, H, s, u) {
+  const left = MV.cx - W / (2 * s), right = MV.cx + W / (2 * s), top = MV.cz - H / (2 * s), bottom = MV.cz + H / (2 * s);
+  const visible = (x0, z0, x1, z1, pad = 0) => !(x1 + pad < left || x0 - pad > right || z1 + pad < top || z0 - pad > bottom);
+  // Edificios: se trazan desde las huellas Catastro/OSM a resolución de pantalla.
+  g.lineJoin = 'round';
+  for (const b of blds) {
+    const r = Math.hypot(b.hw || 0, b.hd || 0);
+    if (!visible(b.x - r, b.z - r, b.x + r, b.z + r)) continue;
+    g.beginPath();
+    if (b.real && b.real.length >= 3) {
+      b.real.forEach(([x, z], i) => { const p = W2S(x, z); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
+    } else {
+      for (const [a, d] of [[-1,-1],[1,-1],[1,1],[-1,1]]) { const x = b.x + a * b.hw * b.c - d * b.hd * b.s, z = b.z + a * b.hw * b.s + d * b.hd * b.c, p = W2S(x, z); if (a === -1 && d === -1) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
+    }
+    g.closePath(); g.fillStyle = '#30313d'; g.fill();
+    if (s > .16 * u) { g.strokeStyle = '#42424e'; g.lineWidth = Math.max(.45 * u, .7 * s); g.stroke(); }
+  }
+  // Agua y zonas verdes, por encima de las huellas y debajo de las calles.
+  { const p = W2S(LAKE.x, LAKE.z); g.fillStyle = '#315486'; g.beginPath(); g.ellipse(p[0], p[1], LAKE.rx * s * 1.08, LAKE.rz * s * 1.08, 0, 0, Math.PI * 2); g.fill(); }
+  for (const k in POI) { const p = POI[k]; if (p.kind !== 'park') continue; const q = W2S(p.x, p.z); g.fillStyle = '#263d3d'; g.beginPath(); g.arc(q[0], q[1], 28 * s, 0, Math.PI * 2); g.fill(); }
+  // Calles: dos pasadas vectoriales para un borde oscuro y una superficie clara.
+  const roadColor = t => t === 'pedestrian' ? '#9289aa' : /trunk|primary|secondary/.test(t) ? '#d9d4e4' : '#aaa4bd';
+  for (let pass = 0; pass < 2; pass++) {
+    for (const road of segs) {
+      if (!visible(Math.min(road.ax, road.bx), Math.min(road.az, road.bz), Math.max(road.ax, road.bx), Math.max(road.az, road.bz), road.w + 5)) continue;
+      const a = W2S(road.ax, road.az), b = W2S(road.bx, road.bz);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
+      g.strokeStyle = pass ? roadColor(road.type) : '#1c1b27';
+      g.lineWidth = Math.max(.8 * u, (road.w + (pass ? 0 : 2.4)) * s * 1.25);
+      g.lineCap = 'round'; g.stroke();
+    }
+  }
+}
 drawBigMap = function () {
   if (!mapImg || !$('ovMap').classList.contains('on')) return;
   const { c, W, H, dpr } = mvSize(); if (!MV.s) mvReset(); const g = c.getContext('2d'), s = MV.s, u = dpr;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#252333'; g.fillRect(0, 0, W, H);
   g.strokeStyle = 'rgba(190,185,215,.055)'; g.lineWidth = Math.max(1, u);
   const grid = 48 * u; g.beginPath(); for (let x = (W % grid); x < W; x += grid) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = (H % grid); y < H; y += grid) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
-  g.imageSmoothingEnabled = true; g.setTransform(s / MS, 0, 0, s / MS, W / 2 - (MV.cx - bounds.ox) * s, H / 2 - (MV.cz - bounds.oz) * s); g.drawImage(mapImg, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  drawMapVectors(g, W, H, s, u);
   // ruta del GPS
   if (route && route.length > 1) { g.strokeStyle = '#ffd23f'; g.lineWidth = 5 * u; g.lineJoin = g.lineCap = 'round'; g.setLineDash([]); g.beginPath(); route.forEach((p, i) => { const [x, y] = W2S(p.x, p.z); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
   const fs = 14 * u, inView = (x, y) => x > -60 && y > -60 && x < W + 60 && y < H + 60;
