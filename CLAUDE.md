@@ -47,8 +47,10 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     21 petanca y el instituto · 22 motos, BET SMV, okupas · 23 Ayu, biblioteca, rasca · 25 todos los comercios, la Nave, DJ ·
     26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid ·
     28 la historia en archivos aparte (`historia/`) · 29 reflejos del cielo (entorno PMREM) ·
-    30 persecuciones (la policía sigue las calles con `findRoute` y te pierde si no te ve) · 31 online (ver «Online»).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **32**: crea `buildBlock32()` (llámalo en `boot()`) y `updBlock32(dt)` (llámalo en `update(dt)`).
+    30 persecuciones (la policía sigue las calles con `findRoute` y te pierde si no te ve) · 31 online (ver «Online») ·
+    32 música de club generada (`CLUB`), cabina de DJ y baile con ritmo, La Nave con Dani Bao, anfiteatro nuevo y liga SMVfree,
+    Pinchegram con publicaciones e historias, salseos, pádel y baloncesto jugables (`mg28`), alcoholemia y multas (`fineDlg`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **33**: crea `buildBlock33()` (llámalo en `boot()`) y `updBlock33(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
