@@ -1,7 +1,7 @@
 # Valdeiglesias Wanted: guía para trabajar en el juego
 
 Juego 3D estilo GTA de San Martín de Valdeiglesias (Madrid). Se juega en el navegador (móvil y ordenador).
-Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages, rama `main`).
+Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages). Las dos sirven la rama `main`.
 
 ## Cómo trabajamos
 - Somos dos (Said e Ismael, cada uno con su Claude) y los dos somos administradores. No hay normas: se puede
@@ -12,7 +12,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 ## Archivos
 - `index.html`: la página, el menú, el HUD y los estilos.
 - `tema.css`: el tema visual (azul noche, crema y rosa). Va al final para pisar los estilos de `index.html`.
-- `game.js`: todo el juego (unas 9.400 líneas, bloques hasta el 27). Usa Three.js r188 (en `lib/`, ver abajo).
+- `game.js`: todo el juego (casi 10.000 líneas, hecho por bloques). Usa Three.js r188 (en `lib/`, ver abajo).
 - `data.json`: calles y edificios reales del pueblo (sacados de OpenStreetMap).
 - `music/`, `sfx/`, `voz/`: música, efectos y voces (`voz/map.js` dice dónde está cada frase).
 - `lib/`: `three-r188.min.js` (Three.js r188 con `GLTFLoader` y `SkeletonUtils`, en un solo archivo que deja todo en

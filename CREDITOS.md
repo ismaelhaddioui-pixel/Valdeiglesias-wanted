@@ -10,6 +10,11 @@ Todo lo que viene de fuera es gratis y de uso libre.
 - Animaciones: «Universal Animation Library» 1 y 2 de Quaternius (https://quaternius.com), licencia CC0 1.0,
   pasadas al esqueleto de MakeHuman y metidas dentro de cada personaje (andar, correr, conducir, sentarse, pelea, pistola...).
 
+## Música (Tanner Helland, CC BY)
+
+- Las pistas de `music/` son de Tanner Helland (https://tannerhelland.com), licencia CC BY: hay que nombrar al autor.
+  El juego lo pone en pantalla al cambiar de canción.
+
 ## Letras (OFL)
 
 - Barlow Condensed (Jeremy Tribby) y DM Serif Text (Colophon Foundry), SIL Open Font License 1.1, en `fuentes/` (solo letras latinas).
