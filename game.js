@@ -3322,7 +3322,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -7394,6 +7394,7 @@ const accNorm = u => String(u || '').trim().toLowerCase().normalize('NFD').repla
 const ACC_ERR = { EMAIL_EXISTS: 'Ese usuario ya existe. Elige otro o entra con él.', INVALID_LOGIN_CREDENTIALS: 'Usuario o contraseña incorrectos.', INVALID_PASSWORD: 'Usuario o contraseña incorrectos.', EMAIL_NOT_FOUND: 'Usuario o contraseña incorrectos.', USER_DISABLED: 'Esta cuenta está desactivada.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Demasiados intentos. Espera un rato y prueba otra vez.', WEAK_PASSWORD: 'La contraseña debe tener al menos 6 caracteres.', TOKEN_EXPIRED: 'La sesión ha caducado: vuelve a entrar.', INVALID_REFRESH_TOKEN: 'La sesión ha caducado: vuelve a entrar.' };
 class AccError extends Error { }
 async function accPost(url, body, form) {
+  if (ONL_EMU) url = url.replace('https://', 'http://127.0.0.1:9099/'); // pruebas con el emulador (bloque 31)
   let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(body) : JSON.stringify(body) }); }
   catch (e) { throw new AccError('Sin conexión. Prueba otra vez cuando tengas internet.'); }
   const j = await r.json().catch(() => ({}));
@@ -9779,6 +9780,170 @@ function updBlock30(dt) {
 }
 function updBlock29(dt) { ENV29.t -= dt; if (ENV29.t <= 0 && ENV29.pm && !S.inside) { ENV29.t = 5; envUpdate29(false); } }
 
+// =====================================================================
+//  BLOQUE 31 · online gratis: ver a los demás jugadores por el pueblo
+//  Firebase Realtime Database (plan Spark gratis: 100 conexiones a la vez, 10 GB al mes de bajada).
+//  Sin librerías: se escribe con fetch (REST) y se escucha con EventSource (streaming REST).
+//  Cada jugador con cuenta escribe solo su ficha online/pueblo/j/{uid}: nombre, ropa, posición y vehículo.
+//  Reglas en nube/database.rules.json (el nombre tiene que ser el de su cuenta, máx. ~6 escrituras/s).
+//  Nadie manda nada si no activa «Jugar online» en la cuenta. Los demás son fantasmas: no chocan ni pegan.
+// =====================================================================
+const ONL = { on: false, es: null, me: '', others: {}, busy: false, sent: '', sentT: 0, off: 0, retry: 0, full: true, vehCache: {} };
+const ONL_RTDB = 'https://valdeiglesias-wanted-default-rtdb.europe-west1.firebasedatabase.app';
+// pruebas en local con los emuladores de Firebase: localStorage.vw_emu = '1' (solo en localhost)
+const ONL_EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('vw_emu') === '1';
+function onlURL(path, q = '') {
+  const tok = ACC.tok ? 'auth=' + encodeURIComponent(ACC.tok) : '';
+  if (ONL_EMU) return `http://127.0.0.1:9000/${path}.json?ns=demo-valdeiglesias-wanted-default-rtdb&${tok}${q}`;
+  return `${ONL_RTDB}/${path}.json?${tok}${q}`;
+}
+const onlNum = v => Math.round(v * 100) / 100;
+function onlVeh() { // qué llevas, en un texto corto que los demás saben dibujar
+  const c = player.car; if (!c) return '';
+  if (c.bike) return 'b:' + c.bike;
+  if (c.real) return 'r:' + c.real;
+  if (c.street) { const i = STREET.list.findIndex(m => m.geo === c.mesh.geometry); if (i >= 0) return 's:' + i; }
+  if (c.police) return 'p:' + c.kind;
+  const cg = c.mesh.geometry.userData.cg; return cg ? 'c:' + cg[0] + ':' + cg[1] : 'c:#888888:civil';
+}
+function onlState() {
+  const c = player.car, x = c ? c.x : player.x, z = c ? c.z : player.z, yaw = c ? c.yaw : (player.g ? player.g.rotation.y : player.yaw);
+  return { p: [onlNum(x), onlNum(z), onlNum(yaw)].join(','), v: onlVeh(), l: [S.shirt || '#f2f2f2', S.pant || '#1e3a5f', S.hair || '#2b1d14'].join('|') };
+}
+async function onlSend(force) {
+  if (!ONL.on || ONL.busy || !ACC.uid) return;
+  const st = onlState(), key = st.p + st.v + st.l, now = performance.now();
+  if (!force && key === ONL.sent && now - ONL.sentT < 3000) return; // quieto: un latido cada 3 s
+  ONL.busy = true;
+  try {
+    await accToken();
+    const body = ONL.full ? { n: ACC.user, l: st.l, p: st.p, v: st.v, t: { '.sv': 'timestamp' } } : { p: st.p, v: st.v, t: { '.sv': 'timestamp' } };
+    if (!ONL.full && st.l !== ONL.sentL) body.l = st.l; // la ropa solo cuando cambia
+    const r = await fetch(onlURL('online/pueblo/j/' + ACC.uid, '&print=silent'), { method: ONL.full ? 'PUT' : 'PATCH', body: JSON.stringify(body) });
+    if (r.ok) { ONL.full = false; ONL.sentL = st.l; ONL.sent = key; ONL.sentT = now; }
+    else if (r.status === 401 || r.status === 403) ONL.full = true;
+  } catch (e) { }
+  ONL.busy = false;
+}
+function onlListen() {
+  if (ONL.es) ONL.es.close();
+  accToken().then(() => {
+    if (!ONL.on) return;
+    const es = ONL.es = new EventSource(onlURL('online/pueblo/j'));
+    const apply = (ev, merge) => {
+      let d; try { d = JSON.parse(ev.data); } catch (e) { return; } if (!d) return;
+      const parts = d.path.split('/').filter(Boolean);
+      if (!parts.length) { if (!merge) for (const id in ONL.others) onlDrop(id); for (const id in d.data || {}) onlPut(id, d.data[id], false); return; }
+      const id = parts[0];
+      if (parts.length === 1) onlPut(id, d.data, merge);
+      else onlPut(id, { [parts[1]]: d.data }, true);
+    };
+    es.addEventListener('put', e => apply(e, false)); es.addEventListener('patch', e => apply(e, true));
+    es.addEventListener('auth_revoked', () => { ACC.exp = 0; onlListen(); }); // el pase dura una hora: se renueva
+    es.addEventListener('cancel', () => { es.close(); onlStatus('Sin permiso para el online'); });
+    es.onerror = () => { if (es.readyState === 2 && ONL.on) setTimeout(() => ONL.on && onlListen(), 3000 + 2000 * Math.min(5, ONL.retry++)); };
+    es.onopen = () => { ONL.retry = 0; onlStatus(); };
+  }).catch(e => onlStatus(e.message));
+}
+function onlPut(id, d, merge) {
+  if (d === null) { onlDrop(id); return; }
+  if (id === ACC.uid) { if (d.t) ONL.off = d.t - Date.now(); return; } // mi propio eco: sirve para saber la hora del servidor
+  if (!ONL.others[id]) { // ficha vieja de alguien que se cortó: no se dibuja, y si lleva más de 10 min se borra
+    const age = Date.now() + ONL.off - ((d && d.t) || 0);
+    if (age > 20000) { if (age > 660000 && !merge) fetch(onlURL('online/pueblo/j/' + id, '&print=silent'), { method: 'DELETE' }).catch(() => { }); return; }
+  }
+  const o = ONL.others[id] || (ONL.others[id] = { d: {}, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, ty: 0, ph: 0, new: true });
+  o.d = merge ? Object.assign(o.d, d) : Object.assign({}, d);
+  const p = String(o.d.p || '').split(',').map(Number);
+  if (p.length >= 3 && p.every(isFinite)) { o.tx = p[0]; o.tz = p[1]; o.ty = p[2]; if (o.new) { o.x = o.tx; o.z = o.tz; o.yaw = o.ty; } }
+  if (o.d.l !== o.look) onlBody(o);
+  if (o.d.v !== o.vc) onlVehMesh(o);
+  if (o.new && o.d.n) { o.new = false; if ((Date.now() + ONL.off) - (o.d.t || 0) < 15000) hint(o.d.n + ' está en el pueblo', 2.5); }
+  onlStatus();
+}
+function onlDrop(id) {
+  const o = ONL.others[id]; if (!o) return;
+  if (o.g) scene.remove(o.g); if (o.car) scene.remove(o.car); delete ONL.others[id]; onlStatus();
+}
+function onlBody(o) {
+  o.look = o.d.l; const [sh, pa, ha] = String(o.d.l || '').split('|'), ok = c => /^#[0-9a-f]{3,8}$/i.test(c || '');
+  const old = o.g; o.g = personMesh(ok(sh) ? sh : '#f2f2f2', '#e0ac83', ok(pa) ? pa : '#1e3a5f', ok(ha) ? ha : '#2b1d14', { modelo: 'hombre-sudadera' });
+  if (old) { o.g.position.copy(old.position); scene.remove(old); }
+  const lb = textSprite(String(o.d.n || '?').slice(0, 20), .38, '#ffe9a8', 'rgba(20,24,48,.7)'); lb.position.y = 2.25; o.g.add(lb);
+}
+function onlVehMesh(o) {
+  o.vc = o.d.v || ''; if (o.car) { scene.remove(o.car); o.car = null; }
+  const [k, a, b] = o.vc.split(':'); if (!k) return;
+  let geo = null, mat = matCar;
+  if (k === 'b') { o.bike = a; const r = REAL.m[REAL_BIKE[a]]; if (r) { geo = r.geo; mat = r.mat; } else if (BIKE_T[a]) { geo = bikeGeo(a, '#1565c0'); mat = matV; } }
+  else { o.bike = null; if (k === 'r' && REAL.m[a]) { geo = REAL.m[a].geo; mat = REAL.m[a].mat; } else if (k === 's' && STREET.list[+a]) { geo = STREET.list[+a].geo; mat = STREET.list[+a].mat; } else if (k === 'p') geo = carGeo2('#f4f4f0', a === 'gc' ? 'gc' : 'pl'); else geo = carGeo2(/^#[0-9a-f]{6}$/i.test(a) ? a : '#888888', ['civil', 'hatch', 'suv', 'van'].includes(b) ? b : 'civil'); }
+  if (!geo) return;
+  o.car = new THREE.Mesh(geo, mat); o.car.castShadow = true; o.car.rotation.order = 'YXZ'; if (o.bike) o.car.scale.setScalar(o.bike === 'scooter' ? 1.15 : 1.08); scene.add(o.car);
+}
+const _onlV = new THREE.Vector3();
+function updBlock31(dt) {
+  if (!ONL.on) return;
+  const now = Date.now() + ONL.off;
+  for (const id in ONL.others) {
+    const o = ONL.others[id];
+    if (now - (o.d.t || 0) > 20000) { onlDrop(id); continue; } // sin latido: se ha ido o se ha cortado
+    if (!o.g) continue;
+    const k = 1 - Math.exp(-dt * 8), ox = o.x, oz = o.z;
+    o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k;
+    let dy = o.ty - o.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.yaw += dy * k;
+    if (Math.hypot(o.tx - o.x, o.tz - o.z) > 40) { o.x = o.tx; o.z = o.tz; } // teletransporte (taxi, entrar en un local...)
+    const sp = Math.hypot(o.x - ox, o.z - oz) / Math.max(dt, 1e-3), f0 = Math.sin(o.yaw), f1 = Math.cos(o.yaw);
+    if (o.car) {
+      const L = o.bike ? .8 : 1.4, hf = hgt(o.x + f0 * L, o.z + f1 * L), hb = hgt(o.x - f0 * L, o.z - f1 * L);
+      o.car.position.set(o.x, (hf + hb) / 2 + (o.bike ? 0 : .3), o.z); o.car.rotation.set(-Math.atan2(hf - hb, 2 * L), o.yaw, 0);
+      if (o.bike) { const st = BIKE_SEAT[o.bike] || BIKE_SEAT.moto; o.car.updateMatrixWorld(true); o.g.visible = true; o.g.position.copy(o.car.localToWorld(_onlV.set(0, st.y, st.z))); o.g.rotation.set(o.car.rotation.x, o.yaw, 0); o.g.userData.pose = st.pose; o.g.userData.seatHip = st.pose === 'Drive' ? .1 : undefined; }
+      else o.g.visible = false; // dentro del coche
+    } else {
+      o.g.visible = true; o.g.userData.pose = null; o.g.userData.seatHip = undefined;
+      o.g.position.set(o.x, hgt(o.x, o.z) + .08, o.z); o.g.rotation.set(0, o.yaw, 0);
+      o.ph += sp * dt * 2.2; animWalk(o.g, o.ph, sp > .4 ? Math.min(.9, .35 + sp * .08) : 0, 0);
+    }
+  }
+}
+function onlCount() { return Object.keys(ONL.others).length; }
+function onlStatus(err) {
+  const n = onlCount(), b = $('onlBadge'), info = $('onlInfo');
+  if (b) { b.style.display = ONL.on ? '' : 'none'; b.textContent = '🌐 ' + (n ? n + (n === 1 ? ' jugador más' : ' jugadores más') : 'online'); }
+  if (info) info.textContent = err ? err : ONL.on ? (n ? 'Hay ' + (n + 1) + ' jugadores en el pueblo.' : 'Estás online. Cuando entre alguien más lo verás por la calle.') : 'Los demás jugadores con cuenta te verán por el pueblo y tú a ellos.';
+  const bt = $('onlBtn'); if (bt) bt.textContent = ONL.on ? 'Jugar online: SÍ' : 'Jugar online: NO';
+}
+function onlSet(on) {
+  if (on && !ACC.rt) { openAcc(); accMsg('Para jugar online entra en tu cuenta.', true); return; }
+  ONL.on = on; try { localStorage.setItem('vw_online', on ? '1' : '0'); } catch (e) { }
+  if (on) { ONL.full = true; onlSend(true); onlListen(); }
+  else { if (ONL.es) ONL.es.close(); ONL.es = null; for (const id in ONL.others) onlDrop(id); onlBye(); }
+  onlStatus();
+}
+function onlBye() { // al irte, se borra tu ficha (si no llega, los demás te quitan a los 20 s sin latido)
+  if (!ACC.uid || !ACC.tok) return;
+  try { fetch(onlURL('online/pueblo/j/' + ACC.uid), { method: 'DELETE', keepalive: true }); } catch (e) { }
+}
+function buildBlock31() {
+  const accIn = $('accIn');
+  if (accIn) {
+    const row = document.createElement('div'); row.className = 'svrow';
+    const bt = document.createElement('button'); bt.className = 'sb'; bt.id = 'onlBtn'; bt.onclick = () => onlSet(!ONL.on); row.append(bt);
+    const p = document.createElement('p'); p.className = 'accp'; p.id = 'onlInfo';
+    accIn.append(row, p);
+  }
+  const b = document.createElement('div'); b.id = 'onlBadge'; // debajo de la barra de gánster, en la columna de la derecha
+  b.style.cssText = 'margin-top:4px;align-self:flex-end;padding:2px 9px;border-radius:10px;background:rgba(20,24,48,.72);color:#ffe9a8;font:600 13px/1.4 "Barlow Condensed",sans-serif;pointer-events:none;display:none;width:max-content;margin-left:auto';
+  ($('top') || document.body).append(b);
+  setInterval(() => onlSend(false), 250); // hasta 4 veces por segundo si te mueves
+  addEventListener('pagehide', onlBye);
+  document.addEventListener('visibilitychange', () => { if (!ONL.on) return; if (document.hidden) onlBye(); else { ONL.full = true; onlSend(true); } });
+  // al cerrar sesión se sale del online
+  const oOut = accLogout; accLogout = (...a) => { if (ONL.on) onlSet(false); return oOut(...a); };
+  if (window.__game) Object.assign(window.__game, { ONL, onlSet });
+  onlStatus();
+  if (localStorage.getItem('vw_online') === '1' && ACC.rt) onlSet(true);
+}
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -9815,7 +9980,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();

@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "online": {
+      "pueblo": {
+        "j": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && data.child('t').val() < now - 600000))",
+            ".validate": "newData.hasChildren(['n', 'l', 'p', 'v', 't'])",
+            "n": { ".validate": "newData.isString() && auth.token.email === newData.val() + '@jugadores.valdeiglesias-wanted.firebaseapp.com'" },
+            "l": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "p": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "v": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "t": { ".validate": "newData.val() === now && (!data.exists() || now >= data.val() + 150)" },
+            "$otro": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

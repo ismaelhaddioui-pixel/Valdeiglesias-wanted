@@ -47,8 +47,8 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
     21 petanca y el instituto · 22 motos, BET SMV, okupas · 23 Ayu, biblioteca, rasca · 25 todos los comercios, la Nave, DJ ·
     26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid ·
     28 la historia en archivos aparte (`historia/`) · 29 reflejos del cielo (entorno PMREM) ·
-    30 persecuciones (la policía sigue las calles con `findRoute` y te pierde si no te ve).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **31**: crea `buildBlock31()` (llámalo en `boot()`) y `updBlock31(dt)` (llámalo en `update(dt)`).
+    30 persecuciones (la policía sigue las calles con `findRoute` y te pierde si no te ve) · 31 online (ver «Online»).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **32**: crea `buildBlock32()` (llámalo en `boot()`) y `updBlock32(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
@@ -95,6 +95,17 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - Si añades datos nuevos a la partida, van dentro de `save()`/`applySave()` como siempre: la nube guarda lo mismo.
 - Para cambiar las reglas: edita `nube/firestore.rules` y, con acceso al proyecto, `cd nube && npx firebase-tools deploy --only firestore`.
 - La clave `apiKey` del código es pública (así funciona Firebase en la web); lo que protege los datos son las reglas.
+
+## Online (bloque 31, Firebase Realtime Database gratis)
+- Quien tenga cuenta activa «Jugar online» en la ventana de la cuenta y ve a los demás por el pueblo: nombre, ropa, si van a pie, en coche o en moto.
+  Son «fantasmas»: no chocan ni se pegan (cada uno tiene su propio tráfico y su propia gente).
+- Sin librerías: cada jugador escribe su ficha `online/pueblo/j/{uid}` con `fetch` (hasta 4 veces por segundo si se mueve, un latido cada 3 s si no)
+  y escucha a todos con `EventSource` (streaming de la API REST). Al irse borra su ficha; si se corta, los demás le quitan a los 20 s.
+- Reglas en `nube/database.rules.json`: solo leen los que tienen cuenta, cada uno escribe solo la suya con el nombre de su cuenta,
+  formato fijo y como mucho unas 6 escrituras por segundo. Pruebas: `npm run test:rules` (necesita Java 25).
+- Plan Spark: 100 conexiones a la vez y 10 GB al mes de bajada. Con 10 jugadores a la vez son unos 250 MB por hora.
+- Para cambiar las reglas: `cd nube && npx firebase-tools deploy --only database`.
+- Para probar en local con los emuladores (`firebase emulators:start --only auth,database` en `nube/`): `localStorage.vw_emu = '1'` en `localhost`.
 
 ## Errores de los jugadores (`errores.js` y `errores.html`)
 - `errores.js` se carga lo primero y manda a Firestore (`errores/`) los errores de JavaScript, los archivos que no cargan, la pérdida
