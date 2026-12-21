@@ -3,34 +3,51 @@
 Juego 3D estilo GTA de San Martín de Valdeiglesias (Madrid). Se juega en el navegador (móvil y ordenador).
 Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages, rama `main`).
 
-## Cómo trabajar sin pisarnos
-- Hay dos personas (cada una con su Claude) tocando el juego. **Nunca subas directo a `main`.**
-- Crea una rama (`git checkout -b nombre-del-cambio`), haz tus cambios y abre un Pull Request.
-  Ismael o Said lo revisan y lo juntan. Así nadie borra lo del otro.
-- Antes de empezar, baja lo último: `git pull origin main`.
-- Haz cambios pequeños y en partes separadas (por ejemplo: un personaje, una misión, un interior).
-- Escribe en español: textos del juego, nombres de commits y mensajes.
-- Said (Said-Oud) también es administrador. Los dos podemos juntar Pull Requests en main, siempre por PR y nunca subiendo directo a main.
+## Cómo trabajamos
+- Somos dos (Said e Ismael, cada uno con su Claude) y los dos somos administradores. No hay normas: se puede
+  subir directo a `main`, abrir un Pull Request o lo que haga falta en cada momento.
+- Para no pisarnos, conviene bajar lo último antes de empezar: `git pull origin main`.
+- Los textos del juego, los commits y los mensajes suelen ir en español.
 
 ## Archivos
 - `index.html`: la página, el menú, el HUD y los estilos.
-- `game.js`: todo el juego (unas 6.500 líneas). Usa Three.js r128 (en `lib/`).
+- `tema.css`: el tema visual (azul noche, crema y rosa). Va al final para pisar los estilos de `index.html`.
+- `game.js`: todo el juego (unas 9.400 líneas, bloques hasta el 27). Usa Three.js r128 (en `lib/`).
 - `data.json`: calles y edificios reales del pueblo (sacados de OpenStreetMap).
 - `music/`, `sfx/`, `voz/`: música, efectos y voces (`voz/map.js` dice dónde está cada frase).
-- `lib/three.min.js`: Three.js r128 guardado en el repo (antes venía de cdnjs), para que funcione sin conexión.
+- `lib/`: `three.min.js` (Three.js r128, guardado en el repo para que funcione sin conexión), `GLTFLoader.js`
+  y `SkeletonUtils.js` (de la misma versión, para cargar modelos `.glb`) e `iconos.js`.
+- Modelos 3D (`.glb`): `gente/` (vecinos con animaciones, y sus texturas de piel en `gente/piel/`),
+  `coches/` (coches y policía) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
+- `fuentes/`: letras propias (Barlow Condensed y DM Serif Text, sin pedir nada a Google). `assets/`: imagen del título.
+- `CREDITOS.md`: de dónde sale cada recurso de fuera y su licencia. Si añades uno, apúntalo ahí (solo CC0, OFL, MIT o parecidas).
+- `nube/`: reglas de Firestore y configuración de Firebase (ver «Partida en la nube»).
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (por ejemplo `vw-v2` → `vw-v3`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v12` → `vw-v13`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
-  `buildBlockN()` que se llama al arrancar (en `boot()`) y otra `updBlockN(dt)` que se llama en cada fotograma.
+  `buildBlockN()` que se llama al arrancar (en `boot()`, al final del archivo) y otra `updBlockN(dt)` que se llama en
+  cada fotograma (dentro de `update(dt)`, junto a `updMission`). No todos tienen las dos: el 4, 5, 12 y 14 solo tienen `updBlockN`, y el 15 ninguna.
+- Cada bloque empieza con un comentario `BLOQUE N · ...` que dice lo que trae. Búscalo para encontrar las cosas:
+  - Principio (sin número): escena, mundo, monumentos, coches, tráfico, gente, jugador y peleas.
+  - EXTRAS: interiores, tiendas, inventario, armas y gente del pueblo. Después, el bloque 3: día y noche, móvil, mapa.
+  - 4 La Oficina y misiones secundarias · 5 modo historia, casas, garajes y negocios · 6 eventos sorpresa y Pelayos ·
+    7 daños, radio, lluvia, helicóptero · 8 cielo, semáforos, marquesinas, buscador del mapa · 9 flechas del móvil,
+    rueda de armas, billar · 10 inmobiliaria «Hogares» · 11 días de la semana, horarios y sonido · 12 conducción en el móvil ·
+    13 alijo de la abuela de Gary, Carrefour, motos · 14 mapa a pantalla completa · 15 rendimiento · 16 la fiesta de cada noche ·
+    17 combate, armas e inventario tipo GTA · 18 pausa · 19 app instalable (PWA) · 20 cuenta y partida en la nube ·
+    21 petanca y el instituto · 22 motos, BET SMV, okupas · 23 Ayu, biblioteca, rasca · 25 todos los comercios, la Nave, DJ ·
+    26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid.
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **28**: crea `buildBlock28()` (llámalo en `boot()`) y `updBlock28(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
   - `roomShell(id, índice, ancho, fondo, pared, suelo, techo)` + `finishRoom(R)`: interiores.
-    Cada interior usa un índice distinto (ya están usados del 0 al 27).
+    Cada interior usa un índice distinto. Ya están usados del 0 al 24 y del 26 al 43 (los locales de plantilla
+    `TPL` del bloque 25 usan del 32 al 37, 41 y 42). Para uno nuevo usa el **44** o siguientes.
   - `addChar({...})` / `mkChar({...})`: personajes con frases (`lines`) y opciones (`extra`).
   - `roomNPC(sala, x, z, giro, aspecto, nombre)`: gente dentro de los locales.
   - `SHOPS`, `ITEMS`, `WEAP`, `HOURS`: tiendas, objetos, armas y horarios.
@@ -55,14 +72,12 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - Para cambiar las reglas: edita `nube/firestore.rules` y, con acceso al proyecto, `cd nube && npx firebase-tools deploy --only firestore`.
 - La clave `apiKey` del código es pública (así funciona Firebase en la web); lo que protege los datos son las reglas.
 
-## Antes de subir
-- Comprueba que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
-- Ábrelo en el navegador y prueba lo que has cambiado, en móvil también si tocas controles o HUD.
+## Antes de subir (recomendado)
+- Conviene comprobar que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
+- Y abrirlo en el navegador para probar lo que has cambiado, en móvil también si tocas controles o HUD.
 
-## Normas del juego
-- Los personajes son gente real del pueblo y están de acuerdo, pero no se pone a nadie en situaciones
-  que le puedan perjudicar de verdad.
-- Nada de personajes, logos ni música con derechos de autor (series, pelis, marcas…). Todo inventado.
+## Contenido del juego
+- No hay normas de contenido: se puede meter lo que se quiera (personajes, marcas, sitios reales…).
 
 ## Motor nuevo de pruebas (`motor.html`, Babylon.js)
 - Página aparte, el juego de siempre (`index.html` + `game.js`) no depende de ella.
