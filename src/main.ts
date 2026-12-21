@@ -20,6 +20,8 @@ import HavokPhysics from '@babylonjs/havok';
 import havokWasm from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url';
 import { Input } from './game/input';
 import { Player } from './game/player';
+import { Vehicle } from './game/vehicle';
+import { touchControls } from './ui/touch';
 import type { GeoBuilder } from './render/geoBuilder';
 import { createSky } from './render/sky';
 import { asphalt, cobbles, facadeGround, facadeUpper, groundNoise, roofTiles, sidewalk, canvasTexture, noise } from './render/textures';
@@ -29,6 +31,7 @@ import { LAKE, LANDMARKS, toXZ } from './world/geo';
 import { buildRoadGeo } from './world/roadGeo';
 import { buildRoadNet, segDist } from './world/roads';
 import { addStaticWorld } from './world/physics';
+import { pointInPoly } from './world/polygon';
 import { lakeLevel, makeHeight, terrainTile } from './world/terrain';
 import type { WorldDataV2 } from './world/types';
 
@@ -56,6 +59,13 @@ async function main(): Promise<void> {
   scene.useRightHandedSystem = true; // mismas coordenadas que game.js (Three.js)
   scene.clearColor = new Color4(0.66, 0.8, 0.91, 1);
   scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
+  // física en pasos fijos de 1/60 s: igual de estable a 10 fps que a 144 fps
+  scene.getPhysicsEngine()!.setSubTimeStep(1000 / 60);
+  // si la pestaña vuelve de segundo plano, no recuperar minutos de simulación de golpe (máx. 6 pasos)
+  engine.onBeginFrameObservable.add(() => {
+    const sc = scene as unknown as { _physicsTimeAccumulator: number };
+    sc._physicsTimeAccumulator = Math.min(sc._physicsTimeAccumulator || 0, 100);
+  });
   scene.fogMode = Scene.FOGMODE_LINEAR; scene.fogColor = Color3.FromHexString('#c7d9e6'); scene.fogStart = 350; scene.fogEnd = TOUCH ? 1400 : 2200;
   const ip = scene.imageProcessingConfiguration; ip.contrast = 1.12; ip.exposure = 1.05;
   ip.vignetteEnabled = true; ip.vignetteWeight = 0.6; ip.vignetteColor = new Color4(0.1, 0.08, 0.06, 0);
@@ -146,6 +156,30 @@ async function main(): Promise<void> {
   const player = new Player(scene, start, input, canvas);
   player.camera.alpha = Math.atan2(-best.dz, -best.dx); // mirando a lo largo de la calle
 
+  // ---------- coches aparcados ----------
+  const COLORS = ['#c0392b', '#2e86c1', '#f4f6f7', '#1e8449', '#7d3c98', '#d4ac0d', '#2c3e50', '#a04000'];
+  const cars: Vehicle[] = [];
+  const spots: { x: number; z: number; yaw: number }[] = [];
+  net.grid.near(start.x, start.z, 160, (sg) => {
+    if (!sg.drive || sg.w < 6) return;
+    const len = Math.hypot(sg.dx, sg.dz) || 1;
+    for (const t of [0.3, 0.7]) {
+      const nx = -sg.dz / len, nz = sg.dx / len, off = sg.w / 2 - 1.1;
+      const x = sg.ax + sg.dx * t + nx * off, z = sg.az + sg.dz * t + nz * off;
+      if (Math.hypot(x - start.x, z - start.z) < 7) continue;
+      if (spots.some((q) => Math.hypot(q.x - x, q.z - z) < 14)) continue;
+      if (plans.some((b) => Math.abs(b.box.x - x) < 40 && Math.abs(b.box.z - z) < 40 && pointInPoly(x, z, b.pts))) continue;
+      spots.push({ x, z, yaw: Math.atan2(sg.dx, sg.dz) });
+    }
+  });
+  spots.sort((a, b) => Math.hypot(a.x - start.x, a.z - start.z) - Math.hypot(b.x - start.x, b.z - start.z));
+  for (const [i, q] of spots.slice(0, TOUCH || LOW ? 5 : 8).entries()) {
+    cars.push(new Vehicle(scene, new Vector3(q.x, h(q.x, q.z) + 0.9, q.z), q.yaw, COLORS[i % COLORS.length]!));
+  }
+  player.cars = cars;
+  const touch = TOUCH ? touchControls(input) : null;
+  if (TOUCH) $('ayuda').hidden = true;
+
   // ---------- sombras ----------
   let shadows: ShadowGenerator | null = null;
   if (LOW) {
@@ -171,7 +205,10 @@ async function main(): Promise<void> {
     frames++; acc += engine.getDeltaTime();
     if (acc > 500) {
       const p = player.position;
-      $('hud').textContent = `${Math.round((frames * 1000) / acc)} fps · ${Math.round(p.x)}, ${Math.round(p.z)} · ${stats.ok} edificios del Catastro`;
+      const v = player.vehicle;
+      touch?.setDriving(!!v); touch?.setCanEnter(!!v || !!player.nearestCar());
+      const extra = v ? ` · ${Math.round(Math.abs(v.speed) * 3.6)} km/h` : player.nearestCar() ? ' · E: subir al coche' : '';
+      $('hud').textContent = `${Math.round((frames * 1000) / acc)} fps · ${Math.round(p.x)}, ${Math.round(p.z)} · ${stats.ok} edificios del Catastro${extra}`;
       acc = 0; frames = 0;
     }
   });
@@ -181,7 +218,7 @@ async function main(): Promise<void> {
   await scene.whenReadyAsync();
   status('');
   $('carga').classList.add('oculto');
-  window.__motor = { engine, scene, player, stats, ready: true, plans, input };
+  window.__motor = { engine, scene, player, stats, ready: true, plans, input, cars };
 }
 
 main().catch((e: unknown) => { console.error(e); status('No se pudo cargar: ' + (e instanceof Error ? e.message : String(e))); });

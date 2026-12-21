@@ -54,3 +54,60 @@ test('vista fija del casco viejo igual que la de referencia', async ({ page }, i
   await page.waitForTimeout(1500);
   await expect(page).toHaveScreenshot('casco-viejo.png', { mask: [page.locator('#hud')], maxDiffPixelRatio: 0.02 });
 });
+
+type Car = { position: { x: number; y: number; z: number; add(v: unknown): unknown; constructor: new (x: number, y: number, z: number) => unknown }; forward: { x: number; z: number }; speed: number; flipped: boolean };
+type MotorCars = Motor & { cars: Car[]; player: Motor['player'] & { vehicle: unknown; ctl: { setPosition(p: unknown): void } } };
+
+test('subir a un coche con E, acelerar y bajar', async ({ page }) => {
+  await open(page);
+  await page.waitForTimeout(1500); // que los coches se asienten
+  // poner al jugador junto a la puerta del primer coche
+  await page.evaluate(() => {
+    const m = (window as unknown as { __motor: MotorCars }).__motor, c = m.cars[0]!, f = c.forward;
+    const V = c.position.constructor;
+    m.player.ctl.setPosition(c.position.add(new V(f.z * 2.2, 0.8, -f.x * 2.2)));
+  });
+  await page.waitForTimeout(400);
+  await page.locator('#lienzo').focus();
+  await page.keyboard.press('KeyE');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as unknown as { __motor: MotorCars }).__motor.player.vehicle !== null)).toBe(true);
+  await page.keyboard.down('KeyW');
+  let top = 0;
+  for (let i = 0; i < 10; i++) {
+    await page.waitForTimeout(150);
+    top = Math.max(top, await page.evaluate(() => (window as unknown as { __motor: MotorCars }).__motor.cars[0]!.speed * 3.6));
+  }
+  await page.keyboard.up('KeyW');
+  expect(top).toBeGreaterThan(15); // km/h
+  // frenar y bajar
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(2500);
+  await page.keyboard.up('Space');
+  await page.keyboard.press('KeyE');
+  await page.waitForTimeout(300);
+  const st = await page.evaluate(() => { const m = (window as unknown as { __motor: MotorCars }).__motor; return { inCar: m.player.vehicle !== null, flipped: m.cars[0]!.flipped }; });
+  expect(st).toEqual({ inCar: false, flipped: false });
+});
+
+test.describe('móvil', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  test('joystick táctil mueve al jugador', async ({ page }, info) => {
+    test.skip(info.project.name !== 'chromium', 'la emulación de móvil (isMobile) solo existe en Chromium');
+    await open(page);
+    await expect(page.locator('.tc-stick')).toBeVisible();
+    await page.waitForTimeout(800);
+    const pos = (): Promise<{ x: number; z: number }> => page.evaluate(() => { const p = (window as unknown as { __motor: Motor }).__motor.player!.position; return { x: p.x, z: p.z }; });
+    const a = await pos();
+    const box = (await page.locator('.tc-stick').boundingBox())!;
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    // arrastrar el joystick hacia arriba (andar hacia delante) con un toque
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx, y: cy - 60 }] });
+    await page.waitForTimeout(2000);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const b = await pos();
+    expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(3);
+  });
+});

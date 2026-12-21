@@ -10,23 +10,39 @@ import { CharacterSupportedState, PhysicsCharacterController } from '@babylonjs/
 import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResult';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Input } from './input';
+import type { Vehicle } from './vehicle';
 
 const H = 1.8, R = 0.35;
 const WALK = 4.2, RUN = 7.5, JUMP = 5.2;
+/** a qué distancia se puede subir a un coche */
+export const ENTER_DIST = 4;
+const FIXED = 1 / 60;
 
-/** Personaje a pie con el controlador de Havok y cámara en tercera persona. */
+const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * Personaje con el controlador de Havok, cámara en tercera persona y coches.
+ * La física avanza en pasos fijos de 1/60 s (scene.getPhysicsEngine().setSubTimeStep), así que
+ * simulate() siempre recibe el mismo dt, vaya el juego a 10 fps o a 144 fps.
+ */
 export class Player {
   readonly root: TransformNode;
   readonly ctl: PhysicsCharacterController;
   readonly camera: ArcRotateCamera;
+  /** coches a los que se puede subir */
+  cars: Vehicle[] = [];
+  vehicle: Vehicle | null = null;
   private yaw = 0;
   private phase = 0;
   private readonly legs: TransformNode[] = [];
   private readonly arms: TransformNode[] = [];
   private readonly gravity = new Vector3(0, -18, 0);
+  private lastVel = Vector3.Zero();
   /** distancia que quiere el jugador (rueda); la real se acorta si hay una pared en medio */
   private zoom = 7;
   private applied = 7;
+  /** momento en que el jugador movió la cámara por última vez (para no pelearse con él al conducir) */
+  private lastLook = -1e9;
   private readonly hit = new PhysicsRaycastResult();
 
   constructor(private readonly scene: Scene, start: Vector3, private readonly input: Input, canvas: HTMLCanvasElement) {
@@ -39,11 +55,13 @@ export class Player {
     this.camera.minZ = 0.2; this.camera.maxZ = 9000;
     this.camera.wheelDeltaPercentage = 0.02; this.camera.panningSensibility = 0;
     this.camera.attachControl(canvas, true);
-    scene.onAfterPhysicsObservable.add(() => this.step());
-    scene.onBeforeRenderObservable.add(() => this.avoidWalls());
+    canvas.addEventListener('pointermove', (e) => { if (e.buttons) this.lastLook = performance.now(); });
+    scene.onAfterPhysicsObservable.add(() => { if (!this.vehicle) this.simulate(FIXED); else this.drive(); });
+    scene.onBeforeRenderObservable.add(() => this.frame());
   }
 
-  get position(): Vector3 { return this.ctl.getPosition(); }
+  /** posición del jugador (o del coche si va conduciendo) */
+  get position(): Vector3 { return this.vehicle ? this.vehicle.position : this.ctl.getPosition(); }
 
   private buildFigure(): void {
     const s = this.scene, mat = (n: string, c: string): StandardMaterial => { const m = new StandardMaterial(n, s); m.diffuseColor = Color3.FromHexString(c); m.specularColor = Color3.Black(); return m; };
@@ -60,30 +78,38 @@ export class Player {
     for (const m of this.root.getChildMeshes()) m.isPickable = false;
   }
 
-  private acc = 0;
-  private lastVel = Vector3.Zero();
-
-  /** Paso fijo de 1/60 s: el jugador va igual de rápido a 60 fps que a 10 fps (hasta 8 pasos por fotograma). */
-  private step(): void {
-    const FIXED = 1 / 60;
-    this.acc += Math.min(0.25, this.scene.getEngine().getDeltaTime() / 1000 || FIXED);
-    let n = 0;
-    while (this.acc >= FIXED && n < 8) { this.simulate(FIXED); this.acc -= FIXED; n++; }
-    if (n === 8) this.acc = 0; // demasiado lento: se pierde tiempo en vez de acumularlo
-    const dt = n * FIXED, vel = this.lastVel;
-    // figura y cámara
+  /** el coche más cercano al que se puede subir, o null */
+  nearestCar(): Vehicle | null {
     const p = this.ctl.getPosition();
-    this.root.position.set(p.x, p.y - H / 2, p.z);
-    this.root.rotationQuaternion = Quaternion.FromEulerAngles(0, this.yaw, 0);
-    const v = Math.hypot(vel.x, vel.z);
-    this.phase += dt * v * 2.2;
-    const sw = Math.sin(this.phase) * Math.min(1, v / 4) * 0.7;
-    this.legs.forEach((l, i) => (l.rotation.x = i ? sw : -sw));
-    this.arms.forEach((a, i) => (a.rotation.x = i ? -sw * 0.8 : sw * 0.8));
-    this.camera.target.copyFromFloats(p.x, p.y + 0.75, p.z);
+    let best: Vehicle | null = null, bd = ENTER_DIST;
+    for (const c of this.cars) { const d = Vector3.Distance(p, c.position); if (d < bd) { bd = d; best = c; } }
+    return best;
   }
 
+  enter(car: Vehicle): void {
+    this.vehicle = car;
+    this.root.setEnabled(false);
+    this.zoom = Math.max(this.zoom, 9);
+    this.lastLook = -1e9;
+  }
+
+  exit(): void {
+    const car = this.vehicle;
+    if (!car) return;
+    car.input = { throttle: 0, steer: 0, handbrake: true };
+    const f = car.forward, left = new Vector3(f.z, 0, -f.x).normalize(); // lado del conductor
+    const out = car.position.add(left.scale(1.7)).add(new Vector3(0, 0.6, 0));
+    this.ctl.setPosition(out);
+    this.ctl.setVelocity(Vector3.Zero());
+    this.yaw = Math.atan2(f.x, f.z);
+    this.vehicle = null;
+    this.root.setEnabled(true);
+    this.zoom = 7;
+  }
+
+  /** Un paso a pie (dt fijo). */
   private simulate(dt: number): void {
+    if (this.input.take('KeyE')) { const c = this.nearestCar(); if (c) { this.enter(c); return; } }
     const { x, y } = this.input.axes();
     // dirección respecto a la cámara (en el plano)
     const fwd = this.camera.target.subtract(this.camera.position); fwd.y = 0; fwd.normalize();
@@ -109,8 +135,45 @@ export class Player {
     this.lastVel = vel;
   }
 
-  /** Cámara que no atraviesa paredes: rayo de física del jugador a la cámara. */
-  private avoidWalls(): void {
+  /** Mandos del coche (se leen en cada paso de física). */
+  private drive(): void {
+    const car = this.vehicle!;
+    if (this.input.take('KeyE') && Math.abs(car.speed) < 6) { this.exit(); return; }
+    if (this.input.take('KeyR') && car.flipped) car.place(car.position.add(new Vector3(0, 1.2, 0)), car.heading);
+    const { x, y } = this.input.axes();
+    car.input = { throttle: y, steer: -x, handbrake: this.input.jump }; // volante positivo = izquierda
+  }
+
+  /** Lo que se hace una vez por fotograma: figura, ruedas y cámara. */
+  private frame(): void {
+    const dt = Math.min(0.1, this.scene.getEngine().getDeltaTime() / 1000);
+    for (const c of this.cars) c.updateVisuals();
+    const cam = this.camera;
+    if (this.vehicle) {
+      const car = this.vehicle, p = car.position;
+      cam.target.copyFromFloats(p.x, p.y + 1.3, p.z);
+      // la cámara se pone sola detrás del coche si el jugador no la está moviendo
+      if (performance.now() - this.lastLook > 1500 && Math.abs(car.speed) > 1) {
+        const f = car.forward, behind = Math.atan2(-f.z, -f.x) + (car.speed < -1 ? Math.PI : 0);
+        cam.alpha += wrapAngle(behind - cam.alpha) * Math.min(1, dt * 2.5);
+        cam.beta += (1.25 - cam.beta) * Math.min(1, dt * 1.5);
+      }
+    } else {
+      const p = this.ctl.getPosition();
+      this.root.position.set(p.x, p.y - H / 2, p.z);
+      this.root.rotationQuaternion = Quaternion.FromEulerAngles(0, this.yaw, 0);
+      const v = Math.hypot(this.lastVel.x, this.lastVel.z);
+      this.phase += dt * v * 2.2;
+      const sw = Math.sin(this.phase) * Math.min(1, v / 4) * 0.7;
+      this.legs.forEach((l, i) => (l.rotation.x = i ? sw : -sw));
+      this.arms.forEach((a, i) => (a.rotation.x = i ? -sw * 0.8 : sw * 0.8));
+      cam.target.copyFromFloats(p.x, p.y + 0.75, p.z);
+    }
+    this.avoidWalls(dt);
+  }
+
+  /** Cámara que no atraviesa paredes: rayo de física del jugador a la cámara (ignora los coches). */
+  private avoidWalls(dt: number): void {
     const cam = this.camera, eng = this.scene.getPhysicsEngine();
     if (Math.abs(cam.radius - this.applied) > 1e-3) this.zoom = Math.max(2.5, cam.radius); // el jugador ha usado la rueda
     if (!eng) return;
@@ -118,10 +181,10 @@ export class Player {
     if (len < 1e-3) return;
     dir.scaleInPlace(1 / len);
     const to = cam.target.add(dir.scale(this.zoom));
-    (eng as unknown as { raycastToRef(a: Vector3, b: Vector3, r: PhysicsRaycastResult): void }).raycastToRef(cam.target, to, this.hit);
+    (eng as unknown as { raycastToRef(a: Vector3, b: Vector3, r: PhysicsRaycastResult, q?: { collideWith: number }): void }).raycastToRef(cam.target, to, this.hit, { collideWith: 1 });
     const want = this.hit.hasHit ? Math.max(0.6, this.hit.hitDistance - 0.35) : this.zoom;
     // acercar de golpe, alejar suave
-    const r = want < cam.radius ? want : cam.radius + (want - cam.radius) * Math.min(1, this.scene.getEngine().getDeltaTime() / 250 || 0.1);
+    const r = want < cam.radius ? want : cam.radius + (want - cam.radius) * Math.min(1, dt * 4);
     cam.radius = this.applied = r;
   }
 }
