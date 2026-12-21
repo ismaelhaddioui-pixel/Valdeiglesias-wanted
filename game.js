@@ -1075,7 +1075,7 @@ function drawMapImage() {
   bounds.ox = bounds.x0 - pad; bounds.oz = bounds.z0 - pad;
   const c = document.createElement('canvas'); c.width = Math.min(w, 4096); c.height = Math.min(h, 4096);
   const g = c.getContext('2d');
-  g.fillStyle = '#1d1a2e'; g.fillRect(0, 0, c.width, c.height);
+  g.clearRect(0, 0, c.width, c.height);
   const X = x => (x - bounds.ox) * MS, Z = z => (z - bounds.oz) * MS;
   g.fillStyle = '#2d5d9c'; g.beginPath(); g.ellipse(X(LAKE.x), Z(LAKE.z), LAKE.rx * MS * 1.08, LAKE.rz * MS * 1.08, 0, 0, 7); g.fill();
   g.fillStyle = '#2b2740';
@@ -6016,7 +6016,14 @@ function updBlock13(dt) { updAaron(dt); updBusControl(dt); }
 const MV = { s: 0, cx: 0, cz: 0, ptrs: new Map(), moved: false, pinch: null, lastTap: 0, drawT: 0, sel: null };
 function mvSize() { const c = $('bigmap'), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } return { c, dpr, W, H }; }
 function mvLimits(W, H) { return [Math.min(W, H) / 2600, 7 * Math.min(2, devicePixelRatio || 1)]; }
-function mvReset() { const { W, H, dpr } = mvSize(); MV.cx = player.x; MV.cz = player.z; MV.s = Math.min(W, H) / 650; MV.dpr = dpr; }
+function mvReset() {
+  const { W, H, dpr } = mvSize();
+  const mapW = mapImg ? mapImg.width : W, mapH = mapImg ? mapImg.height : H;
+  MV.s = Math.min(W * .82 / mapW, H * .78 / mapH) * MS;
+  MV.cx = bounds.ox + mapW / (2 * MS) - W * .08 / MV.s;
+  MV.cz = bounds.oz + mapH / (2 * MS);
+  MV.dpr = dpr;
+}
 function W2S(x, z) { const c = $('bigmap'); return [(x - MV.cx) * MV.s + c.width / 2, (z - MV.cz) * MV.s + c.height / 2]; }
 function S2W(px, py) { const c = $('bigmap'); return [(px - c.width / 2) / MV.s + MV.cx, (py - c.height / 2) / MV.s + MV.cz]; }
 function mvZoom(f, px, py) {
@@ -6032,7 +6039,9 @@ function dot(g, x, y, r, c, stroke = '#000') { g.fillStyle = c; g.beginPath(); g
 drawBigMap = function () {
   if (!mapImg || !$('ovMap').classList.contains('on')) return;
   const { c, W, H, dpr } = mvSize(); if (!MV.s) mvReset(); const g = c.getContext('2d'), s = MV.s, u = dpr;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#26301f'; g.fillRect(0, 0, W, H);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#252333'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(190,185,215,.055)'; g.lineWidth = Math.max(1, u);
+  const grid = 48 * u; g.beginPath(); for (let x = (W % grid); x < W; x += grid) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = (H % grid); y < H; y += grid) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
   g.imageSmoothingEnabled = true; g.setTransform(s / MS, 0, 0, s / MS, W / 2 - (MV.cx - bounds.ox) * s, H / 2 - (MV.cz - bounds.oz) * s); g.drawImage(mapImg, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
   // ruta del GPS
   if (route && route.length > 1) { g.strokeStyle = '#ffd23f'; g.lineWidth = 5 * u; g.lineJoin = g.lineCap = 'round'; g.setLineDash([]); g.beginPath(); route.forEach((p, i) => { const [x, y] = W2S(p.x, p.z); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }

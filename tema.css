@@ -181,3 +181,37 @@ body.touch #speed small{font-size:16px!important}
   #start h1::before{margin-bottom:8px}
   #start p{margin:8px 0!important}
 }
+
+/* Mapa a pantalla completa con jerarquía inspirada en la referencia. */
+#ovMap{z-index:90;background:#252333!important;color:#f5f0e9}
+#ovMap #bigmap{background:#252333!important;inset:50px 0 36px!important;height:calc(100% - 86px)!important;width:100%!important}
+#ovMap .mapHead{position:absolute;z-index:4;inset:0 0 auto;height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 max(28px,env(safe-area-inset-left));background:#1d1b29;border-bottom:1px solid rgba(255,255,255,.07)}
+#ovMap .mapHead h1{margin:0;color:#f5f0e9;font:800 30px/1 Anton,"Barlow Condensed",sans-serif;letter-spacing:.02em}
+#ovMap .mapHead small{margin-left:10px;color:#d695ac;font:800 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.12em}
+#ovMap .mapHead button{border:0;background:transparent;color:#f5f0e9;font:800 13px "Barlow Condensed",sans-serif;cursor:pointer}
+#ovMap #mside{display:flex!important;position:absolute;z-index:3;left:max(22px,env(safe-area-inset-left));top:72px!important;bottom:218px;width:min(330px,calc(100vw - 44px));max-height:none;padding:17px 18px 12px;background:rgba(29,27,41,.96)!important;border-left:3px solid #d695ac!important;box-shadow:0 10px 35px #0e0d1690;gap:8px}
+#ovMap .mside .mh{font:800 15px "Barlow Condensed",sans-serif!important;letter-spacing:.1em!important;color:#d695ac!important}
+#ovMap #mapQ{flex:none;height:39px;padding:0 10px!important;background:#161520!important;border:0!important;border-bottom:2px solid #8e829c!important;color:#f5f0e9!important;font:700 15px "Barlow Condensed",sans-serif}
+#ovMap #mapRes{overflow:auto;min-height:0;scrollbar-color:#746b7d transparent}
+#ovMap #mapTools{top:68px;right:24px;flex-direction:row;gap:6px}
+#ovMap #mapTools button{width:38px;height:36px;border:0!important;border-radius:0!important;background:#1d1b29!important;color:#f5f0e9!important;font-size:21px}
+#ovMap #mapSel{left:max(22px,env(safe-area-inset-left));bottom:50px;transform:none;width:min(330px,calc(100vw - 44px));padding:12px 16px;background:rgba(29,27,41,.97)!important;border:0!important;border-left:3px solid #d695ac!important;border-radius:0!important;box-shadow:0 8px 26px #0e0d1690;gap:7px}
+#ovMap #mapDest b{font:800 21px/1.15 "Barlow Condensed",sans-serif!important;color:#f5f0e9!important}
+#ovMap #mapDest small{display:block;margin-top:3px;color:#beb9c4;font-size:12px}
+#ovMap #mapSel .mrow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#ovMap #mapSel .mbtn{min-height:34px;padding:5px 7px;background:#d7d1d9!important;color:#211f28!important;border:0!important;border-radius:0!important;font:800 12px "Barlow Condensed",sans-serif}
+#ovMap #mapClear{grid-column:1/-1;background:#3a3541!important;color:#f5f0e9!important}
+#ovMap #mapInfo{color:#d695ac;font-size:12px}
+#ovMap .mapFoot{position:absolute;z-index:3;inset:auto 0 0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#1d1b29;border-top:1px solid rgba(255,255,255,.07);font:800 11px "Barlow Condensed",sans-serif;letter-spacing:.03em}
+#ovMap .mapFoot span{color:#c6c0cc;font:500 10px Arial,sans-serif}
+#ovMap #mapLeg{display:none}
+@media(max-width:700px){
+  #ovMap .mapHead{padding-inline:16px;height:46px}
+  #ovMap .mapHead h1{font-size:25px} #ovMap .mapHead small{font-size:11px}
+  #ovMap #bigmap{top:46px!important;height:calc(100% - 78px)!important;bottom:32px!important}
+  #ovMap #mside{left:10px;top:58px!important;bottom:auto;width:min(255px,calc(100vw - 74px));max-height:34vh;padding:11px 12px}
+  #ovMap #mapSel{left:10px;bottom:40px;width:min(290px,calc(100vw - 20px));padding:9px 12px}
+  #ovMap #mapTools{top:56px;right:10px;flex-direction:column}
+  #ovMap .mapFoot{height:32px;padding:0 10px;font-size:9px}
+  #ovMap .mapFoot span{display:none}
+}

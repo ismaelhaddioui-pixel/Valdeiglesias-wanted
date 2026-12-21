@@ -277,11 +277,11 @@ body.phoneon #top,body.phoneon #feed,body.phoneon #ctl{visibility:hidden}
 <div id="dlg"><div id="dlgN"></div><div id="dlgT"></div><div id="dlgO"></div></div>
 <div class="ov" id="ovShop"><div class="panel"><h2 id="shopT"></h2><p id="shopS"></p><ul class="ml" id="shopL"></ul><p id="shopM"></p><button class="close" id="shopClose">Cerrar</button></div></div>
 <div class="ov" id="ovInv"><div class="panel"><h2>Inventario</h2><p id="invStats"></p><ul class="ml" id="invL"></ul><button class="close" id="invClose">Cerrar</button></div></div>
-<div class="ov" id="ovMap"><canvas id="bigmap" width="1200" height="800"></canvas>
+<div class="ov" id="ovMap"><header class="mapHead"><h1>MAPA <small>SAN MARTÍN · MADRID</small></h1><button id="mapClose" aria-label="Cerrar mapa">ESC&nbsp; VOLVER</button></header><canvas id="bigmap" width="1200" height="800"></canvas>
 <div class="mside" id="mside"><div class="mh">BUSCAR CALLES Y LUGARES</div><input id="mapQ" placeholder="Nombre o dirección" autocomplete="off"><div id="mapRes"></div></div>
-<div id="mapTools"><button id="mapClose" aria-label="Cerrar mapa" data-ico="x"></button><button id="mzSearch" aria-label="Buscar" data-ico="search"></button><button id="mzIn" aria-label="Acercar">+</button><button id="mzOut" aria-label="Alejar">−</button><button id="mzMe" aria-label="Centrar en mí" data-ico="locate-fixed"></button></div>
+<div id="mapTools"><button id="mzSearch" aria-label="Mostrar búsqueda" hidden></button><button id="mzIn" aria-label="Acercar">+</button><button id="mzOut" aria-label="Alejar">−</button><button id="mzMe" aria-label="Centrar en mí">⌖</button></div>
 <div id="mapSel"><div id="mapDest"><b>Sin seleccionar</b><small>Toca el mapa para elegir un sitio.</small></div><div class="mrow"><button id="mapMark" class="mbtn" disabled>IR AQUÍ (GPS)</button><button id="mapFast" class="mbtn" disabled>VIAJE RÁPIDO</button><button class="mbtn" id="mapClear">QUITAR</button></div><span id="mapInfo"></span></div>
-<div id="mapLeg"><span><i style="background:#ff3b3b"></i>Tú</span><span><i style="background:#ffd23f"></i>Misión</span><span><i style="background:#5ec8ff"></i>Locales</span><span><i style="background:#2ecc71;border-radius:2px"></i>Control</span><span><i style="background:#1d6b3a;border-radius:2px"></i>Bus</span><span><i style="background:#3cff6a"></i>Goricar</span></div>
+<footer class="mapFoot">ARRASTRA PARA MOVERTE · RUEDA PARA ACERCAR O ALEJAR · PULSA EN EL MAPA PARA ELEGIR DESTINO <span>© OpenStreetMap · IGN/CNIG</span></footer>
 </div></div>
 <div class="ov" id="ovMis"><div class="panel"><h2>Misiones</h2><ul class="ml" id="mList"></ul><button class="close" id="mClose">Cerrar</button></div></div>
 <div class="ov" id="ovSave"><div class="panel svpanel">
