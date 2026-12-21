@@ -30,3 +30,10 @@ export interface WorldData {
   buildings: number[][];
   blv?: number[];
 }
+
+/** Datos completos de data.json que usa el motor nuevo. */
+export interface WorldDataV2 extends WorldData {
+  /** Edificios del Catastro: [plantas, x1, z1, x2, z2, …] en decímetros. */
+  cat?: number[][];
+  catSrc?: string;
+}

@@ -1,0 +1,187 @@
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
+import '@babylonjs/core/Physics/joinedPhysicsEngineComponent';
+import '@babylonjs/core/Physics/v2/physicsEngineComponent';
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
+import { Material } from '@babylonjs/core/Materials/material';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
+import { Scene } from '@babylonjs/core/scene';
+import HavokPhysics from '@babylonjs/havok';
+import havokWasm from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url';
+import { Input } from './game/input';
+import { Player } from './game/player';
+import type { GeoBuilder } from './render/geoBuilder';
+import { createSky } from './render/sky';
+import { asphalt, cobbles, facadeGround, facadeUpper, groundNoise, roofTiles, sidewalk, canvasTexture, noise } from './render/textures';
+import { buildChunks } from './world/buildingGeo';
+import { planBuildings, type Facade } from './world/catastro';
+import { LAKE, LANDMARKS, toXZ } from './world/geo';
+import { buildRoadGeo } from './world/roadGeo';
+import { buildRoadNet, segDist } from './world/roads';
+import { addStaticWorld } from './world/physics';
+import { lakeLevel, makeHeight, terrainTile } from './world/terrain';
+import type { WorldDataV2 } from './world/types';
+
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+/** ?calidad=baja: sin sombras y a media resolución (móviles flojos y pruebas automáticas) */
+const LOW = new URLSearchParams(location.search).get('calidad') === 'baja';
+const $ = (id: string): HTMLElement => document.getElementById(id)!;
+const status = (t: string): void => { $('estado').textContent = t; };
+
+declare global { interface Window { __motor?: Record<string, unknown> } }
+
+async function main(): Promise<void> {
+  const canvas = $('lienzo') as HTMLCanvasElement;
+  const engine = new Engine(canvas, !TOUCH, { stencil: true, powerPreference: 'high-performance' }, true);
+  engine.setHardwareScalingLevel(LOW ? 2 : 1 / Math.min(devicePixelRatio, TOUCH ? 1.5 : 1.75));
+  addEventListener('resize', () => engine.resize());
+
+  status('Cargando el pueblo…');
+  const [data, havok] = await Promise.all([
+    fetch('data.json').then((r) => r.json() as Promise<WorldDataV2>),
+    HavokPhysics({ locateFile: () => havokWasm }),
+  ]);
+
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true; // mismas coordenadas que game.js (Three.js)
+  scene.clearColor = new Color4(0.66, 0.8, 0.91, 1);
+  scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
+  scene.fogMode = Scene.FOGMODE_LINEAR; scene.fogColor = Color3.FromHexString('#c7d9e6'); scene.fogStart = 350; scene.fogEnd = TOUCH ? 1400 : 2200;
+  const ip = scene.imageProcessingConfiguration; ip.contrast = 1.12; ip.exposure = 1.05;
+  ip.vignetteEnabled = true; ip.vignetteWeight = 0.6; ip.vignetteColor = new Color4(0.1, 0.08, 0.06, 0);
+
+  // luz: cielo + sol de tarde de Castilla
+  const SUN: [number, number, number] = [-0.55, 0.75, 0.38];
+  const hemi = new HemisphericLight('cielo-luz', new Vector3(0, 1, 0), scene);
+  hemi.intensity = 0.62; hemi.diffuse = Color3.FromHexString('#dfeaff'); hemi.groundColor = Color3.FromHexString('#7d6a4c'); hemi.specular = Color3.Black();
+  const sun = new DirectionalLight('sol', new Vector3(-SUN[0], -SUN[1], -SUN[2]), scene);
+  sun.intensity = 1.25; sun.diffuse = Color3.FromHexString('#fff1d8'); sun.specular = Color3.FromHexString('#fff1d8');
+  createSky(scene, SUN);
+
+  const h = makeHeight(data.elev);
+  status('Calles…');
+  const net = buildRoadNet(data.roads);
+
+  // ---------- materiales ----------
+  const std = (name: string, tex?: Texture, scale = 1): StandardMaterial => {
+    const m = new StandardMaterial(name, scene);
+    if (tex) { m.diffuseTexture = tex; (tex as Texture).uScale = (tex as Texture).vScale = scale; }
+    m.specularColor = new Color3(0.04, 0.04, 0.04);
+    // la geometría propia va en sentido antihorario; con useRightHandedSystem Babylon espera esta orientación
+    m.sideOrientation = Material.CounterClockWiseSideOrientation;
+    return m;
+  };
+  const mTerrain = std('terreno', groundNoise(scene)); mTerrain.specularColor = Color3.Black();
+  const roadMat = (n: string, t: Texture, z: number): StandardMaterial => { const m = std(n, t); m.zOffset = z; return m; };
+  const mAsphalt = roadMat('asfalto', asphalt(scene), -3), mCobble = roadMat('adoquin', cobbles(scene), -3), mWalk = roadMat('acera', sidewalk(scene), -2);
+  const mShoulder = roadMat('arcen', canvasTexture(scene, 'arcen', 128, 128, (g) => { g.fillStyle = '#8b8576'; g.fillRect(0, 0, 128, 128); noise(g, 128, 128, 1800, 0.12, 2); }), -2);
+  const mPaint = std('pintura'); mPaint.zOffset = -5; mPaint.emissiveColor = new Color3(0.08, 0.08, 0.08);
+  const mRoof = std('tejado', roofTiles(scene));
+  const mPlain = std('liso');
+  const mWalls: Record<string, StandardMaterial> = {};
+  for (const f of ['cal', 'ocre', 'granito', 'ladrillo'] as Facade[]) { mWalls[`${f}:up`] = std('fachada-' + f, facadeUpper(scene, f)); mWalls[`${f}:gr`] = std('bajo-' + f, facadeGround(scene, f)); }
+
+  // ---------- terreno ----------
+  status('Relieve…');
+  const toMesh = (name: string, t: { positions: number[]; normals: number[]; colors: number[]; uvs: number[]; indices: number[] }, mat: StandardMaterial): Mesh => {
+    const m = new Mesh(name, scene), vd = new VertexData();
+    Object.assign(vd, t); vd.applyToMesh(m); m.material = mat; m.useVertexColors = true; m.isPickable = false; m.receiveShadows = true; m.freezeWorldMatrix();
+    return m;
+  };
+  const NT = 8, TILE = 600, SUB = TOUCH ? 24 : 48, terrainMeshes: Mesh[] = [];
+  for (let i = 0; i < NT; i++) for (let j = 0; j < NT; j++) {
+    const cx = (i - NT / 2 + 0.5) * TILE, cz = (j - NT / 2 + 0.5) * TILE + 200;
+    terrainMeshes.push(toMesh(`terreno-${i}-${j}`, terrainTile(h, cx, cz, TILE, SUB), mTerrain));
+  }
+  toMesh('terreno-lejos', terrainTile(h, 1000, 0, 12000, 120, 2.5), mTerrain).receiveShadows = false;
+
+  // pantano de San Juan
+  const water = CreateDisc('pantano', { radius: 1, tessellation: 96 }, scene);
+  water.rotation.x = Math.PI / 2; water.scaling.set(LAKE.rx * 1.08, LAKE.rz * 1.08, 1); water.position.set(LAKE.x, lakeLevel(h), LAKE.z);
+  const mWater = new StandardMaterial('agua', scene); mWater.diffuseColor = Color3.FromHexString('#2f6f8f'); mWater.specularColor = new Color3(0.55, 0.65, 0.8); mWater.specularPower = 90; mWater.alpha = 0.93;
+  water.material = mWater;
+
+  // ---------- calles ----------
+  const roads = buildRoadGeo(net, h);
+  const addB = (g: GeoBuilder, name: string, mat: StandardMaterial): Mesh | null => { const m = g.toMesh(name, scene, mat); if (m) m.receiveShadows = true; return m; };
+  addB(roads.asphalt, 'calzada', mAsphalt); addB(roads.cobble, 'empedrado', mCobble); addB(roads.walk, 'aceras', mWalk); addB(roads.shoulder, 'arcenes', mShoulder); addB(roads.paint, 'marcas', mPaint);
+
+  // ---------- edificios del Catastro ----------
+  status('Edificios del Catastro…');
+  const excl = [{ ...LANDMARKS.castillo, r: 26 }, { ...LANDMARKS.iglesia, r: 22 }];
+  const { plans, stats } = planBuildings(data.cat ?? [], net, excl);
+  const { chunks, info } = buildChunks(plans, h);
+  const casters: Mesh[] = [];
+  for (const ch of chunks.values()) {
+    for (const k in ch.walls) { const m = addB(ch.walls[k as keyof typeof ch.walls], `muros-${k}-${ch.key}`, mWalls[k]!); if (m) casters.push(m); }
+    const r = addB(ch.roof, 'tejados-' + ch.key, mRoof), p = addB(ch.plain, 'detalles-' + ch.key, mPlain);
+    if (r) casters.push(r); if (p) casters.push(p);
+  }
+
+  // ---------- física: terreno y edificios estáticos ----------
+  status('Física…');
+  addStaticWorld(scene, terrainMeshes, plans, info);
+
+  // ---------- jugador ----------
+  const input = new Input();
+  // salida: plaza del Ayuntamiento, en el punto de calle más cercano
+  const [ax, az] = toXZ(40.3617524, -4.3975684), ayto = { x: ax, z: az };
+  let best = { d: Infinity, x: ayto.x, z: ayto.z, dx: 1, dz: 0 };
+  net.grid.near(ayto.x, ayto.z, 80, (sg) => {
+    if (!sg.drive) return;
+    const { d, t } = segDist(sg, ayto.x, ayto.z);
+    if (d < best.d) best = { d, x: sg.ax + sg.dx * t, z: sg.az + sg.dz * t, dx: sg.dx, dz: sg.dz };
+  });
+  const start = new Vector3(best.x, h(best.x, best.z) + 0.3, best.z);
+  const player = new Player(scene, start, input, canvas);
+  player.camera.alpha = Math.atan2(-best.dz, -best.dx); // mirando a lo largo de la calle
+
+  // ---------- sombras ----------
+  let shadows: ShadowGenerator | null = null;
+  if (LOW) {
+    // sin sombras
+  } else if (engine.webGLVersion >= 2 && !TOUCH) {
+    const csm = new CascadedShadowGenerator(2048, sun); csm.numCascades = 3; csm.shadowMaxZ = 320; csm.lambda = 0.85; csm.stabilizeCascades = true; csm.autoCalcDepthBounds = false;
+    csm.usePercentageCloserFiltering = true; csm.filteringQuality = ShadowGenerator.QUALITY_MEDIUM; csm.bias = 0.004; csm.normalBias = 0.02;
+    shadows = csm;
+  } else {
+    const sg = new ShadowGenerator(1024, sun); sg.usePoissonSampling = true; sg.bias = 0.002; shadows = sg;
+    sun.autoUpdateExtends = false; sun.shadowMinZ = -300; sun.shadowMaxZ = 300; sun.orthoLeft = sun.orthoBottom = -60; sun.orthoRight = sun.orthoTop = 60;
+    scene.onBeforeRenderObservable.add(() => { const p = player.position; sun.position.set(p.x - sun.direction.x * 150, p.y - sun.direction.y * 150, p.z - sun.direction.z * 150); });
+  }
+  if (shadows) {
+    for (const m of casters) shadows.addShadowCaster(m, false);
+    for (const m of player.root.getChildMeshes()) { shadows.addShadowCaster(m, false); m.receiveShadows = true; }
+  }
+
+  scene.activeCamera = player.camera;
+  // ---------- HUD de prueba ----------
+  let acc = 0, frames = 0;
+  scene.onAfterRenderObservable.add(() => {
+    frames++; acc += engine.getDeltaTime();
+    if (acc > 500) {
+      const p = player.position;
+      $('hud').textContent = `${Math.round((frames * 1000) / acc)} fps · ${Math.round(p.x)}, ${Math.round(p.z)} · ${stats.ok} edificios del Catastro`;
+      acc = 0; frames = 0;
+    }
+  });
+  // empezar a dibujar ya, pero no quitar la pantalla de carga hasta que todos los materiales estén compilados
+  engine.runRenderLoop(() => scene.render());
+  status('Preparando gráficos…');
+  await scene.whenReadyAsync();
+  status('');
+  $('carga').classList.add('oculto');
+  window.__motor = { engine, scene, player, stats, ready: true, plans, input };
+}
+
+main().catch((e: unknown) => { console.error(e); status('No se pudo cargar: ' + (e instanceof Error ? e.message : String(e))); });
