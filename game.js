@@ -2786,7 +2786,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -7490,6 +7490,594 @@ function setInvTab17(v) { try { invTab = v; } catch (e) { } }
 function buildBlock23() { buildAyu(); buildBiblio(); simpleMenu(); simpleInv(); wrapDoorHours(); if (window.__game) Object.assign(window.__game, { openRasca, matchesFor }); }
 function updBlock23(dt) { if (AYU.fan && S.inside === 'ayu') AYU.fan.rotation.y += dt * 6; }
 
+
+// =====================================================================
+//  BLOQUE 25 · todos los comercios del pueblo, la Nave, cabina de DJ
+//  jugable, COPE Pinares en la radio, batalla de gallos, Furti «umm»,
+//  nivel gánster más difícil, Juanjo y sus drogas, fiestas en Pelayos,
+//  baño y puerta en las fiestas, Congui y Yisus (graffitis)
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  1 · COMERCIOS, BARES Y ESTABLECIMIENTOS (sacados de Google Maps y OSM)
+// ---------------------------------------------------------------------
+const PLACES = [
+  ['La Esquinita de Tay', 40.361737, -4.398399, 'rest'], ['Bioko Taberna', 40.361606, -4.399223, 'rest'], ['Bar BB', 40.361103, -4.400544, 'bar'],
+  ['Punto Kfé', 40.359227, -4.4071, 'bar'], ['Bar La Plaza', 40.361589, -4.398405, 'bar'], ['Bar Cafetería Muñoz', 40.361017, -4.40106, 'bar'],
+  ['Bar Restaurante Casa Pepe', 40.361152, -4.403209, 'rest'], ['Zipi Bar', 40.3617, -4.403317, 'bar'], ['Cafetería Sol', 40.363098, -4.403447, 'bar'],
+  ['Eneldo Nature', 40.358578, -4.392624, 'rest'], ['Bar Poincaré', 40.360985, -4.40091, 'bar'], ['Massa Smash Burger', 40.361701, -4.399865, 'rest'],
+  ['La Parrilla de Corona', 40.361677, -4.399951, 'rest'], ['La Reserva', 40.361585, -4.399997, 'bar'], ['Restaurante 7 Capillas', 40.362585, -4.399122, 'rest'],
+  ['Kiosko La Estación', 40.365287, -4.396337, 'bar'], ['Café Burguer El Castillo', 40.362661, -4.402589, 'rest'], ['Bar Lady Anais', 40.361105, -4.404209, 'bar'],
+  ['Bar La Estación', 40.360483, -4.395952, 'bar'], ['Bar El Burladero', 40.361131, -4.401395, 'bar'], ['Bar Rikura', 40.361657, -4.398356, 'bar'],
+  ['La Toscana Pasta & Pizza', 40.361466, -4.398254, 'rest'], ['Marcus Pizza', 40.361723, -4.396263, 'rest'], ['La Solana', 40.360864, -4.400341, 'bar'],
+  ['Restaurante Diamante Rojo', 40.361102, -4.403072, 'rest'], ['Hamburguesería Adaros', 40.361056, -4.400036, 'rest'], ['Coffee Fénix', 40.359358, -4.406472, 'bar'],
+  ['Vinoteca Offerendus', 40.366662, -4.398402, 'bar'], ['Pak España Döner Kebab', 40.361094, -4.401315, 'rest'], ['El Tejar', 40.361159, -4.4033266, 'rest'],
+  ['A Porta Gayola', 40.361046, -4.4027439, 'rest'], ['Casa Paco', 40.3611828, -4.400586, 'rest'], ['Bar Willy', 40.3615858, -4.3983702, 'bar'],
+  ['Rodo\'s', 40.3612858, -4.3983722, 'bar'], ['Augusto', 40.361595, -4.3982411, 'rest'], ['El Pijama', 40.3616836, -4.4034301, 'bar'], ['Bar David-Araceli', 40.3632075, -4.3990542, 'bar'],
+  ['Pastelería Dulces Caprichos', 40.363907, -4.398763, 'food'], ['Antojos de Laurita', 40.361263, -4.400288, 'food'], ['Serrano Chocolatería', 40.36217, -4.39982, 'food'],
+  ['Supermercado Covirán', 40.36159, -4.39941, 'food'], ['La Despensa Express', 40.36163, -4.4008, 'food'], ['Alimentación Lili', 40.36343, -4.39967, 'food'],
+  ['San Martín Natur', 40.36095, -4.40239, 'food'], ['Carnicería Justo', 40.36249, -4.39931, 'food'], ['La Playa Mini Super', 40.36108, -4.40276, 'food'],
+  ['Ahorraves', 40.3629134, -4.4032769, 'food'], ['Supermercado Iris', 40.3643483, -4.3979918, 'food'], ['Panadería Gloria', 40.360869, -4.4013884, 'food'],
+  ['Bazar San Martín', 40.36407, -4.39828, 'shop'], ['La Cestería de Evelia', 40.36276, -4.39927, 'shop'], ['Cris Araujo', 40.36288, -4.40249, 'shop'],
+  ['Ideal Home', 40.359, -4.41077, 'shop'], ['Jin Bazar', 40.35915, -4.40875, 'shop'], ['Sheyl Boutique', 40.3634, -4.39951, 'shop'], ['Azahar Floristas', 40.36192, -4.40672, 'shop'],
+  ['Ropa E & B', 40.36171, -4.40019, 'shop'], ['Valdeisabella', 40.36222, -4.39911, 'shop'], ['Decoraciones San Martín', 40.36313, -4.40326, 'shop'], ['Animalia', 40.36176, -4.40009, 'shop'],
+  ['Hiper Bazar Lucía', 40.36141, -4.39913, 'shop'], ['BEEP Informática', 40.36305, -4.40308, 'shop'], ['Piensos Huellapark', 40.36192, -4.40993, 'shop'],
+  ['Joyería Relojería Rubí', 40.36159, -4.39871, 'shop'], ['Bazar My House', 40.36136, -4.39998, 'shop'], ['Ferretería David Simón', 40.36139, -4.39875, 'shop'],
+  ['La Filina · Regalos', 40.35988, -4.40719, 'shop'], ['Centro de Jardinería', 40.3599622, -4.4064863, 'shop'],
+  ['Centro Óptico San Martín', 40.36163, -4.39856, 'pharm'], ['Farmacia Julio Álvarez', 40.36122, -4.40047, 'pharm'], ['La Farmacia de María', 40.36186, -4.39805, 'pharm'],
+  ['Naturaleza Herbolario', 40.36144, -4.39978, 'pharm'], ['Aromas Artesanales', 40.36154, -4.39974, 'pharm'],
+  ['San Beauty', 40.36346, -4.39993, 'hair'], ['Barbería Márquez', 40.36103, -4.40083, 'hair'], ['Agatha Estilistas', 40.36178, -4.39863, 'hair'], ['Peluquería Abel & P', 40.36102, -4.40431, 'hair'],
+  ['Peluquería Pelusas', 40.36142, -4.39996, 'hair'], ['B&K Peluquería', 40.36166, -4.39836, 'hair'], ['Pinup Estilistas', 40.36157, -4.39976, 'hair'], ['TuniNails', 40.36098, -4.40469, 'hair'],
+  ['Salón de Estética Belén', 40.36139, -4.3983, 'hair'], ['ZAK Pro Peluquería', 40.36163, -4.39884, 'hair'], ['La Boutique del Cabello', 40.35905, -4.40972, 'hair'],
+];
+const TPL = {
+  bar: { idx: 32, n: 'Bar', items: ['cana', 'cerveza', 'cubata', 'chupito', 'refresco', 'agua', 'bocata', 'patatas'], col: 'rgba(120,40,20,.92)', hours: [ALLD, [[8, 26]]], t: 'todos los días 8:00–2:00' },
+  rest: { idx: 33, n: 'Restaurante', items: ['bocata', 'burger', 'pizza', 'kebab', 'cana', 'refresco', 'agua'], col: 'rgba(30,80,40,.92)', hours: [ALLD, [[12, 16.5], [20, 24]]], t: 'todos los días 12:00–16:30 y 20:00–0:00' },
+  food: { idx: 34, n: 'Alimentación', items: ['pan', 'fruta', 'chuches', 'patatas', 'agua', 'refresco', 'cerveza', 'litrona', 'vino'], col: 'rgba(200,90,0,.92)', hours: [LS, [[9, 14.5], [17, 21]]], t: 'lun–sáb 9:00–14:30 y 17:00–21:00' },
+  shop: { idx: 35, n: 'Tienda', items: ['mechero', 'tabaco', 'rasca', 'agua'], col: 'rgba(40,60,130,.92)', hours: [LS, [[10, 14], [17, 20.5]]], t: 'lun–sáb 10:00–14:00 y 17:00–20:30' },
+  hair: { idx: 36, n: 'Peluquería', items: [], col: 'rgba(150,30,110,.92)', hours: [LS, [[9.5, 20]]], t: 'lun–sáb 9:30–20:00' },
+  pharm: { idx: 37, n: 'Farmacia', items: ['botiquin', 'agua'], col: 'rgba(0,120,70,.92)', hours: [LS, [[9, 21.5]]], t: 'lun–sáb 9:00–21:30' },
+};
+ITEMS.vino = ITEMS.vino || { n: 'Vino de cartón', p: 2, k: 'bebida', fx: 'alcohol', hp: 2 };
+let CUR_PLACE = null; const TPL_SIGN = {};
+function signCanvas(txt, fg = '#fff', bg = '#333') { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const g = cv.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 512, 128); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 64; g.font = `900 ${fs}px sans-serif`; while (g.measureText(txt).width > 480 && fs > 20) { fs -= 3; g.font = `900 ${fs}px sans-serif`; } g.fillText(txt, 256, 66); return cv; }
+function buildTemplates() {
+  const books = ['#e53935', '#1e88e5', '#fdd835', '#43a047', '#fb8c00', '#8e24aa', '#ffffff', '#6d4c41'];
+  for (const [k, T] of Object.entries(TPL)) {
+    const id = 'tpl_' + k, W = k === 'rest' ? 12 : 10, D = 8;
+    const wall = { bar: '#c8a27a', rest: '#efe4cf', food: '#f4f4f0', shop: '#eef1f5', hair: '#fbe9f0', pharm: '#f3fbf6' }[k], floor = { bar: '#5d4037', rest: '#8d6e63', food: '#e3d6c3', shop: '#d7ccc8', hair: '#eeeeee', pharm: '#e0f2f1' }[k];
+    const R = roomShell(id, T.idx, W, D, wall, floor, '#f5f5f2'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+    G.box(ox, y, oz - D / 2 + .03, W / 2, .12, .03, 1, 0, col('#5d4037')); G.box(ox, y, oz + D / 2 - .03, W / 2, .12, .03, 1, 0, col('#5d4037'));
+    if (k === 'bar') {
+      G.box(ox - 1, y, oz - 2.4, 3.2, 1.05, .45, 1, 0, col('#4e342e'), col('#8d6e63')); shelf(G, ox - 1, oz - 3.8, 0, 3, 2, .22, 4, ['#2e7d32', '#ffb300', '#c62828', '#e0e0e0', '#6d4c41'], '#3e2716');
+      for (let i = 0; i < 5; i++) { G.box(ox - 3.6 + i * 1.3, y, oz - 1.7, .05, .72, .05, 1, 0, col('#999')); G.box(ox - 3.6 + i * 1.3, y + .72, oz - 1.7, .2, .06, .2, 1, 0, col('#5d4037')); }
+      for (const [tx, tz] of [[-3, 1], [0, 1.6], [3, 1], [3.6, -1.6]]) { G.box(ox + tx, y, oz + tz, .45, .74, .45, 1, 0, col('#6d4c41'), col('#8d6e63')); for (const s of [-1, 1]) G.box(ox + tx + s * .7, y, oz + tz, .2, .45, .2, 1, 0, col('#4e342e')); }
+      G.box(ox + 4.6, y, oz - 2.8, .3, 1.5, .4, 1, 0, col('#263238'), col('#ff9800')); // tragaperras
+      G.box(ox - 4.9, y + 1.9, oz, .02, .55, .9, 1, 0, col('#111')); G.box(ox - 4.88, y + 1.9, oz, .01, .48, .82, 1, 0, col('#2e7d32')); // tele con el fútbol
+      for (let i = 0; i < 3; i++) G.box(ox - 2.4 + i * .5, y + 1.05, oz - 2.4, .04, .16, .04, 1, 0, col('#d4af37'));
+    } else if (k === 'rest') {
+      for (const [tx, tz] of [[-4, -1.5], [-1.3, -1.5], [1.4, -1.5], [4.1, -1.5], [-4, 1.4], [-1.3, 1.4], [1.4, 1.4]]) { G.box(ox + tx, y, oz + tz, .7, .76, .5, 1, 0, col('#fafafa'), col('#ffffff')); for (const s of [-1, 1]) G.box(ox + tx, y, oz + tz + s * .8, .22, .46, .22, 1, 0, col('#6d4c41')); G.box(ox + tx, y + .76, oz + tz, .03, .12, .03, 1, 0, col('#c62828')); }
+      G.box(ox + 4.2, y, oz + 2.6, 1.5, 1.05, .4, 1, 0, col('#5d4037'), col('#bcaaa4')); G.box(ox, y + .9, oz - 3.97, 2, .5, .02, 1, 0, col('#3e2716'));
+      shelf(G, ox - 5.8, oz + 2, Math.PI / 2, 1.6, 1.8, .25, 4, ['#4a0d1a', '#2f3b1d', '#c9a227'], '#3e2716');
+    } else if (k === 'food') {
+      for (let i = 0; i < 3; i++) { shelf(G, ox - 3 + i * 3, oz - .5, Math.PI / 2, 2.4, 1.7, .35, 4, books, '#cfd8dc'); }
+      shelf(G, ox, oz - 3.8, 0, 4.5, 2, .3, 5, books, '#cfd8dc');
+      G.box(ox + 4.4, y, oz + 1, .45, .85, 1.1, 1, 0, col('#ffffff'), col('#bbdefb')); G.box(ox + 2.6, y, oz + 3.2, 1, 1, .4, 1, 0, col('#8d6e63'), col('#efebe9'));
+      for (let i = 0; i < 4; i++) G.box(ox - 4.5 + i * .5, y, oz + 3.2, .2, .35, .2, 1, 0, col(pickM(['#e53935', '#fdd835', '#43a047', '#fb8c00']))); // cajas de fruta
+    } else if (k === 'shop') {
+      shelf(G, ox - 4.8, oz, Math.PI / 2, 3.5, 2.1, .35, 5, books, '#eceff1'); shelf(G, ox + 4.8, oz, -Math.PI / 2, 3.5, 2.1, .35, 5, books, '#eceff1');
+      for (const x of [-1.6, 1.6]) { G.box(ox + x, y, oz - .5, .8, .9, .5, 1, 0, col('#eceff1'), col('#ffffff')); for (let q = 0; q < 6; q++) G.box(ox + x - .6 + q * .24, y + .9, oz - .5, .09, .12, .3, 1, 0, col(pickM(books))); }
+      G.box(ox, y, oz + 2.8, 1.2, 1, .45, 1, 0, col('#37474f'), col('#eceff1')); for (let i = 0; i < 3; i++) G.box(ox - 2 + i * 2, y + 1.6, oz - 3.95, .3, .7, .02, 1, 0, col(pickM(books)));
+      for (let i = 0; i < 4; i++) G.box(ox - 3 + i * 2, y, oz - 3.3, .2, 1.6, .2, 1, 0, col('#9e9e9e')); // percheros
+    } else if (k === 'hair') {
+      for (let i = 0; i < 3; i++) { const x = ox - 3 + i * 3; G.box(x, y + 1.3, oz - 3.97, .45, .6, .02, 1, 0, col('#cfd8dc')); G.box(x, y, oz - 3.3, .3, .5, .3, 1, 0, col('#212121')); G.box(x, y + .5, oz - 3.55, .3, .6, .05, 1, 0, col('#212121')); G.box(x, y + .8, oz - 3.85, .5, .05, .12, 1, 0, col('#fafafa')); }
+      G.box(ox + 3.6, y, oz + 2.4, 1, 1, .4, 1, 0, col('#f8bbd0'), col('#fafafa')); G.box(ox - 4, y, oz + 2.2, .9, .45, .4, 1, 0, col('#ad1457')); // mostrador y sofá de espera
+      shelf(G, ox + 4.8, oz - .5, -Math.PI / 2, 1.5, 1.8, .25, 4, ['#f48fb1', '#80deea', '#fff59d', '#ce93d8'], '#fafafa');
+    } else if (k === 'pharm') {
+      shelf(G, ox, oz - 3.8, 0, 4.6, 2.1, .3, 6, ['#ffffff', '#c8e6c9', '#b3e5fc', '#fff9c4', '#ffccbc'], '#fafafa');
+      shelf(G, ox - 4.8, oz, Math.PI / 2, 3, 1.8, .3, 5, ['#ffffff', '#c8e6c9', '#b3e5fc'], '#fafafa');
+      G.box(ox, y, oz - 1.6, 2.4, 1, .45, 1, 0, col('#00796b'), col('#e0f2f1')); G.box(ox + 4.5, y, oz + 2, .3, 1.6, .3, 1, 0, col('#e0e0e0')); // báscula
+    }
+    finishRoom(R); for (let i = 0; i < 3; i++) glow(ox - W / 3 + i * W / 3, y + 3.38, oz, 1.6, .5, 0xfff6e0);
+    const tex = new THREE.CanvasTexture(signCanvas(T.n.toUpperCase())); const sp = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: tex })); sp.position.set(ox, y + 2.75, oz - D / 2 + .04); scene.add(sp); TPL_SIGN[k] = tex;
+    const clerkPos = { bar: [ox - 1, oz - 3], rest: [ox + 4.2, oz + 3.2], food: [ox + 2.6, oz + 3.7], shop: [ox, oz + 3.3], hair: [ox + 3.6, oz + 2.9], pharm: [ox, oz - 2.1] }[k];
+    const clerk = roomNPC(id, clerkPos[0], clerkPos[1], k === 'pharm' || k === 'bar' ? 0 : Math.PI, [k === 'pharm' ? '#ffffff' : pickM(SHIRTS), pickM(SKINS), '#263238', pickM(['#111', '#6d4c41', '#bbb'])], 'Dependiente');
+    clerk.talk = () => placeTalk(k);
+    for (let i = 0; i < 3; i++) roomNPC(id, ox + mr(-W / 2 + 1.5, W / 2 - 1.5), oz + mr(-1, 2.5), Math.random() * 6.28, [pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#2b1d14', '#bbb'])], null);
+    SHOPS[id] = { t: T.n, sub: '', items: T.items };
+  }
+}
+function placeTalk(k) {
+  const p = CUR_PLACE || { n: TPL[k].n }, n = p.n;
+  if (k === 'hair') return openDlg({ name: n, text: pickM(['¿Qué te hacemos hoy, guapo?', 'Siéntate, que en diez minutos estás nuevo.', '¿Lo de siempre? ¿Degradado?']), opts: [
+    ['Corte y degradado (12 €)', () => { if (S.money < 12) return dlgText(n, 'Sin dinero no hay degradado, cariño.'); S.money -= 12; updMoney(); S.fame = (S.fame || 0) + 4; save(); closeDlg(); skipHours(.5); banner('¡RECIÉN CORTADO!', 'Ligas un 10 % más (dicen)', 2.5); }],
+    ['Arreglo de barba (6 €)', () => { if (S.money < 6) return dlgText(n, 'Vuelve con 6 €.'); S.money -= 6; updMoney(); S.fame = (S.fame || 0) + 2; save(); dlgText(n, 'Listo. Esa barba ya parece de persona.'); }],
+    ['Solo miraba', closeDlg]] });
+  SHOPS['tpl_' + k].t = n; SHOPS['tpl_' + k].sub = TPL[k].n; openShop('tpl_' + k);
+}
+function enterPlace(p) {
+  CUR_PLACE = p; const T = TPL[p.k], tex = TPL_SIGN[p.k];
+  const cv = signCanvas(p.n.toUpperCase(), '#fff', { bar: '#7a2a14', rest: '#1e5028', food: '#c85a00', shop: '#283c82', hair: '#961e6e', pharm: '#007846' }[p.k]); tex.image = cv; tex.needsUpdate = true;
+  ROOM_NAMES['tpl_' + p.k] = p.n; enterRoom('tpl_' + p.k);
+}
+const PLACE_DOORS = [];
+function buildPlaces() {
+  buildTemplates();
+  let n = 0;
+  for (const [name, lat, lon, k] of PLACES) {
+    const x = (lon - LON0) * KX, z = -(lat - LAT0) * KZ, rp = roadPointNear({ x, z });
+    if (DOORS.some(d => !d.room && Math.hypot(d.x - rp.x, d.z - rp.z) < 4.5)) { // ya hay un local justo ahí: se desplaza un poco
+      const r = nearSeg(rp.x, rp.z, 20, s => s.drive); if (r) { rp.x += r.s.dx * 5; rp.z += r.s.dz * 5; } }
+    const id = 'pl' + (n++), p = { id, n: name, k };
+    placeDoor(id, rp.x, rp.z, 'Entrar en ' + name, 'ENTRAR', () => enterPlace(p), name.toUpperCase(), TPL[k].col);
+    const d = DOORS.find(dd => dd.id === id); if (d && d.g) for (const ch of d.g.children) if (ch.isSprite) { ch.scale.multiplyScalar(.72); ch.position.y = 2.3; }
+    HOURS[id] = { n: name, w: sch(...TPL[k].hours), t: TPL[k].t };
+    POI['d_' + id] = { id: 'd_' + id, name, x: DOORS_POS[id].x, z: DOORS_POS[id].z, kind: k === 'bar' || k === 'rest' ? 'bar' : 'shop', rp: DOORS_POS[id] };
+    PLACE_DOORS.push(p);
+  }
+}
+
+// ---------------------------------------------------------------------
+//  2 · RADIO: COPE PINARES (92.2 FM) EN DIRECTO
+// ---------------------------------------------------------------------
+const COPE_URL = 'https://radios.blumhost.es/8024/stream';
+function addCope() {
+  const i = RADIO.findIndex(r => r.mine); RADIO.splice(i < 0 ? RADIO.length : i, 0, { n: 'COPE Pinares · 92.2 FM (en directo)', live: COPE_URL, dj: [] });
+  const oSet = setRadio;
+  setRadio = function (k) {
+    const st = RADIO[k];
+    if (st && st.live) {
+      radioI = k; if (radioT) { clearInterval(radioT); radioT = null; } radioAudio.pause(); radioWant = true; $('bRadio').classList.add('on');
+      if (/claude|anthropic|usercontent/.test(location.hostname)) { hint('📻 COPE Pinares solo suena en la web del juego (github.io). Aquí no se puede conectar a emisoras de fuera.', 4); return; }
+      radioAudio.src = COPE_URL; nowPlaying('La radio de San Martín, en directo'); if (S.snd && (player.car || S.radioFoot) && !S.inside) radioAudio.play().catch(() => hint('No se ha podido conectar con COPE Pinares', 3));
+      try { renderRadioApp && renderRadioApp(); } catch (e) { } return;
+    }
+    return oSet(k);
+  };
+  const oNext = nextTrack; nextTrack = function () { const st = RADIO[radioI]; if (st && st.live) { radioAudio.src = COPE_URL; if (S.snd) radioAudio.play().catch(() => { }); return; } return oNext(); };
+}
+
+// ---------------------------------------------------------------------
+//  3 · CABINA DE DJ JUGABLE
+// ---------------------------------------------------------------------
+let djUI = null;
+const DJ_TRACKS = ['thugs', 'syntheticity', 'defiance', 'retribution', 'now_or_never', 'reign_of_anarchy'];
+function djSet(where, onEnd) {
+  if (!djUI) {
+    djUI = document.createElement('div'); djUI.id = 'djUI';
+    djUI.innerHTML = `<div class="dj"><div class="djh"><b id="djWhere"></b><span id="djTime"></span></div><div class="djdecks"><div class="deck" id="deckA"><i></i><span>A</span></div><div class="mixer"><div id="djHype"><b></b></div><small>Ambiente</small></div><div class="deck" id="deckB"><i></i><span>B</span></div></div><div class="lane"><div class="hitl"></div><div id="djNotes"></div></div><div id="djMsg">Pulsa PINCHAR cuando la bola llegue a la línea</div><div class="djb"><button id="djHit">PINCHAR</button><button id="djFx">EFECTO</button><button id="djSwap">CAMBIAR TEMA</button><button id="djEnd">Acabar</button></div></div>`;
+    document.body.appendChild(djUI);
+    const st = document.createElement('style'); st.textContent = `#djUI{position:fixed;inset:0;z-index:38;display:none;align-items:flex-end;justify-content:center;background:linear-gradient(transparent 40%,#000c);pointer-events:none}#djUI.on{display:flex}#djUI .dj{pointer-events:auto;width:min(560px,96vw);margin-bottom:10px;background:#111d;border:2px solid #7c4dff;border-radius:14px;padding:10px;color:#fff}#djUI .djh{display:flex;justify-content:space-between;font-size:14px}#djUI .djdecks{display:flex;align-items:center;gap:10px;margin:8px 0}#djUI .deck{flex:0 0 74px;height:74px;border-radius:50%;background:radial-gradient(#333 20%,#111 22%,#222 60%,#000);position:relative;display:flex;align-items:center;justify-content:center}#djUI .deck i{position:absolute;inset:6px;border-radius:50%;border-top:3px solid #7c4dff;animation:spin 1.2s linear infinite}#djUI .deck.off i{animation-play-state:paused;border-color:#444}#djUI .mixer{flex:1;text-align:center}#djHype{height:14px;background:#333;border-radius:7px;overflow:hidden}#djHype b{display:block;height:100%;width:30%;background:linear-gradient(90deg,#00e5ff,#7c4dff,#ff2fb4);transition:width .2s}#djUI .lane{position:relative;height:46px;background:#000;border-radius:8px;overflow:hidden}#djUI .hitl{position:absolute;left:18%;top:0;bottom:0;width:4px;background:#fff}#djNotes .n{position:absolute;top:11px;width:24px;height:24px;border-radius:50%;background:#ff2fb4;box-shadow:0 0 10px #ff2fb4}#djNotes .n.fx{background:#00e5ff;box-shadow:0 0 10px #00e5ff}#djMsg{text-align:center;font-weight:800;margin:6px 0;min-height:20px}#djUI .djb{display:flex;gap:6px;flex-wrap:wrap}#djUI button{flex:1;min-height:48px;border:0;border-radius:10px;font-weight:900;font-size:15px;background:#7c4dff;color:#fff}#djHit{background:#ff2fb4!important;flex:2!important}#djEnd{flex:.6!important;background:#444!important;font-size:12px!important}@keyframes spin{to{transform:rotate(360deg)}}`;
+    document.head.appendChild(st);
+    $('djHit').onclick = e => { e.stopPropagation(); djHit25(false); }; $('djFx').onclick = e => { e.stopPropagation(); djHit25(true); };
+    $('djSwap').onclick = e => { e.stopPropagation(); djSwap(); }; $('djEnd').onclick = e => { e.stopPropagation(); djFinish(); };
+    addEventListener('keydown', e => { if (!DJ.on) return; if (e.code === 'Space' || e.code === 'KeyJ') { e.preventDefault(); djHit25(false); } if (e.code === 'KeyK') { e.preventDefault(); djHit25(true); } if (e.code === 'KeyL') djSwap(); });
+  }
+  if (document.pointerLockElement) document.exitPointerLock();
+  Object.assign(DJ, { on: true, where, onEnd, t: 0, len: 45, bpm: 124, notes: [], next: 1.2, hype: 30, combo: 0, hits: 0, miss: 0, deck: 0, swapOk: 0 });
+  $('djWhere').textContent = '🎧 Pinchando en ' + where; djUI.classList.add('on'); $('djNotes').innerHTML = ''; djTrack(); DJ.on = true;
+}
+const DJ = { on: false };
+const djAudio = new Audio(); djAudio.loop = true; djAudio.volume = .55;
+function djTrack() { const f = pickM(DJ_TRACKS); djAudio.src = 'music/' + f + '.mp3'; if (S.snd) djAudio.play().catch(() => { }); $('deckA').classList.toggle('off', DJ.deck === 1); $('deckB').classList.toggle('off', DJ.deck === 0); }
+function djHit25(fx) {
+  if (!DJ.on) return; let best = null, bd = 1e9; for (const n of DJ.notes) { const d = Math.abs(n.x - .18); if (d < bd && !n.done) { bd = d; best = n; } }
+  if (best && bd < .055 && !!best.fx === fx) { best.done = 1; best.el.remove(); DJ.combo++; DJ.hits++; DJ.hype = Math.min(100, DJ.hype + (bd < .02 ? 5 : 3) + Math.min(4, DJ.combo * .3)); $('djMsg').textContent = bd < .02 ? '¡PERFECTO! x' + DJ.combo : '¡Bien! x' + DJ.combo; uiSnd('click'); camShake = Math.max(camShake, .08); }
+  else { DJ.combo = 0; DJ.miss++; DJ.hype = Math.max(0, DJ.hype - 4); $('djMsg').textContent = pickM(['¡Fuera de tiempo!', 'Uy… el público te mira raro', 'Eso no ha cuadrado']); }
+}
+function djSwap() { if (!DJ.on) return; const beatPhase = (DJ.t * DJ.bpm / 60) % 16; DJ.deck = 1 - DJ.deck; if (beatPhase > 14 || beatPhase < 1.5) { DJ.hype = Math.min(100, DJ.hype + 12); $('djMsg').textContent = '¡Mezcla limpia! La pista explota'; } else { DJ.hype = Math.max(0, DJ.hype - 10); $('djMsg').textContent = 'Has cortado el tema a mitad… abucheos'; } djTrack(); }
+function updDJ(dt) {
+  if (!DJ.on) return; DJ.t += dt; const beat = 60 / DJ.bpm;
+  DJ.next -= dt; if (DJ.next <= 0) { DJ.next = beat * (Math.random() < .3 ? 1 : 2); const fx = Math.random() < .18, el = document.createElement('div'); el.className = 'n' + (fx ? ' fx' : ''); $('djNotes').appendChild(el); DJ.notes.push({ x: 1.05, fx, el }); }
+  for (const n of DJ.notes) { n.x -= dt * .42; n.el.style.left = `calc(${n.x * 100}% - 12px)`; if (n.x < .1 && !n.done) { n.done = 1; n.el.remove(); DJ.combo = 0; DJ.miss++; DJ.hype = Math.max(0, DJ.hype - 2); } }
+  DJ.notes = DJ.notes.filter(n => !n.done || n.x > -.1); DJ.hype = Math.max(0, DJ.hype - dt * 1.2);
+  $('djHype').firstChild.style.width = DJ.hype + '%'; $('djTime').textContent = Math.max(0, Math.ceil(DJ.len - DJ.t)) + ' s';
+  if (DJ.t >= DJ.len) djFinish();
+}
+function djFinish() {
+  if (!DJ.on) return; DJ.on = false; djUI.classList.remove('on'); djAudio.pause(); for (const n of DJ.notes) n.el.remove(); DJ.notes = [];
+  const h = Math.round(DJ.hype), pay = h > 80 ? 150 : h > 55 ? 70 : h > 30 ? 25 : 0;
+  S.money += pay; updMoney(); S.fame = (S.fame || 0) + Math.round(h / 8); S.djSets = (S.djSets || 0) + 1; save(); try { addParty(Math.round(h / 4), 'Has pinchado'); } catch (e) { }
+  banner(h > 80 ? '¡SESIÓN LEGENDARIA!' : h > 55 ? '¡BUENA SESIÓN!' : h > 30 ? 'SESIÓN NORMALITA' : 'TE HAN QUITADO LOS PLATOS', `Ambiente ${h}% · ${pay ? '+' + pay + ' €' : 'ni un euro'}`, 3);
+  if (DJ.onEnd) DJ.onEnd(h);
+}
+function djBoothDlg(room, venue) {
+  const p = (() => { try { return nightPlan(S.dayN); } catch (e) { return null; } })(); const djId = p && p.dj; const dj = djId && DJS[djId];
+  const name = dj ? dj.n : 'El DJ', canPlay = room === 'nave' || (S.fame || 0) >= 60 || (djId && fr(djId) >= 3) || (S.djSets || 0) >= 3;
+  openDlg({ name: name + ' (cabina)', text: dj ? `${dj.n} está pinchando ${dj.style}. ${pickM(['Te hace un gesto con la cabeza.', 'Lleva los cascos en una oreja.', 'Te grita algo que no se oye.'])}` : 'La cabina está libre. Hay dos platos, un mezclador y un montón de cables.', opts: [
+    ['Pedirle un tema', () => { try { addParty(5, 'Te han puesto tu tema'); } catch (e) { } dlgText(name, pickM(['¡Ese lo pongo ahora mismo!', 'Después del drop, tranquilo.', 'Eso es muy de 2014, pero venga.'])); if (djId) frAdd(djId, .3); }],
+    ['¿Me dejas pinchar un rato?', () => { if (!canPlay) return dlgText(name, pickM(['¿Tú? Primero hazte un nombre, chaval.', 'Cuando la gente sepa quién eres, hablamos.', 'Aquí no pincha cualquiera.'])); closeDlg(); djSet(ROOM_NAMES[room] || venue || 'la cabina'); }],
+    ['Nada', closeDlg]] });
+}
+
+// ---------------------------------------------------------------------
+//  4 · LA NAVE (solo con invitación de un colega)
+// ---------------------------------------------------------------------
+const NAVE = { inv: -1 };
+function absHour() { return (S.dayN || 0) * 24 + gHour(); }
+function buildNave() {
+  const base = roadPointNear({ x: 520, z: 470 }), r = nearSeg(base.x, base.z, 60, s => s.drive); let ax = 0, az = 1;
+  if (r) { const qx = r.s.ax + r.s.dx * r.t, qz = r.s.az + r.s.dz * r.t, d = Math.hypot(base.x - qx, base.z - qz) || 1; ax = (base.x - qx) / d; az = (base.z - qz) / d; }
+  const bx = base.x + ax * 13, bz = base.z + az * 13, c = az, s = -ax, y0 = hgt(bx, bz), G = new GB();
+  G.box(bx, y0 - .5, bz, 15, 8.5, 10, c, s, col('#8e9499'), col('#6b7177')); // la nave
+  for (let i = -6; i <= 6; i++) G.box(bx - ax * 10.03 + i * 2.2 * c, y0 + 4, bz - az * 10.03 + i * 2.2 * s, .06, 4, .03, c, s, col('#7a8086')); // chapa ondulada
+  G.box(bx - ax * 10.05, y0, bz - az * 10.05, 2.2, 3.6, .06, c, s, col('#3d4246')); // portón
+  addMesh(G, matV); addBld({ x: bx, z: bz, hw: 15, hd: 10, c, s, top: y0 + 8 });
+  const sp = textSprite('LA NAVE', 1, '#ff2fb4', 'rgba(0,0,0,.8)'); sp.position.set(bx - ax * 10.5, y0 + 5, bz - az * 10.5); scene.add(sp);
+  placeDoor('nave', base.x, base.z, 'La Nave', 'ENTRAR', naveDoor, 'LA NAVE', 'rgba(20,0,30,.95)');
+  POI.nave = { id: 'nave', name: 'La Nave', x: base.x, z: base.z, kind: 'q', rp: base };
+  // dentro
+  const R = roomShell('nave', 38, 24, 16, '#4a4f55', '#2b2b2b', '#1b1b1b'), Gi = R.G, ox = R.ox, oz = R.oz, y = IY;
+  for (let i = 0; i < 7; i++) Gi.box(ox - 11 + i * 3.6, y + 3.1, oz, .12, .15, 7.9, 1, 0, col('#222')); // vigas
+  Gi.box(ox, y, oz - 6.6, 4.5, .6, 1.2, 1, 0, col('#111'), col('#222')); Gi.box(ox, y + .6, oz - 6.8, 1.6, .5, .4, 1, 0, col('#151515'), col('#333')); // escenario y cabina
+  for (const x of [-.6, .6]) Gi.box(ox + x, y + 1.1, oz - 6.8, .25, .02, .25, 1, 0, col('#777'));
+  for (const [x, z] of [[-8, -2], [8, -2], [0, 3.5]]) Gi.box(ox + x, y, oz + z, .9, .8, .9, 1, 0, col('#ff2fb4'), col('#ffffff')); // tarimas de las gogós
+  Gi.box(ox + 10.5, y, oz + 2, .6, 1.1, 4, 1, 0, col('#111'), col('#7c4dff')); shelf(Gi, ox + 11.7, oz + 2, -Math.PI / 2, 3.5, 2, .25, 4, ['#2e7d32', '#ffb300', '#c62828', '#e0e0e0'], '#111'); // barra
+  sofa(Gi, ox - 10.5, oz + 4, Math.PI / 2, '#5e35b1', 1.6); sofa(Gi, ox - 10.5, oz - 1, Math.PI / 2, '#5e35b1', 1.6);
+  finishRoom(R);
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.2), new THREE.MeshBasicMaterial({ color: 0x7c4dff })); led.position.set(ox, y + 2.4, oz - 7.95); scene.add(led); NAVE.led = led;
+  NAVE.lasers = []; for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(.05, 14), new THREE.MeshBasicMaterial({ color: [0xff2fb4, 0x00e5ff, 0x76ff03][i % 3], transparent: true, opacity: .6, side: 2 })); l.position.set(ox - 5 + i * 2, y + 3, oz - 6); l.rotation.x = 1.2; scene.add(l); NAVE.lasers.push(l); }
+  // gogós y gente bailando
+  NAVE.dancers = [];
+  for (const [x, z] of [[-8, -2], [8, -2], [0, 3.5]]) { const g = personMesh(pickM(['#e91e63', '#111111', '#ffeb3b', '#00e5ff']), pickM(SKINS), pickM(['#111111', '#e91e63', '#ffffff']), pickM(['#2b1d14', '#c9a227', '#111']), { long: 1 }); g.position.set(ox + x, y + .82, oz + z); scene.add(g); NAVE.dancers.push({ g, ph: Math.random() * 6, gogo: 1, room: 'nave' }); }
+  for (let i = 0; i < 22; i++) { const g = personMesh(pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#2b1d14', '#c9a227', '#bbb'])); const x = ox + mr(-7, 7), z = oz + mr(-4.5, 5.5); g.position.set(x, y + .02, z); g.rotation.y = Math.atan2(ox - x, oz - 6.6 - z); scene.add(g); NAVE.dancers.push({ g, ph: Math.random() * 6, room: 'nave' }); }
+  ROOM_NAMES.nave = 'La Nave';
+  DOORS.push({ room: 'nave', x: ox, z: oz - 5.2, r: 1.6, label: 'Cabina del DJ', short: 'CABINA', act: () => djBoothDlg('nave') });
+  DOORS.push({ room: 'nave', x: ox, z: oz + 1.6, r: 2.4, label: 'Bailar en la pista', short: 'PERREAR', act: () => danceMini('la pista de La Nave') });
+  DOORS.push({ room: 'nave', x: ox - 8, z: oz - .6, r: 1.6, label: 'Bailar con la gogó', short: 'BAILAR', act: () => danceMini('la tarima, con la gogó') });
+  DOORS.push({ room: 'nave', x: ox + 9.4, z: oz + 2, r: 1.6, label: 'Pedir en la barra', short: 'BARRA', act: () => { SHOPS.nave = { t: 'Barra de La Nave', sub: 'Aquí no hay hora de cierre', items: ['cubata', 'chupito', 'cerveza', 'agua', 'bebidaE'] }; openShop('nave'); } });
+  DOORS.push({ room: 'nave', x: ox - 11.2, z: oz - 6.5, r: 1.4, label: 'Ir al baño con la peña', short: 'BAÑO', act: () => bathDlg('La Nave') });
+  DOORS.push({ room: 'nave', x: ox + 11.2, z: oz - 6.5, r: 1.4, label: 'Salir a fumar al patio', short: 'FUMAR', act: () => smokeDlg('el patio de La Nave') });
+}
+function naveDoor() {
+  const h = gHour(), late = h >= 1.5 && h < 9;
+  if (!late) return openDlg({ name: 'La Nave', text: 'Portón cerrado. Ni un ruido. Esto se abre cuando cierran los bares, y solo para los de dentro.', opts: [['Vale', closeDlg]] });
+  if (NAVE.inv < absHour() - 8 || NAVE.inv > absHour() + 1) {
+    const best = CHARS.filter(c => fr(c.id) >= 3).sort((a, b) => fr(b.id) - fr(a.id))[0];
+    return openDlg({ name: 'El de la puerta', text: pickM(['¿Y tú quién eres? Aquí no entra nadie sin que le invite alguien de dentro.', 'Esto es privado, chaval. Lista cerrada.', 'Si no te ha invitado nadie, date la vuelta.']) + (best ? ` (Quizá ${best.name} te pueda meter. Llévate bien con la gente.)` : ' (Hazte colega de la gente del pueblo y alguno te invitará.)'), opts: [['Me piro', closeDlg]] });
+  }
+  enterRoom('nave'); banner('LA NAVE', 'La fiesta sigue aquí', 2.5); try { addParty(10, 'Has entrado en La Nave'); } catch (e) { }
+}
+let naveChk = -1;
+function updNave(dt) {
+  if (!NAVE.led) return; const T = performance.now() / 1000;
+  if (S.inside === 'nave') { NAVE.led.material.color.setHSL((T * .1) % 1, .9, .5); for (let i = 0; i < NAVE.lasers.length; i++) NAVE.lasers[i].rotation.z = Math.sin(T * 1.3 + i) * .7;
+    for (const d of NAVE.dancers) { const b = Math.sin(T * 8.3 + d.ph); d.g.position.y = IY + (d.gogo ? .82 : .02) + Math.abs(b) * .07; d.g.rotation.y += Math.sin(T * 2 + d.ph) * .01; const [a1, a2] = d.g.userData.arms || []; if (a1) { a1.rotation.x = -1.6 + b * .5; a2.rotation.x = -1.6 - b * .5; } } }
+  // invitaciones: cada noche, a la 1:30, un colega te puede escribir
+  const ah = absHour(), key = Math.floor((ah - 1.5) / 24); const h = gHour();
+  if (h >= 1.5 && h < 2 && naveChk !== key) {
+    naveChk = key; const cands = CHARS.filter(c => fr(c.id) >= 3); if (!cands.length) return;
+    const c = cands.sort((a, b) => fr(b.id) - fr(a.id))[0], chance = Math.min(.9, .25 + fr(c.id) * .08 + ((S.party || 0) > 40 ? .2 : 0));
+    if (Math.random() < chance) { NAVE.inv = ah; banner('📱 ' + c.name, pickM(['Vente a La Nave, que esto sigue', 'Estamos en La Nave. Di que vienes conmigo', 'La Nave está reventada. Te meto yo']), 4); uiSnd('notif'); }
+  }
+}
+function danceMini(where) {
+  let n = 0, good = 0; const t0 = performance.now();
+  const step = () => { const ok = ((performance.now() - t0) / 1000 * 2.07) % 1; return ok < .22 || ok > .85; };
+  const round = () => {
+    if (n >= 6) { const p = good * 5; try { addParty(p, 'Has bailado'); } catch (e) { } S.fame = (S.fame || 0) + good; save(); closeDlg(); banner(good >= 5 ? '¡LA PISTA ES TUYA!' : good >= 3 ? '¡Bien bailado!' : 'Bailas como un mueble', where, 2.5); return; }
+    openDlg({ name: 'Bailando en ' + where, text: `Paso ${n + 1}/6 · Pulsa «¡Ahora!» justo cuando caiga el bajo (cada medio segundo). Aciertos: ${good}`, opts: [['¡Ahora!', () => { n++; if (step()) { good++; uiSnd('click'); } round(); }], ['Dejarlo', closeDlg]] });
+  };
+  round();
+}
+function bathDlg(where) {
+  const drugs = Object.keys(S.inv).filter(k => isDrug(k));
+  if (!drugs.length) return openDlg({ name: 'El baño de ' + where, text: 'Hay cola, un espejo roto y alguien hablando solo. No llevas nada para compartir.', opts: [['Salir', closeDlg]] });
+  openDlg({ name: 'El baño de ' + where, text: 'Os metéis unos cuantos en el baño. ¿Qué sacas para compartir?', opts: [...drugs.slice(0, 6).map(k => [ITEMS[k].n, () => {
+    useItem(k); try { addParty(15, 'Baño compartido'); } catch (e) { } for (const a of allies) frAdd(a.c.id, 1); S.fame = (S.fame || 0) + 2; save(); closeDlg();
+    hint(pickM(['Salís del baño como si nada. Nadie se lo cree.', 'Alguien aporrea la puerta: «¡¿Cuánto os queda?!»', 'Os hacéis una foto en el espejo. Mañana te arrepentirás.']), 3.5); }]), ['Mejor no', closeDlg]] });
+}
+function smokeDlg(where) {
+  const opts = [], has = k => S.inv[k];
+  for (const k of ['maria', 'polen', 'dry', 'hachis', 'tabaco']) if (has(k)) opts.push([`Sacar ${ITEMS[k].n.toLowerCase()} y pasarlo`, () => { S.inv[k]--; if (!S.inv[k]) delete S.inv[k]; if (k !== 'tabaco') try { addFx(ITEMS[k].fx || 'maria'); } catch (e) { } try { addParty(8, 'Fumando en la puerta'); } catch (e) { } for (const a of allies) frAdd(a.c.id, .6); save(); closeDlg(); hint(pickM(['Corrillo en la puerta. Se arregla el mundo en diez minutos.', 'Un vecino se asoma al balcón y os manda callar.', 'Te cuentan tres cotilleos del pueblo. Uno es sobre ti.']), 3.5); }]);
+  opts.push(['Solo charlar', () => { try { addParty(3, 'Charla en la puerta'); } catch (e) { } closeDlg(); hint('Te quedas en la puerta de charla. Hace frío.', 2.5); }], ['Volver dentro', closeDlg]);
+  openDlg({ name: 'En la puerta de ' + where, text: 'Fuera está medio bar fumando.', opts });
+}
+function partyDoors() {
+  for (const [room, name] of [['lillos', "el Lillo's"], ['cueva', 'el Valleyglesias'], ['gorito', 'Donde Gorito'], ['ortiz', 'Las Vegas']]) {
+    const R = ROOMS[room]; if (!R) continue;
+    DOORS.push({ room, x: R.ox - R.w / 2 + .8, z: R.oz - R.d / 2 + .8, r: 1.3, label: 'Ir al baño con la peña', short: 'BAÑO', act: () => bathDlg(name) });
+    DOORS.push({ room, x: R.ox + R.w / 2 - 1, z: R.oz + R.d / 2 - 1, r: 1.2, label: 'Salir a fumar a la puerta', short: 'FUMAR', act: () => smokeDlg(name) });
+    if (room !== 'ortiz') DOORS.push({ room, x: R.ox, z: R.oz - R.d / 2 + 1.3, r: 1.3, label: 'Cabina del DJ', short: 'CABINA', act: () => djBoothDlg(room) });
+  }
+}
+
+// ---------------------------------------------------------------------
+//  5 · BATALLA DE GALLOS EN EL ANFITEATRO (más o menos una vez al mes)
+// ---------------------------------------------------------------------
+const MCS = {
+  cacharra: { n: 'Cacharra', lines: [['Vengo de la Bola con el flow tranquilo, tú rapeas como quien pide un kilo.', 7], ['Me hablas de calle y vives en un chalet, tu madre te plancha hasta el gorro de lana.', 6], ['Yo no sé de balones, yo sé de barrio, tú sabes de mamá y del horario.', 8], ['Te tiemblan las rodillas como flan de la abuela, rapeas tan flojo que tu rima ni vuela.', 7]] },
+  quevedo: { n: 'Quevedo', lines: [['Rapeo cuando quiero, al precio que quiero. Si no te gusta, ahí está la puerta, caballero.', 8], ['Tú vendes humo, yo vendo chocolate. El mío al menos se come, el tuyo ni se bate.', 7], ['No me caes bien. No me cae bien nadie. Fin del verso. Siguiente.', 6], ['Mi tienda abre poco y aun así facturo más que tú en un año de esfuerzo.', 7]] },
+  kripto: { n: 'MC Kriptonita', lines: [['Soy la kriptonita de todos estos supermanes, rimas de acero y tú de flanes.', 7], ['Te debilito con un verso, te dejo en el suelo, como a Superman en un bar del pueblo.', 6], ['Del Pantano a la Coracera me conocen las piedras, tú no te conoce ni tu madre cuando te enredas.', 8], ['Mi flow es verde, brilla en la oscuridad, el tuyo es gris como un lunes de verdad.', 7]] },
+  alexis: { n: 'Alexis MC', lines: [['Polen en la mano, dry en el bolsillo, la vida se ve mejor desde el pasillo.', 6], ['Me lío un verso como me lío un porro: con calma, con arte y sin pedir socorro.', 8], ['Cristal no, que eso te come la cara; yo voy de maría, de la que no se para.', 7], ['La Oficina me conoce, el Rifino me fía, tú no tienes ni para una bolsita al día.', 7]] },
+};
+const BATTLE = { on: false };
+function battleDay(d = S.dayN || 0) { return d % 26 === 12; }
+function buildAnfiBattle() {
+  const A = POI.anfi; if (!A) return;
+  const G = new GB(), y = hgt(A.x, A.z); G.box(A.x, y, A.z - 2, 4, .5, 2, 1, 0, col('#3e2716'), col('#5d4037')); for (const x of [-3.6, 3.6]) G.box(A.x + x, y + .5, A.z - 3.6, .12, 2.6, .12, 1, 0, col('#222'));
+  G.box(A.x, y + 3, A.z - 3.6, 3.8, .3, .12, 1, 0, col('#111')); addMesh(G, matV);
+  const sp = textSprite('BATALLA DE GALLOS', 1, '#ffd23f', 'rgba(0,0,0,.85)'); sp.position.set(A.x, y + 4, A.z - 3.6); scene.add(sp); BATTLE.sign = sp;
+  DOORS.push({ x: A.x, z: A.z + 1, r: 3, get label() { return battleDay() ? 'Batalla de gallos · sentarte en el jurado' : 'Anfiteatro'; }, short: 'GALLOS', act: () => {
+    const h = gHour(); if (!battleDay() || h < 20 || h >= 24) return openDlg({ name: 'Anfiteatro', text: 'Un cartel: «Próxima batalla de gallos: día ' + nextBattle() + '. 21:00. Jurado: tú (si te atreves)».', opts: [['Vale', closeDlg]] });
+    if (S.battleDone === S.dayN) return hint('La batalla de esta noche ya ha terminado', 2.5); startBattle(); } });
+}
+function nextBattle() { for (let d = S.dayN || 0; d < (S.dayN || 0) + 40; d++) if (battleDay(d)) return DIAS[d % 7] + ' (dentro de ' + (d - (S.dayN || 0)) + ' días)'; return '?'; }
+function startBattle() {
+  BATTLE.on = true; BATTLE.bracket = [['cacharra', 'kripto'], ['quevedo', 'alexis']]; BATTLE.round = 0; BATTLE.winners = []; BATTLE.agree = 0;
+  playCine([orbitShot(POI.anfi, 16, 7, 0, 1.2, 5, 'Presentador', '¡Bienvenidos a la batalla de gallos de San Martín! Esta noche el jurado es… ¡{n}!')], () => battle(BATTLE.bracket[0][0], BATTLE.bracket[0][1]));
+}
+function battle(a, b) {
+  const A = MCS[a], B = MCS[b], la = [...A.lines].sort(() => Math.random() - .5).slice(0, 2), lb = [...B.lines].sort(() => Math.random() - .5).slice(0, 2);
+  const sa = la.reduce((s, l) => s + l[1], 0) + mr(-1.5, 1.5), sb = lb.reduce((s, l) => s + l[1], 0) + mr(-1.5, 1.5);
+  const txt = `🎤 ${A.n}: «${la[0][0]}»\n«${la[1][0]}»\n\n🎤 ${B.n}: «${lb[0][0]}»\n«${lb[1][0]}»\n\nEl público: ${sa > sb + 1 ? 'más ruido para ' + A.n : sb > sa + 1 ? 'más ruido para ' + B.n : 'dividido'}.`;
+  const vote = w => () => {
+    const crowd = sa >= sb ? a : b, agree = w === crowd || Math.abs(sa - sb) < 1; BATTLE.agree += agree ? 1 : 0;
+    S.fame = Math.max(0, (S.fame || 0) + (agree ? 4 : -3)); if (w === 'cacharra' || w === 'quevedo') frAdd(w, .5);
+    dlgText('Presentador', `¡El jurado da la victoria a ${MCS[w].n}! ${agree ? 'El anfiteatro aplaude.' : 'Abucheos… «¡Jurado comprado!»'}`);
+    BATTLE.winners.push(w); setOpts([['Siguiente', () => { closeDlg(); nextBattleRound(); }]]);
+  };
+  openDlg({ name: `${A.n} vs ${B.n}`, text: txt, opts: [[`Gana ${A.n}`, vote(a)], [`Gana ${B.n}`, vote(b)], ['Réplica (otra ronda)', () => battle(a, b)]] });
+}
+function nextBattleRound() {
+  BATTLE.round++;
+  if (BATTLE.round === 1) return battle(BATTLE.bracket[1][0], BATTLE.bracket[1][1]);
+  if (BATTLE.round === 2) { banner('¡LA FINAL!', MCS[BATTLE.winners[0]].n + ' contra ' + MCS[BATTLE.winners[1]].n, 2.5); return setTimeout(() => battle(BATTLE.winners[0], BATTLE.winners[1]), 2600); }
+  const champ = BATTLE.winners[2]; BATTLE.on = false; S.battleDone = S.dayN; S.money += 50; updMoney(); save();
+  banner('🏆 ' + MCS[champ].n.toUpperCase(), 'Campeón de la batalla de gallos · +50 € por hacer de jurado', 4);
+}
+
+// ---------------------------------------------------------------------
+//  6 · FURTI SIEMPRE EMPIEZA CON «UMM»
+// ---------------------------------------------------------------------
+function hookFurti() {
+  const um = (n, t) => n && /^Furti/.test(n) && typeof t === 'string' && !/^umm/i.test(t) ? 'Umm… ' + t : t;
+  const oD = dlgText; dlgText = (n, t, ...r) => oD(n, um(n, t), ...r);
+  const oO = openDlg; openDlg = o => oO(o && o.name ? Object.assign({}, o, { text: um(o.name, o.text) }) : o);
+}
+
+// ---------------------------------------------------------------------
+//  7 · NIVEL GÁNSTER MÁS DIFÍCIL
+// ---------------------------------------------------------------------
+function hookGang() {
+  const oG = gangAdd;
+  gangAdd = function (n) {
+    const g = S.gang || 0, done = Object.keys(S.done || {}).length;
+    if (n > 0) n *= Math.max(.12, .55 * (1 - g / 120)); // cuanto más alto, más cuesta subir
+    let cap = 100; if (done < 10) cap = 59; else if (done < 25 || (S.money || 0) < 20000) cap = 84; // Gánster: 10 misiones · Capo: 25 misiones y 20.000 €
+    if (n > 0 && g + n > cap) { n = Math.max(0, cap - g); if (!S.capHint || S.capHint !== cap) { S.capHint = cap; hint(cap === 59 ? 'Para ser Gánster de verdad necesitas al menos 10 misiones hechas' : 'Para ser Capo de San Martín: 25 misiones hechas y 20.000 € en el bolsillo', 4); } }
+    return oG(n);
+  };
+  if ((S.gang || 0) > 59 && Object.keys(S.done || {}).length < 10) S.gang = 59;
+}
+let gangDecayDay = -1;
+function updGangDecay() { if (gangDecayDay === S.dayN) return; if (gangDecayDay >= 0 && !S.crimeToday && (S.gang || 0) > 5) S.gang = Math.max(0, S.gang - 1.5); gangDecayDay = S.dayN; S.crimeToday = false; }
+
+// ---------------------------------------------------------------------
+//  8 · JUANJO, SUS DROGAS RARAS, LA FÁBRICA DEL DUENDE Y EL OPIO
+// ---------------------------------------------------------------------
+ITEMS.juanjo = { n: 'Pastilla de Juanjo (???)', p: 30, k: 'droga' };
+ITEMS.opio = { n: 'Opio', p: 70, k: 'droga', fx: 'keta' };
+const JUANJO_L = ['En el 89 vi un ovni encima del pantano. Me guiñó un ojo. Desde entonces no duermo los martes.', 'Las piedras de la Coracera tienen memoria, tío. Si les pones la oreja te cuentan cosas del siglo XV.', 'Yo fabriqué una pastilla en el 97 que te hacía oír los colores. El azul decía cosas feas.', 'Una vez un duende me llevó a su fábrica. Tenía contrato indefinido. Me escapé por el conducto del aire.', 'Los chopos del parque se comunican de noche. Lo sé porque me lo dijo un chopo.', 'Antes aquí había un tren. Yo me subí una vez y salí en 2003. No sé qué pasó en medio.'];
+let juanjo = null, weird = null;
+function buildJuanjo() {
+  const p = roadPointNear(POI.costaneras ? { x: POI.costaneras.x + 8, z: POI.costaneras.z + 6 } : { x: 60, z: 20 });
+  juanjo = mkChar({ id: 'juanjo', name: 'Juanjo', x: p.x, z: p.z, look: ['#556b2f', '#e0ac83', '#4e342e', '#5d4037'], acc: ['gafas'], lines: JUANJO_L.slice(),
+    extra: () => [
+      ['¿Tienes algo de lo tuyo? (30 €)', () => { if (S.money < 30) return dlgText('Juanjo', 'Sin pasta no hay viaje, colega. Los viajes cuestan.'); S.money -= 30; updMoney(); S.inv.juanjo = (S.inv.juanjo || 0) + 1; save(); dlgText('Juanjo', pickM(['Toma. No sé lo que hace. Cada vez hace una cosa. Eso es lo bonito.', 'Esta la he hecho con una receta de mi abuela y un manual de química del 74.', 'Si ves un duende, salúdale de mi parte. Me debe dinero.'])); }],
+      ...(S.opioDone ? [['Venderle opio de la plantación (60 €)', () => { if (!S.inv.opio) return dlgText('Juanjo', 'No traes nada. Ve a la plantación, que las flores no se recogen solas.'); S.inv.opio--; if (!S.inv.opio) delete S.inv.opio; S.money += 60; updMoney(); save(); dlgText('Juanjo', 'Ufff… esto es material del bueno. Del de antes.'); }]] : []),
+    ] });
+  // melena larga
+  const hair = new THREE.Mesh(BOX, new THREE.MeshLambertMaterial({ color: 0x5d4037 })); hair.scale.set(.27, .45, .12); hair.position.set(0, 1.47, -.1); juanjo.g.add(hair);
+  juanjo.nextWp = c => ({ x: c.hx + mr(-10, 10), z: c.hz + mr(-10, 10) });
+  // la fábrica del duende
+  const R = roomShell('fabrica', 39, 18, 12, '#3b2f4a', '#1e1a24', '#140f1a'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  for (let i = 0; i < 4; i++) { G.box(ox - 6 + i * 4, y, oz - 3, 1, 1.6, .8, 1, 0, col('#5d6d7e'), col('#76ff03')); G.box(ox - 6 + i * 4, y + 1.6, oz - 3, .2, 1, .2, 1, 0, col('#3e4a59')); } // máquinas
+  G.box(ox, y, oz + 1, 8, .7, .5, 1, 0, col('#263238'), col('#455a64')); // cinta transportadora
+  for (let i = 0; i < 12; i++) G.box(ox - 7 + i * 1.3, y + .7, oz + 1, .18, .12, .18, 1, 0, col(pickM(['#ff2fb4', '#76ff03', '#00e5ff', '#ffd23f'])));
+  for (let i = 0; i < 6; i++) G.box(ox - 8 + i * .8, y, oz + 4.5, .35, .9, .35, 1, 0, col('#33691e')); // barriles
+  finishRoom(R); glow(ox, y + 3.38, oz, 10, 2, 0x76ff03);
+  wallSign('FÁBRICA DE DROGAS · Prohibido salir', ox, y + 2.6, oz - 5.97, 0, 5, .7, '#76ff03', '#140f1a');
+  for (let i = 0; i < 5; i++) { const g = personMesh('#2e7d32', '#7cb342', '#1b5e20', '#ff3d00'); g.scale.set(.55, .55, .55); g.position.set(ox - 6 + i * 3, y, oz - 1.6); scene.add(g); }
+  const boss = roomNPC('fabrica', ox, oz - 1.2, 0, ['#2e7d32', '#7cb342', '#1b5e20', '#ff3d00'], 'El duende jefe'); boss.g.scale.set(.6, .6, .6);
+  boss.talk = () => openDlg({ name: 'El duende jefe', text: '¡Nuevo empleado! Aquí se trabaja 25 horas al día. El sueldo son caramelos. ¿Algo que decir?', opts: [
+    ['Trabajar un turno (te pagan en caramelos… y 40 €)', () => { closeDlg(); skipHours(3); S.money += 40; updMoney(); S.inv.chuches = (S.inv.chuches || 0) + 3; save(); banner('TURNO TERMINADO', 'Te pagan 40 € y 3 bolsas de chuches', 2.5); }],
+    ['Escaparme por el conducto del aire', () => { closeDlg(); exitRoom(); banner('¡TE HAS ESCAPADO!', 'Te despiertas en la calle. Te duele la cabeza.', 3); }]] });
+  ROOM_NAMES.fabrica = 'La fábrica del duende';
+  // la plantación de opio (se desbloquea con la misión)
+  const P = roomShell('opio', 40, 16, 12, '#2e2e2e', '#3e2a1a', '#1a1a1a'), Gp = P.G, px = P.ox, pz = P.oz;
+  for (let r = 0; r < 4; r++) { Gp.box(px, y, pz - 3.6 + r * 2.4, 6.5, .35, .45, 1, 0, col('#4e342e'), col('#3e2a1a')); for (let i = 0; i < 18; i++) { const x = px - 6 + i * .7, z = pz - 3.6 + r * 2.4; Gp.box(x, y + .35, z, .02, .5, .02, 1, 0, col('#558b2f')); Gp.box(x, y + .85, z, .07, .05, .07, 1, 0, col(i % 3 ? '#e53935' : '#f48fb1')); } }
+  finishRoom(P); for (let i = 0; i < 4; i++) glow(px, y + 2.6, pz - 3.6 + i * 2.4, 12, .25, 0xff00ff);
+  ROOM_NAMES.opio = 'La macroplantación de Juanjo';
+  DOORS.push({ room: 'opio', x: px, z: pz - 1, r: 3, label: 'Recoger la cosecha', short: 'RECOGER', act: () => { if (S.opioHarvest === S.dayN) return hint('Hoy ya has recogido. Las flores necesitan un día.', 2.5); S.opioHarvest = S.dayN; S.inv.opio = (S.inv.opio || 0) + 3; save(); banner('COSECHA', '+3 de opio. Juanjo te lo compra a 60 € cada uno', 3); } });
+  qPOI('q_campo_opio', 'Campo de amapolas', 900, -650); qPOI('q_juanjo_casa', 'Casa de Juanjo', p.x + 30, p.z + 25);
+  placeDoor('opio', POI.q_juanjo_casa.x, POI.q_juanjo_casa.z, 'La macroplantación de Juanjo', 'ENTRAR', () => { if (!S.opioDone) return openDlg({ name: 'Casa de Juanjo', text: 'La persiana está bajada. Dentro se oye un ventilador enorme.', opts: [['Vale', closeDlg]] }); enterRoom('opio'); }, 'CASA DE JUANJO', 'rgba(60,20,60,.9)');
+  addSideQ21({ id: 'opio', giver: 'juanjo', name: 'Las flores de Juanjo', pay: 400,
+    offer: 'Escucha… a las afueras, pasado el pantano, hay un campo de amapolas que nadie mira. Corta todas las que puedas y tráelas a mi casa. Vamos a montar la macroplantación más grande de la Sierra Oeste. Bajo techo, con luces. Como en el 82, pero bien.',
+    steps: [
+      { to: 'q_campo_opio', txt: 'Ve al campo de amapolas a las afueras', k: 1.3, done: 'Cortas un saco entero de amapolas. Una abeja te mira mal.' },
+      { to: 'q_juanjo_casa', txt: 'Llévale las flores a casa de Juanjo sin que te pare nadie', k: 1.2, heat: .5 },
+    ], after: () => { S.opioDone = true; save(); banner('MACROPLANTACIÓN', 'Ya puedes entrar en casa de Juanjo y recoger cada día', 3.5); } });
+}
+function useJuanjo() {
+  const r = Math.random();
+  if (r < .3) { weird = { k: 'gigante', t: 60 }; player.g.scale.set(2.4, 2.4, 2.4); camS.dist = 7; banner('¡ERES GIGANTE!', 'La gente te ve como un edificio con patas', 3); }
+  else if (r < .65) { weird = { k: 'ovnis', t: 75, objs: [] }; banner('¿¡QUÉ ES ESO!?', 'Hay ovnis encima de San Martín y bichos verdes por la calle', 3);
+    for (let i = 0; i < 4; i++) { const u = new THREE.Group(); const d = new THREE.Mesh(new THREE.CylinderGeometry(3, 4.2, .9, 20), new THREE.MeshLambertMaterial({ color: 0x9e9e9e })); const c = new THREE.Mesh(new THREE.SphereGeometry(1.6, 14, 10, 0, 6.28, 0, 1.5), new THREE.MeshBasicMaterial({ color: 0x76ff03, transparent: true, opacity: .7 })); c.position.y = .4; u.add(d, c); u.position.set(player.x + mr(-60, 60), 45 + i * 6, player.z + mr(-60, 60)); scene.add(u); weird.objs.push({ o: u, ph: i }); }
+    for (let i = 0; i < 6; i++) { const g = personMesh('#33691e', '#76ff03', '#1b5e20', '#000'); g.scale.set(.7, .7, .7); const x = player.x + mr(-12, 12), z = player.z + mr(-12, 12); g.position.set(x, hgt(x, z), z); scene.add(g); weird.objs.push({ o: g, walk: 1, ph: Math.random() * 6 }); } }
+  else if (r < .85) { banner('UN DUENDE TE AGARRA DEL PIE…', 'Todo se vuelve verde', 2.5); setTimeout(() => { const R = ROOMS.fabrica; S.ret = { x: player.x, z: player.z }; S.inside = 'fabrica'; player.x = R.spawn.x; player.z = R.spawn.z; player.y = IY; S.clampP = R.plat; fade(); hint('Estás en la fábrica de drogas del duende', 3); }, 1800); }
+  else { weird = { k: 'reves', t: 40 }; banner('EL MUNDO SE DA LA VUELTA', 'Literalmente', 2.5); }
+}
+function updWeird(dt) {
+  if (!weird) return; weird.t -= dt; const T = performance.now() / 1000;
+  if (weird.k === 'reves') camera.rotation.z = Math.PI * Math.min(1, (40 - weird.t) / 3) * (weird.t > 3 ? 1 : weird.t / 3);
+  if (weird.objs) for (const w of weird.objs) { if (w.walk) { w.o.position.x += Math.sin(T + w.ph) * dt * 1.5; w.o.position.z += Math.cos(T * .7 + w.ph) * dt * 1.5; w.o.position.y = hgt(w.o.position.x, w.o.position.z); animWalk(w.o, T * 8 + w.ph, 1, 0); } else { w.o.rotation.y += dt * 2; w.o.position.x += Math.sin(T * .5 + w.ph) * dt * 4; } }
+  if (weird.t <= 0) { if (weird.k === 'gigante') { player.g.scale.set(1, 1, 1); camS.dist = 4; } if (weird.objs) for (const w of weird.objs) scene.remove(w.o); hint('El efecto de la pastilla de Juanjo se pasa… ¿o no?', 3); weird = null; }
+}
+
+// ---------------------------------------------------------------------
+//  9 · FIESTAS EN PELAYOS: ligar con las de allí y pelea con los pelayeros
+// ---------------------------------------------------------------------
+const PELF = { on: false, crowd: [], girls: [] };
+function pelayosNight() { const wd = (S.dayN || 0) % 7, h = gHour(); return (wd === 4 || wd === 5) && (h >= 22 || h < 4); }
+function buildPelayosFiesta() {
+  if (!POI.pelayos) return; const P = roadPointNear({ x: POI.pelayos.x + 10, z: POI.pelayos.z }), y = hgt(P.x, P.z);
+  const G = new GB(); G.box(P.x, y, P.z - 8, 5, 1, 2.5, 1, 0, col('#263238'), col('#37474f')); for (const x of [-4.8, 4.8]) G.box(P.x + x, y + 1, P.z - 9.8, .12, 3.4, .12, 1, 0, col('#111')); G.box(P.x, y + 4.4, P.z - 9.8, 5, .25, .15, 1, 0, col('#111'));
+  G.box(P.x + 9, y, P.z, .6, 1.1, 2.5, 1, 0, col('#5d4037'), col('#efebe9')); PELF.stage = addMesh(G, matV); PELF.stage.visible = false; PELF.P = P;
+  PELF.bulbs = []; for (let i = 0; i < 16; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.12, 6, 4), new THREE.MeshBasicMaterial({ color: [0xffd23f, 0xff2fb4, 0x00e5ff, 0x76ff03][i % 4] })); b.position.set(P.x - 12 + i * 1.6, y + 4.6 + Math.sin(i) * .3, P.z - 2); b.visible = false; scene.add(b); PELF.bulbs.push(b); }
+  for (let i = 0; i < 26; i++) { const g = personMesh(pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#2b1d14', '#c9a227', '#bbb'])); const x = P.x + mr(-9, 9), z = P.z + mr(-5, 4); g.position.set(x, hgt(x, z), z); g.rotation.y = Math.atan2(P.x - x, P.z - 8 - z); g.visible = false; scene.add(g); PELF.crowd.push({ g, ph: Math.random() * 6 }); }
+  const names = ['Andrea', 'Lucía', 'Paula'];
+  names.forEach((n, i) => { const c = mkChar({ id: 'pel_' + n.toLowerCase(), name: n + ' (de Pelayos)', x: P.x - 4 + i * 4, z: P.z + 2, look: [pickM(['#e91e63', '#7e57c2', '#26a69a', '#ffb300']), pickM(SKINS), pickM(['#111', '#37474f', '#ffffff']), pickM(['#2b1d14', '#c9a227', '#111'])],
+    lines: ['¿Tú eres de San Martín? Se nota.', 'Aquí en Pelayos las fiestas son mejores, no lo niegues.', 'Si viene mi primo, tú y yo no hemos hablado.'],
+    extra: () => [['Intentar ligar', () => ligar(n)], ['Invitarla a algo (5 €)', () => { if (S.money < 5) return dlgText(n, 'Si no tienes ni para una caña…'); S.money -= 5; updMoney(); S.ligue = (S.ligue || 0) + 1; save(); dlgText(n, pickM(['Bueno, vale. Pero solo una.', 'Qué detalle. Los de aquí no invitan nunca.'])); }]] });
+    c.hidden = true; c.g.visible = false; PELF.girls.push(c); });
+}
+function ligar(n) {
+  const chance = .25 + Math.min(.4, (S.fame || 0) / 400) + Math.min(.2, (S.ligue || 0) * .07) + ((S.party || 0) > 50 ? .1 : 0);
+  if (Math.random() < chance) { dlgText(n, pickM(['Jajaja, eres un payaso. Toma, mi Insta. Pero no me escribas a las 4.', 'Vale, me has caído bien. Bailamos uno.', 'Mira, igual sí. Pero que no se entere nadie de Pelayos.'])); S.fame = (S.fame || 0) + 5; save(); setTimeout(() => pelayerosAngry(), 2500); }
+  else dlgText(n, pickM(['Ni de coña. Pero gracias por intentarlo.', 'Jajaja no. Siguiente.', 'Eso se lo dices a todas, ¿verdad?']));
+}
+function pelayerosAngry() {
+  if (PELF.fight) return; PELF.fight = true; closeDlg(); banner('¡LOS PELAYEROS!', '«¿Qué haces tú hablando con nuestra gente?»', 3); uiSnd('fail');
+  const P = PELF.P; for (let i = 0; i < 4; i++) { const b = newPelayero(P.x + mr(-6, 6), P.z + mr(5, 9), true); b.st = 'fight'; }
+  if (allies.length) hint('Tus colegas se ponen a tu lado. Esto se lía.', 3);
+  setTimeout(() => PELF.fight = false, 60000);
+}
+function updPelayos(dt) {
+  if (!PELF.P) return; const on = pelayosNight();
+  if (on !== PELF.on) { PELF.on = on; PELF.stage.visible = on; for (const b of PELF.bulbs) b.visible = on; for (const c of PELF.crowd) c.g.visible = on; for (const g of PELF.girls) { g.hidden = !on; g.g.visible = on; } if (on && Math.hypot(player.x - PELF.P.x, player.z - PELF.P.z) < 500) hint('Esta noche hay fiestas en Pelayos de la Presa', 3); }
+  if (!on || Math.hypot(player.x - PELF.P.x, player.z - PELF.P.z) > 120) return; const T = performance.now() / 1000;
+  for (const c of PELF.crowd) { const b = Math.sin(T * 7.5 + c.ph); c.g.position.y = hgt(c.g.position.x, c.g.position.z) + Math.abs(b) * .06; const a = c.g.userData.arms; if (a) { a[0].rotation.x = -1.4 + b * .5; a[1].rotation.x = -1.4 - b * .5; } }
+}
+
+// ---------------------------------------------------------------------
+//  10 · CONGUI, EL BORRACHO DEL PUEBLO
+// ---------------------------------------------------------------------
+let congui = null, conguiT = 0;
+function buildCongui() {
+  const p = roadPointNear(POI.corredera || { x: 0, z: 0 });
+  congui = mkChar({ id: 'congui', name: 'Congui', x: p.x + 6, z: p.z + 4, look: ['#8d6e63', '#d7a27f', '#4e342e', '#9e9e9e'],
+    lines: ['¡Eeeh, tú! ¿Tú eres el de… el de… bueno, da igual. ¡Salud!', 'El vino de cartón es lo mejor que ha inventado el ser humano. Después del cartón.', 'Yo antes era el más guapo de San Martín. Pregúntale a tu madre. Bueno, mejor no.', 'Que no estoy borracho, que el suelo está torcido.', 'Una vez escondí una cosa en 1998 y no me acuerdo dónde. Bueno, sí me acuerdo. Pero no te lo digo. Bueno, sí.'] });
+  const box = new THREE.Mesh(BOX, new THREE.MeshLambertMaterial({ color: 0x7b1fa2 })); box.scale.set(.08, .18, .06); box.position.set(.28, .95, .1); congui.g.add(box);
+  congui.nextWp = c => ({ x: c.hx + mr(-6, 6), z: c.hz + mr(-6, 6) });
+  qPOI('q_congui_tesoro', 'Lo que escondió Congui', (POI.chopera || POI.corredera).x + 18, (POI.chopera || POI.corredera).z - 10);
+  POI.q_congui = { id: 'q_congui', name: 'Congui', x: congui.x, z: congui.z, kind: 'q', rp: { x: congui.x, z: congui.z } };
+  addSideQ21({ id: 'congui', giver: 'congui', name: 'Un vinito pa\' Congui', pay: 50,
+    offer: '¡Oye, oye! Hazme un favor… tráeme un vinito de cartón, que se me ha acabado. Y si me lo traes… te cuento dónde escondí una cosa en el 98. Palabra de Congui.',
+    steps: [
+      { txt: 'Compra un vino de cartón (Ayu o cualquier tienda de alimentación)', custom: { upd: () => (S.inv.vino || 0) > 0 } },
+      { to: 'q_congui', txt: 'Llévale el vino a Congui (no para quieto)', k: 1 , done: 'Congui: «¡Mi vida! Vale, vale: en la Chopera, detrás del tercer árbol. O del cuarto.»' },
+      { to: 'q_congui_tesoro', txt: 'Busca lo que escondió Congui en la Chopera', k: 1.2, done: 'Desentierras una lata de galletas con 200 € en pesetas… y 200 € en euros.' },
+    ], after: () => { if (S.inv.vino) { S.inv.vino--; if (!S.inv.vino) delete S.inv.vino; } S.money += 200; updMoney(); save(); } });
+}
+function updCongui(dt) {
+  if (!congui) return; const T = performance.now() / 1000;
+  congui.g.rotation.z = Math.sin(T * 1.7) * .14; // se tambalea
+  if (congui.moving) congui.g.rotation.y += Math.PI / 2 * .02; // anda de lado
+  if (POI.q_congui) { POI.q_congui.x = congui.x; POI.q_congui.z = congui.z; POI.q_congui.rp = { x: congui.x, z: congui.z }; }
+  conguiT -= dt; if (conguiT > 0) return; conguiT = mr(70, 140);
+  if (Math.hypot(player.x - congui.x, player.z - congui.z) < 60) { conguiT = 20; return; }
+  const spots = ['corredera', 'corredera', 'estacion', 'bola2', 'iglesia', 'toros', 'chopera', 'costaneras', 'supeco'].map(k => POI[k]).filter(Boolean), t = pickM(spots), q = roadPointNear({ x: t.x + mr(-10, 10), z: t.z + mr(-10, 10) });
+  congui.x = congui.hx = q.x; congui.z = congui.hz = q.z; congui.g.position.set(q.x, hgt(q.x, q.z) + .08, q.z);
+  congui.lying = Math.random() < .4; congui.g.rotation.x = congui.lying ? -1.45 : 0; if (congui.lying) congui.g.position.y = hgt(q.x, q.z) + .25;
+}
+
+// ---------------------------------------------------------------------
+//  11 · YISUS Y SUS GRAFFITIS (easter egg) · invitar a fumar a Yisus, Fonsi y Papi
+// ---------------------------------------------------------------------
+function graffitiTex() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+  g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round'; const w = (n = 3) => mr(-n, n);
+  g.beginPath(); g.ellipse(110 + w(), 120 + w(), 58, 74, w(.1), 0, 6.3); g.stroke(); // cabeza
+  for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(70 + i * 18, 56 + w()); g.lineTo(78 + i * 18 + w(4), 24 + w(6)); g.stroke(); } // pelos de punta
+  for (const ex of [88, 132]) { g.beginPath(); g.arc(ex + w(), 108 + w(), 16, 0, 6.3); g.stroke(); g.beginPath(); g.arc(ex + 4, 110, 4, 0, 6.3); g.fillStyle = '#fff'; g.fill(); } // ojos saltones
+  g.beginPath(); g.moveTo(110, 120); g.quadraticCurveTo(100 + w(), 146, 116, 146); g.stroke(); // nariz
+  g.beginPath(); g.arc(110, 160, 26, .2, 2.9); g.stroke(); // sonrisa
+  g.lineWidth = 5; g.font = 'italic 900 38px sans-serif'; g.fillStyle = '#fff'; g.save(); g.translate(150, 222); g.rotate(-.18); g.fillText('Yisus', 0, 0); g.restore();
+  g.beginPath(); g.moveTo(150, 232); g.lineTo(236, 214); g.stroke(); // subrayado de la firma
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+}
+const YISUS = { spots: [], met: false };
+let yisus = null, yisusMoto = null, yisusAudio = null;
+function buildYisus() {
+  const keys = ['corredera', 'estacion', 'bola2', 'chopera', 'costaneras', 'piscina', 'toros', 'ies', 'supeco', 'iglesia'];
+  const mat = new THREE.MeshBasicMaterial({ map: graffitiTex(), transparent: true, depthWrite: false }), cont = new THREE.MeshLambertMaterial({ color: 0x2e7d32 });
+  for (const k of keys) { const p0 = POI[k]; if (!p0) continue; const r = nearSeg(p0.x + 8, p0.z + 8, 60, s => s.drive); if (!r) continue; const s = r.s, off = s.w / 2 + 1.3, x = s.ax + s.dx * r.t - s.dz * off, z = s.az + s.dz * r.t + s.dx * off, y = hgt(x, z), yaw = Math.atan2(s.dx, s.dz);
+    const c = new THREE.Mesh(BOX, cont); c.scale.set(1.1, 1.45, 1.6); c.position.set(x, y + .72, z); c.rotation.y = yaw; scene.add(c); addBld({ x, z, hw: .55, hd: .8, c: Math.cos(yaw), s: -Math.sin(yaw), top: y + 1.45 });
+    for (const sg of [1, -1]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95), mat); d.position.set(x + Math.cos(yaw) * .57 * sg, y + .82, z - Math.sin(yaw) * .57 * sg); d.rotation.y = yaw + Math.PI / 2 * sg; scene.add(d); }
+    YISUS.spots.push({ x: x + Math.sin(yaw + Math.PI / 2) * 1.6, z: z + Math.cos(yaw + Math.PI / 2) * 1.6, name: p0.name }); }
+  const sp = YISUS.spots[0] || { x: 0, z: 0 };
+  yisus = mkChar({ id: 'yisus', name: 'Yisus', x: sp.x, z: sp.z, look: ['#212121', '#d9a066', '#37474f', '#111'], opt: { cap: '#c62828' },
+    lines: ['Pinto donde soy feliz. Así cuando paso por ahí, el sitio me devuelve la sonrisa.', '¿Has visto mi cara en el contenedor de la Estación? Esa la hice un día de lluvia.', 'El spray blanco es el más sincero. No engaña.', 'La moto y la música a tope. Así se piensa mejor.'],
+    extra: () => [smokeOpt('yisus', ['maria', 'polen', 'dry', 'hachis'], 'Yisus', ['Uff, gracias, tío. Esto me inspira para el próximo.', 'Fumando así me salen las mejores caras.'])] });
+  yisus.hidden = true; yisus.g.visible = false;
+  const spray = new THREE.Mesh(BOX, new THREE.MeshLambertMaterial({ color: 0xffffff })); spray.scale.set(.05, .16, .05); spray.position.set(.28, 1.1, .2); yisus.g.add(spray);
+  yisusMoto = new THREE.Mesh(bikeGeo('moto', '#111111'), matV); yisusMoto.visible = false; scene.add(yisusMoto);
+  yisusAudio = new Audio('music/thugs.mp3'); yisusAudio.loop = true; yisusAudio.volume = 0;
+  if (S.yisusDay === undefined) { S.yisusDay = (S.dayN || 0) + 1 + Math.floor(Math.random() * 6); save(); }
+  YISUS.met = !!S.yisusMet;
+  const YM = [
+    { id: 'yisus_spray', name: 'Sprays para Yisus', offer: 'Me he quedado sin blanco. En Decoraciones San Martín tienen. Tráeme unos cuantos y te hago una cara en tu honor.', steps: [{ to: 'd_' + (PLACE_DOORS.find(p => /Decoraciones/.test(p.n)) || { id: 'pl0' }).id, txt: 'Compra sprays blancos en Decoraciones San Martín', k: 1.2, done: 'Te llevas seis sprays blancos. La dependienta sospecha.' }, { to: 'q_yisus', txt: 'Llévale los sprays a Yisus', k: 1.2 }] },
+    { id: 'yisus_deposito', name: 'Una cara en el depósito', offer: 'Quiero pintar en el depósito de agua, que se ve desde todo el pueblo. Tú vigila que no venga la poli mientras pinto.', steps: [{ to: 'q_deposito', txt: 'Ve con Yisus al depósito de agua', k: 1.3, done: 'Yisus empieza a pintar. Tú vigilas.' }, { to: 'q_deposito', txt: 'Vigila mientras pinta (no te alejes)', k: .9, heat: .6, done: '¡Ya está! Una cara enorme sonríe al pueblo.' }] },
+    { id: 'yisus_moto', name: 'Ruta con Yisus', offer: 'Súbete, que nos vamos al Pantano con la música a tope. Llegamos antes de que se ponga el sol.', steps: [{ to: 'pantano', txt: 'Llega al Pantano con Yisus antes del atardecer', k: 1.5, done: 'Llegáis con el sol cayendo. Yisus pinta una cara pequeñita en una piedra.' }] },
+  ];
+  qPOI('q_deposito', 'Depósito de agua', 260, -330); POI.q_yisus = { id: 'q_yisus', name: 'Yisus', x: sp.x, z: sp.z, kind: 'q', rp: { x: sp.x, z: sp.z } };
+  for (const m of YM) addSideQ21(Object.assign({ giver: 'yisus', pay: 200, after: () => { frAdd('yisus', 1); } }, m));
+  // Fonsi y Papi también se hacen colegas si los invitas
+  for (const [id, items, name, rep] of [['fonsi', ['maria', 'polen', 'dry', 'hachis'], 'Fonsi', ['¡Este es de los míos!', 'Hombre, así sí. Siéntate, siéntate.']], ['papi', ['tussi'], 'Papi', ['😹 ¡¡Eso es, eso es!!', '😹 Tú sí que sabes, chaval.']]]) {
+    const c = chr(id); if (!c) continue; const old = c.extra; c.extra = cc => { const o = old ? old(cc) : []; o.push(smokeOpt(id, items, name, rep)); return o; };
+  }
+}
+function smokeOpt(id, items, name, rep) {
+  return [id === 'papi' ? 'Invitarle a tussi' : 'Invitarle a fumar', () => {
+    const k = items.find(i => S.inv[i]); if (!k) return dlgText(name, id === 'papi' ? '¿Y el tussi? Si no traes nada no me hagas ilusiones.' : 'Si no llevas nada, ¿a qué me invitas, al aire?');
+    S.inv[k]--; if (!S.inv[k]) delete S.inv[k]; try { addFx(ITEMS[k].fx || k); } catch (e) { } frAdd(id, 1.2); save(); dlgText(name, pickM(rep));
+  }];
+}
+let yisusT = 0;
+function updYisus(dt) {
+  if (!yisus) return; const h = gHour(), T = performance.now() / 1000;
+  if (!S.yisusMet) {
+    const today = S.dayN === S.yisusDay && h >= 11 && h < 20, sp = YISUS.spots[(S.yisusDay || 0) % Math.max(1, YISUS.spots.length)];
+    if (S.dayN > S.yisusDay) { S.yisusDay = S.dayN + 2 + Math.floor(Math.random() * 5); save(); }
+    yisus.hidden = !today; yisus.g.visible = today; if (!today || !sp) return;
+    if (Math.hypot(yisus.x - sp.x, yisus.z - sp.z) > 1) { yisus.x = yisus.hx = sp.x; yisus.z = yisus.hz = sp.z; yisus.g.position.set(sp.x, hgt(sp.x, sp.z) + .08, sp.z); }
+    const [a1] = yisus.g.userData.arms || []; if (a1) a1.rotation.x = -1.7 + Math.sin(T * 6) * .3; // pintando
+    if (!S.inside && !cine && Math.hypot(player.x - yisus.x, player.z - yisus.z) < 6) {
+      S.yisusMet = true; save();
+      playCine([
+        faceShot(yisus, 4.5, 'Yisus', 'Ey… ¿me has pillado? Tranqui, no es vandalismo. Bueno, un poco sí.'),
+        faceShot(yisus, 5, 'Yisus', 'Hago estas caras en los sitios que me hacen feliz. El contenedor de la Estación, el de la Bola… cada uno es un día bueno.', -.6),
+        faceShot(yisus, 5, 'Yisus', 'Cuando estoy mal, paso por delante y la cara me sonríe. Es mi forma de decir lo que siento sin hablar.'),
+        faceShot(yisus, 4, 'Yisus', 'Si quieres, un día te vienes conmigo. Pero no se lo cuentes a nadie, ¿eh?', .8),
+      ].filter(Boolean), () => { banner('EASTER EGG · YISUS', 'Has conocido a Yisus. Ahora te lo encontrarás por el pueblo', 4); frAdd('yisus', 1); });
+    }
+    return;
+  }
+  // después: anda por el pueblo, sobre todo por la tarde; a veces va en moto con la música a tope
+  yisusT -= dt; const tarde = h >= 15 && h < 22, out = tarde || (h >= 10 && h < 15 && S.dayN % 3 === 0);
+  if (!out) { yisus.hidden = true; yisus.g.visible = false; yisusMoto.visible = false; yisusAudio.volume = 0; if (!yisusAudio.paused) yisusAudio.pause(); return; }
+  yisus.hidden = false; yisus.g.visible = true;
+  if (yisusT <= 0) { yisusT = mr(80, 160); if (Math.hypot(player.x - yisus.x, player.z - yisus.z) > 50 || yisusT < 0) { const sp = pickM(YISUS.spots); yisus.x = yisus.hx = sp.x; yisus.z = yisus.hz = sp.z; yisus.g.position.set(sp.x, hgt(sp.x, sp.z) + .08, sp.z); YISUS.moto = Math.random() < .4; } }
+  if (POI.q_yisus) { POI.q_yisus.x = yisus.x; POI.q_yisus.z = yisus.z; POI.q_yisus.rp = { x: yisus.x, z: yisus.z }; }
+  yisusMoto.visible = !!YISUS.moto; if (YISUS.moto) { yisusMoto.position.set(yisus.x + 1.2, hgt(yisus.x, yisus.z), yisus.z); yisusMoto.rotation.y = .6; }
+  const d = Math.hypot(player.x - yisus.x, player.z - yisus.z), vol = YISUS.moto && !S.inside && S.snd ? clamp(1 - d / 45, 0, .6) : 0;
+  yisusAudio.volume = vol; if (vol > 0 && yisusAudio.paused) yisusAudio.play().catch(() => { }); if (vol === 0 && !yisusAudio.paused) yisusAudio.pause();
+}
+
+// ---------------------------------------------------------------------
+//  arranque y bucle
+// ---------------------------------------------------------------------
+function buildBlock25() {
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of ['djSets', 'opioDone', 'opioHarvest', 'battleDone', 'yisusDay', 'yisusMet', 'ligue', 'capHint']) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of ['djSets', 'opioDone', 'opioHarvest', 'battleDone', 'yisusDay', 'yisusMet', 'ligue', 'capHint']) sv[k] = S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  buildPlaces(); addCope(); buildNave(); partyDoors(); buildAnfiBattle(); hookFurti(); hookGang(); buildJuanjo(); buildPelayosFiesta(); buildCongui(); buildYisus(); wrapDoorHours();
+  const oUse = useItem; useItem = id => { if (id === 'juanjo' && S.inv.juanjo) { S.inv.juanjo--; if (!S.inv.juanjo) delete S.inv.juanjo; save(); try { renderInv(); } catch (e) { } return useJuanjo(); } return oUse(id); };
+  const oCrime = crime; crime = (n, sev) => { if (n > 0) S.crimeToday = true; return oCrime(n, sev); };
+  if (window.__game) Object.assign(window.__game, { PLACES, PLACE_DOORS, enterPlace, djSet, DJ, NAVE, naveDoor, startBattle, useJuanjo, PELF, YISUS, congui: () => congui, yisus: () => yisus });
+}
+function updBlock25(dt) { updDJ(dt); updNave(dt); updWeird(dt); updPelayos(dt); updCongui(dt); updYisus(dt); updGangDecay(); }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -7524,7 +8112,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
     $('load').textContent = segs.length + ' tramos de calle · ' + blds.length + ' edificios';
