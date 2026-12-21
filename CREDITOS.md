@@ -21,6 +21,8 @@ Todo lo que viene de fuera es gratis y de uso libre.
 - «Car Kit» de Kenney (https://kenney.nl/assets/car-kit), licencia CC0 1.0. Están en `coches/`.
   Cada modelo se pasó a una sola malla con el color en los vértices (como los coches que ya tenía el juego)
   y se marcó la chapa para pintarla del color de cada coche.
+  `coches/police.glb` conserva el modelo policial GLB del mismo pack (CC0 1.0); se usa como patrulla 3D con carrocería,
+  ruedas y barra luminosa. El pack permite modificar y redistribuir los modelos sin atribución.
 
 ## Edificios reales
 

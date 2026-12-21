@@ -1127,6 +1127,7 @@ function makeCar(kind = 'civil', color) {
     car.lA = new THREE.Mesh(BOX, LB_OFF); car.lA.scale.set(.5, .14, .26); car.lA.position.x = -.3;
     car.lB = new THREE.Mesh(BOX, LB_OFF); car.lB.scale.set(.5, .14, .26); car.lB.position.x = .3;
     lb.add(car.lA, car.lB); mesh.add(lb); car.acc = 11; car.max = 36;
+    policeCarUpgrade(car);
   }
   addPlates(car); cars.push(car); return car;
 }
@@ -4645,7 +4646,8 @@ const RIM = new THREE.CylinderGeometry(.22, .22, .05, 10);
 // carGeo2() sigue siendo quien fabrica los coches: cuando llegan los modelos devuelve uno de verdad
 // con la chapa pintada del color pedido. Los coches que ya había se cambian solos.
 var KCAR = { ready: false, src: {}, geo: {} };
-var KCAR_MODEL = { civil: 'sedan', hatch: 'hatchback-sports', suv: 'suv', van: 'van', gc: 'sedan', pl: 'sedan' };
+// Los servicios usan carrocerías diferentes para que se distingan al primer vistazo.
+var KCAR_MODEL = { civil: 'sedan', hatch: 'hatchback-sports', suv: 'suv', van: 'van', gc: 'suv', pl: 'hatchback-sports' };
 function kcarLoad() {
   if (!THREE.GLTFLoader || KCAR.loading) return; KCAR.loading = true;
   const names = [...new Set(Object.values(KCAR_MODEL))], ld = new THREE.GLTFLoader();
@@ -4655,6 +4657,22 @@ function kcarLoad() {
     scene.traverse(o => { const cg = o.isMesh && o.geometry.userData.cg; if (cg && !o.geometry.userData.kenney) o.geometry = carGeo2(cg[0], cg[1]); });
     for (const c of cars) if (c.lA) c.lA.parent.position.y = KCAR.top + .06;
   }).catch(e => console.warn('coches con modelo no disponibles', e));
+}
+// Patrulla low-poly CC0 de Kenney, en una escena GLTF completa (ruedas y carrocería).
+function policeCarLoad() {
+  if (!THREE.GLTFLoader || KCAR.policeLoading) return; KCAR.policeLoading = true;
+  new THREE.GLTFLoader().load('coches/police.glb', gltf => {
+    KCAR.policeModel = gltf.scene;
+    for (const c of cars) if (c.police && !c.bike) policeCarUpgrade(c);
+  }, undefined, e => console.warn('patrulla 3D no disponible', e));
+}
+function policeCarUpgrade(c) {
+  if (!KCAR.policeModel || c.userDataPoliceModel) return;
+  const model = KCAR.policeModel.clone(true), box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
+  // Ajusta la patrulla al volumen de los coches del juego y apoya las ruedas en el suelo.
+  const sc = Math.min(1.9 / size.x, 4.25 / size.z, 1.18 / size.y); model.scale.setScalar(sc);
+  box.setFromObject(model); model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+  c.mesh.geometry = new THREE.BufferGeometry(); c.mesh.add(model); c.userDataPoliceModel = model;
 }
 function kcarGeo(color, kind) {
   const key = 'k' + color + kind; if (KCAR.geo[key]) return KCAR.geo[key];
@@ -4671,11 +4689,22 @@ function kcarGeo(color, kind) {
   }
   KCAR.top = Math.max(KCAR.top || 0, (b.max.y - b.min.y) * sy);
   let g = gb.mesh(null).geometry;
-  if (kind === 'gc' || kind === 'pl') { // franjas de la Guardia Civil o de la Policía Local, a la altura de las puertas
-    const y = .42 * (b.max.y - b.min.y) * sy, parts = kind === 'gc' ? [[BOX, M4(0, y, 0, 0, 0, 0, 1.86, .2, 3.2), col('#1d6b3a')]] : [[BOX, M4(0, y, 0, 0, 0, 0, 1.86, .2, 3.2), col('#1f4fbf')], [BOX, M4(0, y + .16, 0, 0, 0, 0, 1.86, .06, 3.2), col('#f1c40f')]];
+  if (kind === 'gc' || kind === 'pl') { // bandas de servicio a la altura de las puertas
+    const y = .42 * (b.max.y - b.min.y) * sy, parts = kind === 'gc' ? [[BOX, M4(0, y, 0, 0, 0, 0, 1.86, .2, 3.2), col('#1d6b3a')], [BOX, M4(0, y + .12, 0, 0, 0, 0, 1.86, .035, 3.2), col('#d8b526')]] : [[BOX, M4(0, y, 0, 0, 0, 0, 1.86, .2, 3.2), col('#173b79')], [BOX, M4(0, y + .13, 0, 0, 0, 0, 1.86, .045, 3.2), col('#f1c40f')]];
     const s = merge(parts), out = new GB();
     for (const G of [g, s]) { const P = G.attributes.position, N = G.attributes.normal, C = G.attributes.color; for (let i = 0; i < P.count; i++) { out.p.push(P.getX(i), P.getY(i), P.getZ(i)); out.n.push(N.getX(i), N.getY(i), N.getZ(i)); out.c.push(C.getX(i), C.getY(i), C.getZ(i)); out.u.push(0, 0); } }
     g = out.mesh(null).geometry;
+    // Barra azul de emergencia y soportes, combinados con la carrocería.
+    const lightParts = [
+      [BOX, M4(0, .91, -.12, 0, 0, 0, .72, .07, .16), col('#171b20')],
+      [BOX, M4(-.24, .99, -.12, 0, 0, 0, .2, .09, .14), col('#1878ff')],
+      [BOX, M4(.24, .99, -.12, 0, 0, 0, .2, .09, .14), col('#e33a32')],
+      [BOX, M4(0, .99, -.12, 0, 0, 0, .16, .08, .14), col('#e9f4ff')],
+      [BOX, M4(0, .39, 2.19, 0, 0, 0, .52, .11, .045), col('#202a32')]
+    ];
+    const extras = merge(lightParts), final = new GB();
+    for (const G of [g, extras]) { const P = G.attributes.position, N = G.attributes.normal, C = G.attributes.color; for (let i = 0; i < P.count; i++) { final.p.push(P.getX(i), P.getY(i), P.getZ(i)); final.n.push(N.getX(i), N.getY(i), N.getZ(i)); final.c.push(C.getX(i), C.getY(i), C.getZ(i)); final.u.push(0, 0); } }
+    g = final.mesh(null).geometry;
   }
   g.userData.cg = [color, kind]; g.userData.kenney = true;
   return KCAR.geo[key] = g;
@@ -7545,7 +7574,14 @@ function updBlock21(dt) { updPetanca(dt); updSamu(); updBikes(dt); }
 bikeGeo = function (kind, color) {
   const T = BIKE_T[kind], C = col(color), K = col('#151515'), G = col('#3a3d42'), Mt = col('#b8c0c6'), L = col('#fff6c8'), R = col('#d01010'), P = [];
   const tyre = (r, w) => { const g = new THREE.CylinderGeometry(r, r, w, 16); g.rotateZ(Math.PI / 2); return g; };
-  const wheel = (z, r, w) => { P.push([tyre(r, w), M4(0, r, z, 0, 0, 0, 1, 1, 1), K], [tyre(r * .62, w + .01), M4(0, r, z, 0, 0, 0, 1, 1, 1), Mt]); };
+  const wheel = (z, r, w) => {
+    P.push([tyre(r, w, 20), M4(0, r, z, 0, 0, 0, 1, 1, 1), K], [tyre(r * .62, w + .012, 16), M4(0, r, z, 0, 0, 0, 1, 1, 1), Mt]);
+    if (kind !== 'scooter') { // discos, bujes y pinzas de freno
+      const disc = new THREE.CylinderGeometry(r * .55, r * .55, .025, 20); disc.rotateZ(Math.PI / 2);
+      P.push([disc, M4(0, r, z, 0, 0, 0, 1, 1, 1), col('#899198')], [tyre(r * .16, w + .035, 12), M4(0, r, z, 0, 0, 0, 1, 1, 1), G]);
+      b(-w * .57, r + .02, z, 0, .07, .11, .13, col('#d64032'));
+    }
+  };
   const b = (x, y, z, rx, sx, sy, sz, c) => P.push([BOX, M4(x, y, z, rx, 0, 0, sx, sy, sz), c]);
   if (kind === 'scooter') { // patinete eléctrico
     wheel(.42, .11, .07); wheel(-.42, .11, .07);
@@ -7588,6 +7624,10 @@ bikeGeo = function (kind, color) {
   b(0, r * 2 + .42, .5, 0, .66, .04, .04, G); for (const x of [-.34, .34]) b(x, r * 2 + .42, .5, 0, .09, .06, .06, K);
   b(0, r + .15, .8, -.3, .18, .04, .36, C); // guardabarros delantero
   b(.2, r + .14, -.42, -.12, .1, .1, .62, Mt); // escape
+  // Retrovisores, intermitentes y detalles del tren trasero.
+  for (const x of [-.24, .24]) { b(x, r * 2 + .76, .52, -.65, .035, .28, .035, G); b(x * 1.18, r * 2 + .9, .56, 0, .12, .055, .09, K); }
+  b(0, r + .12, -.77, 0, .08, .045, .12, R);
+  for (const x of [-.23, .23]) b(x, r + .38, .52, 0, .07, .05, .06, col('#ffb52e'));
   return merge(P);
 };
 function rebuildBikes() { for (const c of cars) if (c.bike) { c.mesh.geometry = bikeGeo(c.bike, c.bikeColor || pickM(['#b71c1c', '#1a237e', '#111', '#ececec', '#f57c00', '#2e7d32'])); c.mesh.scale.setScalar(c.bike === 'scooter' ? 1.15 : 1.08); if (c.burnt) c.mesh.geometry = bikeGeo(c.bike, '#1c1c1c'); } }
@@ -9358,7 +9398,7 @@ async function boot() {
   const go = $('go');
   try {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
-    skinLoad(); kcarLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
+    skinLoad(); kcarLoad(); policeCarLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
     const res = await fetch('data.json'); const data = await res.json();
     $('load').textContent = 'Levantando casas…';
     await new Promise(r => setTimeout(r, 30));
