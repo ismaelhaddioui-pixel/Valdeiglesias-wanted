@@ -2,11 +2,18 @@
 
 Todo lo que viene de fuera es gratis y de uso libre.
 
-## Personas animadas (Quaternius, CC0)
+## Personas (MakeHuman CC0 + animaciones de Quaternius CC0)
 
-- «Ultimate Modular Men» y «Ultimate Modular Women» de Quaternius (https://quaternius.com), licencia CC0 1.0.
-  Están en `gente/`: cada personaje se juntó en una sola malla (una llamada de dibujo) y se cuantizó con glTF-Transform.
-  Las animaciones (quieto, andar, correr, puñetazo, golpe, muerte) están una sola vez en `gente/animaciones.glb`.
+- Cuerpos, ropa, pelo, cejas y texturas de piel: recursos de sistema de MakeHuman (`makehuman_system_assets`), licencia CC0 1.0,
+  montados con el complemento MPFB 2 para Blender (el programa es GPL; lo que genera es nuestro). Están en `gente/` y `gente/piel/`.
+  Se quitó el logotipo de MakeHuman de tres camisetas.
+- Animaciones: «Universal Animation Library» 1 y 2 de Quaternius (https://quaternius.com), licencia CC0 1.0,
+  pasadas al esqueleto de MakeHuman y metidas dentro de cada personaje (andar, correr, conducir, sentarse, pelea, pistola...).
+
+## Letras (OFL)
+
+- Barlow Condensed (Jeremy Tribby) y DM Serif Text (Colophon Foundry), SIL Open Font License 1.1, en `fuentes/` (solo letras latinas).
+
 - `lib/GLTFLoader.js` y `lib/SkeletonUtils.js`: Three.js r128 (licencia MIT), los mismos que la versión de `lib/three.min.js`.
 
 ## Coches (Kenney, CC0)

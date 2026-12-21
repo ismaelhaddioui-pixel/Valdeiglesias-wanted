@@ -1075,18 +1075,18 @@ function drawMapImage() {
   bounds.ox = bounds.x0 - pad; bounds.oz = bounds.z0 - pad;
   const c = document.createElement('canvas'); c.width = Math.min(w, 4096); c.height = Math.min(h, 4096);
   const g = c.getContext('2d');
-  g.fillStyle = '#3d4f3b'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#1d1a2e'; g.fillRect(0, 0, c.width, c.height);
   const X = x => (x - bounds.ox) * MS, Z = z => (z - bounds.oz) * MS;
-  g.fillStyle = '#3f7fa6'; g.beginPath(); g.ellipse(X(LAKE.x), Z(LAKE.z), LAKE.rx * MS * 1.08, LAKE.rz * MS * 1.08, 0, 0, 7); g.fill();
-  g.fillStyle = '#6a7564';
+  g.fillStyle = '#2d5d9c'; g.beginPath(); g.ellipse(X(LAKE.x), Z(LAKE.z), LAKE.rx * MS * 1.08, LAKE.rz * MS * 1.08, 0, 0, 7); g.fill();
+  g.fillStyle = '#2b2740';
   for (const b of blds) { g.save(); g.translate(X(b.x), Z(b.z)); g.rotate(Math.atan2(b.s, b.c)); g.fillRect(-b.hw * MS, -b.hd * MS, b.hw * 2 * MS, b.hd * 2 * MS); g.restore(); }
   g.lineCap = 'round';
   for (const pass of [0, 1]) for (const s of segs) {
-    g.strokeStyle = pass ? (s.type === 'pedestrian' ? '#c9b48e' : /trunk|primary|secondary/.test(s.type) ? '#f2f0e6' : '#d6d3c8') : '#1d241c';
+    g.strokeStyle = pass ? (s.type === 'pedestrian' ? '#7e76a8' : /trunk|primary|secondary/.test(s.type) ? '#f1eeff' : '#b8b1d9') : '#110f1c';
     g.lineWidth = (s.w + (pass ? 0 : 3)) * MS * 1.6;
     g.beginPath(); g.moveTo(X(s.ax), Z(s.az)); g.lineTo(X(s.bx), Z(s.bz)); g.stroke();
   }
-  for (const k in POI) { const p = POI[k]; if (p.kind === 'park') { g.fillStyle = '#5f8f3f'; g.beginPath(); g.arc(X(p.x), Z(p.z), 28 * MS, 0, 7); g.fill(); } }
+  for (const k in POI) { const p = POI[k]; if (p.kind === 'park') { g.fillStyle = '#1f4a3c'; g.beginPath(); g.arc(X(p.x), Z(p.z), 28 * MS, 0, 7); g.fill(); } }
   mapImg = c;
 }
 
@@ -1294,11 +1294,12 @@ function personMesh(shirt, skin, pant, hair, opt = {}) {
   scene.add(g); PEOPLE.push(g); skinUpgrade(g); return g;
 }
 function updKnees() {
+  if (typeof offBike === 'function' && player && player.g) offBike();
   SKIN.frame++; const now = performance.now(); SKIN.dt = Math.min(.1, (now - (SKIN.t || now)) / 1000); SKIN.t = now;
   for (let i = PEOPLE.length - 1; i >= 0; i--) {
     const g = PEOPLE[i]; if (!g.parent) { PEOPLE.splice(i, 1); continue; }
     const sk = g.userData.sk;
-    if (sk) { const near = skinNear(g); if (near !== sk.on) skinSet(g, near); if (near) { skinPose(g, SKIN.dt); continue; } }
+    if (sk) { const near = skinNear(g); if (near !== sk.on) skinSet(g, near); if (sk.on) { skinPose(g, SKIN.dt); continue; } }
     if (!g.visible) continue;
     const [l1, l2] = g.userData.legs, [k1, k2] = g.userData.knees, [a1, a2] = g.userData.arms;
     const far = g.position.distanceToSquared(camera.position) > (TOUCH ? 7225 : 12100) && g.parent === scene; if (far !== g.userData.far) { g.userData.far = far; a1.visible = a2.visible = l1.visible = l2.visible = !far; }
@@ -1320,59 +1321,90 @@ function animWalk(g, ph, amp, punchT = 0) {
 // Cuando llegan los modelos, a cada persona se le pone un cuerpo animado teñido con sus colores
 // (piel, camiseta, pantalón, pelo) y las piezas viejas se ocultan pero siguen moviéndose:
 // si el juego las coloca a mano (sentado, en moto…), el cuerpo copia esa postura.
-var SKIN = { ready: false, models: {}, clips: {}, geo: {}, mat: null, frame: 0, queue: [] };
+var SKIN = { ready: false, models: {}, loading: {}, geo: {}, mats: {}, tex: {}, frame: 0 };
 var SKIN_H = ['hombre-sudadera', 'hombre-campo', 'hombre-playa', 'hombre-traje', 'hombre-obrero', 'hombre-punk'];
 var SKIN_M = ['mujer-casual', 'mujer-punk', 'mujer-traje', 'mujer-obrera', 'mujer-formal'];
 var SKIN_ALL = SKIN_H.concat(SKIN_M, ['policia']);
+// edad de la piel de cada tipo (las texturas de piel de MakeHuman cambian con la edad)
+var SKIN_AGE = { 'hombre-campo': 'old', 'hombre-traje': 'middleage', 'hombre-obrero': 'middleage', 'mujer-traje': 'middleage', 'mujer-formal': 'old' };
+// ============ vecinos realistas (MakeHuman CC0 + animaciones de Quaternius CC0; ver CREDITOS.md) ============
+// Cada tipo es un GLB con cuerpo, ropa, pelo, esqueleto y sus animaciones. La ropa y el pelo vienen en gris
+// y se tiñen con los colores de cada vecino (_part: 1 piel, 2 pelo, 3 parte de arriba, 4 parte de abajo;
+// _k corrige lo clara que es cada parte en la textura). La piel se elige por el tono del vecino.
+// Los modelos se bajan solo cuando hace falta uno de ese tipo cerca: no se cargan los 40 MB de golpe.
 // mujeres del juego (el resto de personajes con nombre son hombres; la gente de la calle va al azar)
 function esMujer(name) { return /^La /.test(name || '') || ['María Lastras', 'Rocío'].includes(name); }
-function skinLoad() {
-  if (!THREE.GLTFLoader || !THREE.SkeletonUtils || SKIN.loading) return; SKIN.loading = true;
-  const ld = new THREE.GLTFLoader(), get = (n) => new Promise((ok, ko) => ld.load('gente/' + n + '.glb', ok, undefined, ko));
-  Promise.all([get('animaciones'), ...SKIN_ALL.map(get)]).then(([an, ...ms]) => {
-    for (const c of an.animations) SKIN.clips[c.name] = c;
-    SKIN_ALL.forEach((n, i) => {
-      const root = ms[i].scene; let mesh = null; root.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
-      const box = new THREE.Box3().setFromObject(root); SKIN.models[n] = { root, mesh, k: 1.76 / (box.max.y - box.min.y) };
-    });
-    SKIN.mat = new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
-    SKIN.ready = true; for (const g of PEOPLE) skinUpgrade(g);
-  }).catch(e => console.warn('personas animadas no disponibles', e));
+function skinLoad() { SKIN.ready = !!(THREE.GLTFLoader && THREE.SkeletonUtils); if (!SKIN.ready) return; skinModel('hombre-sudadera'); for (const g of PEOPLE) skinUpgrade(g); }
+function skinModel(n) {
+  if (SKIN.models[n]) return SKIN.models[n];
+  if (SKIN.loading[n] || !SKIN.ready) return null; SKIN.loading[n] = true;
+  new THREE.GLTFLoader().load('gente/' + n + '.glb', g => {
+    const root = g.scene, meshes = []; root.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+    const box = new THREE.Box3().setFromObject(root), h = box.max.y - box.min.y;
+    const clips = {}; for (const c of g.animations) clips[c.name] = c;
+    if (!clips.Idle || !clips.Walk) { console.warn('vecino sin animaciones', n); return; } // copia vieja en caché
+    SKIN.models[n] = { root, meshes, clips, k: h > 1.3 && h < 2.1 ? 1 : 1.76 / h, fem: n.startsWith('mujer'), age: SKIN_AGE[n] || 'young' };
+  }, undefined, e => { console.warn('vecino no disponible', n, e); });
+  return null;
 }
 function skinHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
-function skinGeo(name, L) {
-  const key = name + '|' + L.join('|'); if (SKIN.geo[key]) return SKIN.geo[key];
-  const src = SKIN.models[name].mesh.geometry, g = new THREE.BufferGeometry();
+function skinName(L) {
+  const o = L[4] || {}, h = skinHash(L.slice(0, 4).join('') + (o.cap || ''));
+  const fem = o.mujer !== undefined ? o.mujer : (o.cap || o.belt ? false : h % 3 === 0); // de uniforme o con gorra: hombre
+  return o.modelo || (o.belt ? 'policia' : fem ? SKIN_M[h % SKIN_M.length] : SKIN_H[h % SKIN_H.length]);
+}
+function skinGeo(name, i, L) {
+  const key = name + '|' + i + '|' + L.slice(0, 4).join('|'); if (SKIN.geo[key]) return SKIN.geo[key];
+  const src = SKIN.models[name].meshes[i].geometry, g = new THREE.BufferGeometry();
   for (const k in src.attributes) if (k !== 'color') g.setAttribute(k, src.attributes[k]);
   g.setIndex(src.index); g.boundingSphere = src.boundingSphere; g.boundingBox = src.boundingBox;
-  const part = src.attributes._part, base = src.attributes.color, n = part.count, c = new Float32Array(n * 3);
-  const pal = [null, col(L[1]), col(L[3]), col(L[0]), col(L[2])];
-  for (let i = 0; i < n; i++) { const p = pal[Math.round(part.getX(i))]; if (p) { c[i * 3] = p.r; c[i * 3 + 1] = p.g; c[i * 3 + 2] = p.b; } else { c[i * 3] = base.getX(i); c[i * 3 + 1] = base.getY(i); c[i * 3 + 2] = base.getZ(i); } }
+  const part = src.attributes._part, kk = src.attributes._k, n = src.attributes.position.count, c = new Float32Array(n * 3);
+  const pal = [null, null, col(L[3]), col(L[0]), col(L[2])];
+  for (let v = 0; v < n; v++) {
+    const p = part ? pal[Math.round(part.getX(v))] : null, k = kk ? kk.getX(v) : 1;
+    if (p) { c[v * 3] = p.r * k; c[v * 3 + 1] = p.g * k; c[v * 3 + 2] = p.b * k; } else c[v * 3] = c[v * 3 + 1] = c[v * 3 + 2] = 1;
+  }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return SKIN.geo[key] = g;
+}
+function skinTone(L) { const c = col(L[1]), l = c.r * .3 + c.g * .59 + c.b * .11; return l > .6 ? 'clara' : l > .4 ? 'media' : 'oscura'; }
+function skinTex(file) {
+  if (SKIN.tex[file]) return SKIN.tex[file];
+  const t = new THREE.TextureLoader().load('gente/piel/' + file); t.flipY = false; t.encoding = THREE.LinearEncoding; t.anisotropy = 4;
+  return SKIN.tex[file] = t;
+}
+function skinMat(name, i, skinFile) {
+  const key = name + '|' + i + '|' + (skinFile || ''); if (SKIN.mats[key]) return SKIN.mats[key];
+  const m0 = SKIN.models[name].meshes[i].material, alpha = m0.alphaTest > 0 || m0.transparent;
+  if (m0.map) m0.map.encoding = THREE.LinearEncoding;
+  return SKIN.mats[key] = new THREE.MeshLambertMaterial({ map: skinFile ? skinTex(skinFile) : m0.map, vertexColors: true, skinning: true, alphaTest: alpha ? .5 : 0, side: alpha ? THREE.DoubleSide : THREE.FrontSide });
 }
 function skinUpgrade(g) { if (SKIN.ready && g.userData.look && !g.userData.sk) g.userData.sk = { on: false }; }
 // el cuerpo animado solo existe mientras la persona está cerca y se ve: los huesos cuestan aunque no se dibujen
 function skinBuild(g) {
-  const L = g.userData.look, o = L[4] || {}, h = skinHash(L.slice(0, 4).join('') + (o.cap || ''));
-  const fem = o.mujer !== undefined ? o.mujer : (o.cap || o.belt ? false : h % 3 === 0); // de uniforme o con gorra: hombre
-  const name = o.modelo || (o.belt ? 'policia' : fem ? SKIN_M[h % SKIN_M.length] : SKIN_H[h % SKIN_H.length]);
-  const M = SKIN.models[name], root = THREE.SkeletonUtils.clone(M.root); let mesh = null;
-  root.traverse(q => { if (q.isSkinnedMesh) mesh = q; });
-  mesh.geometry = skinGeo(name, L); mesh.material = SKIN.mat; mesh.castShadow = true; mesh.frustumCulled = false;
+  const L = g.userData.look, name = skinName(L), M = SKIN.models[name];
+  const root = THREE.SkeletonUtils.clone(M.root), meshes = []; root.traverse(q => { if (q.isSkinnedMesh) meshes.push(q); });
+  const bald = L[3] === L[1], skinFile = skinTone(L) + '-' + (M.fem ? 'm' : 'h') + '-' + M.age + '.jpg';
+  meshes.forEach((mesh, i) => {
+    const src = M.meshes[i], part = src.geometry.attributes._part, p0 = part ? Math.round(part.getX(0)) : 0;
+    mesh.geometry = skinGeo(name, i, L); mesh.material = skinMat(name, i, p0 === 1 ? skinFile : null);
+    mesh.castShadow = true; mesh.frustumCulled = false; if (p0 === 2 && bald && !/brow/.test(src.name)) mesh.visible = false;
+  });
   root.scale.multiplyScalar(M.k);
   const bones = {}; root.traverse(q => { if (q.isBone) bones[q.name] = q; });
   const mixer = new THREE.AnimationMixer(root), act = {};
-  for (const k of ['Idle', 'Walk', 'Run', 'Punch_Right']) if (SKIN.clips[k]) { act[k] = mixer.clipAction(SKIN.clips[k]); act[k].play(); act[k].weight = 0; }
-  // las piernas y brazos viejos: [0] es el lado derecho del personaje (x negativa), [1] el izquierdo
-  Object.assign(g.userData.sk, { root, mixer, act, bones, idle: Math.random() * 2, map: [
-    [g.userData.legs[0], bones['UpperLeg.R']], [g.userData.legs[1], bones['UpperLeg.L']],
-    [g.userData.knees[0], bones['LowerLeg.R']], [g.userData.knees[1], bones['LowerLeg.L']],
-    [g.userData.arms[0], bones['UpperArm.R']], [g.userData.arms[1], bones['UpperArm.L']]] });
+  for (const k in M.clips) { act[k] = mixer.clipAction(M.clips[k]); act[k].play(); act[k].weight = 0; }
+  // las piernas y brazos viejos: [0] es el lado derecho del personaje, [1] el izquierdo
+  Object.assign(g.userData.sk, { root, mixer, act, bones, name, idle: Math.random() * 2, map: [
+    [g.userData.legs[0], bones.thigh_r], [g.userData.legs[1], bones.thigh_l],
+    [g.userData.knees[0], bones.calf_r], [g.userData.knees[1], bones.calf_l],
+    [g.userData.arms[0], bones.upperarm_r], [g.userData.arms[1], bones.upperarm_l]] });
 }
 function skinSet(g, on) {
-  const k = g.userData.sk; k.on = on;
-  if (on) { if (!k.root) skinBuild(g); g.add(k.root); } else if (k.root) g.remove(k.root);
+  const k = g.userData.sk;
+  if (on && !k.root) { if (!skinModel(skinName(g.userData.look))) return; skinBuild(g); }
+  k.on = on;
+  if (on) g.add(k.root); else if (k.root) g.remove(k.root);
   for (const ch of g.children) if (ch !== k.root && ch.isMesh) ch.visible = !on;
   for (const l of g.userData.legs.concat(g.userData.arms)) l.visible = !on;
   g.userData.far = undefined; // que updKnees vuelva a decidir qué piezas viejas se ven
@@ -1384,22 +1416,54 @@ function skinNear(g) {
   return p.distanceToSquared(camera.position) < (TOUCH ? 4900 : 10000);
 }
 var _skQ = new THREE.Quaternion(), _skP = new THREE.Quaternion(), _skR = new THREE.Quaternion(), _skA = new THREE.Vector3();
+// la cadera de las piezas viejas está a 0,88 m: al sentarse, el modelo nuevo se sube o baja para que el asiento cuadre
+function skinHips(k, target) {
+  const pel = k.bones.pelvis; if (!pel) return;
+  k.root.position.y = 0; k.root.updateMatrixWorld(true);
+  const gy = k.root.parent ? k.root.parent.getWorldPosition(_skV).y : 0, py = pel.getWorldPosition(new THREE.Vector3()).y - gy;
+  k.root.position.y = (target - py) / (k.root.parent ? k.root.parent.getWorldScale(_skV).y : 1);
+}
 function skinPose(g, dt) {
   const k = g.userData.sk, w = g.userData.walk, A = k.act;
   const set = (name, t) => { for (const n in A) A[n].weight = n === name ? 1 : 0; if (A[name]) A[name].time = t; };
+  const loop = (name, sp = 1) => { k.t = (k.t || 0) + dt * sp; const c = A[name].getClip(); set(name, k.t % c.duration); };
+  const pose = g.userData.pose;
+  if (pose && (A[pose] || pose === 'Scooter')) { // postura pedida por el juego: conducir, en moto, en patinete, sentado...
+    if (pose === 'Scooter') { set('Idle', 1); k.mixer.update(0); k.root.position.y = 0; armsTo(k, -.95, .5); return; }
+    if (pose === 'Death') { k.t = Math.min((k.t || 0) + dt, A.Death.getClip().duration - .01); set('Death', k.t); } else loop(pose, pose === 'Drive' ? .4 : 1);
+    k.mixer.update(0); if (pose === 'Sit' || pose === 'SitTalk') skinHips(k, g.userData.seatHip || .88); else if (pose === 'Drive' && g.userData.seatHip !== undefined) skinHips(k, g.userData.seatHip); else k.root.position.y = 0;
+    return;
+  }
+  k.root.position.y = 0;
   if (w && SKIN.frame - w.f <= 1) { // el juego llamó a animWalk: andar, correr o estar quieto con su animación
-    if (w.punch > 0 && A.Punch_Right) set('Punch_Right', (1 - w.punch / .3) * A.Punch_Right.getClip().duration * .55);
-    else if (w.amp > .05) { const run = w.amp > .8 && A.Run, c = run ? A.Run : A.Walk; set(run ? 'Run' : 'Walk', ((w.ph / 6.2832) % 1 + 1) % 1 * c.getClip().duration); }
+    const _ph = k.lastPh; k.lastPh = w.ph; k.lastPh0 = _ph;
+    if (w.punch > 0 && A.Punch_Right) set('Punch_Right', (1 - w.punch / .3) * A.Punch_Right.getClip().duration * .7);
+    else if (w.amp > .05) {
+      const rate = dt > 0 && k.lastPh0 !== undefined ? (w.ph - k.lastPh0) / dt : 0; k.rate = lerp(k.rate || rate, rate, .2);
+      const run = k.rate > 15 && A.Jog, c = run ? A.Jog : A.Walk; set(run ? 'Jog' : 'Walk', ((w.ph / 6.2832 * (run ? 1.6 : 1)) % 1 + 1) % 1 * c.getClip().duration);
+    }
     else { k.idle += dt; set('Idle', k.idle % A.Idle.getClip().duration); }
     k.mixer.update(0); return;
   }
-  // postura puesta a mano (sentado, en moto, tumbado…): la de reposo más los giros de las piezas viejas
-  set('Idle', 0); k.mixer.update(0);
+  const [l1, l2] = g.userData.legs, [a1, a2] = g.userData.arms;
+  if (A.Drive && l1.rotation.x < -.9 && l2.rotation.x < -.9 && a1.rotation.x < -1 && a2.rotation.x < -1) { loop('Drive', .4); k.mixer.update(0); skinHips(k, .88); return; }
+  if (A.Sit && l1.rotation.x < -1.15 && l2.rotation.x < -1.15) { loop('Sit', 1); k.mixer.update(0); skinHips(k, .88 - .06); return; } // sentado en un banco, en el bar...
+  // otra postura puesta a mano: la de reposo más los giros de las piezas viejas
+  k.idle += dt; set('Idle', k.idle % A.Idle.getClip().duration); k.mixer.update(0);
   k.root.updateMatrixWorld(true); k.root.getWorldQuaternion(_skR);
   for (const [o, b] of k.map) {
     const t = o.rotation.x; if (!b || Math.abs(t) < .02) continue;
     b.parent.getWorldQuaternion(_skP); _skA.set(1, 0, 0).applyQuaternion(_skR).applyQuaternion(_skP.invert());
     b.quaternion.premultiply(_skQ.setFromAxisAngle(_skA, t)); b.updateMatrixWorld(true);
+  }
+}
+// brazos hacia delante (manillar del patinete): giro alrededor del eje lateral del cuerpo
+function armsTo(k, fwd, bend) {
+  k.root.updateMatrixWorld(true); k.root.getWorldQuaternion(_skR);
+  for (const s of ['l', 'r']) for (const [bn, a] of [['upperarm_' + s, fwd], ['lowerarm_' + s, -bend]]) {
+    const b = k.bones[bn]; if (!b) continue;
+    b.parent.getWorldQuaternion(_skP); _skA.set(1, 0, 0).applyQuaternion(_skR).applyQuaternion(_skP.invert());
+    b.quaternion.premultiply(_skQ.setFromAxisAngle(_skA, a)); b.updateMatrixWorld(true);
   }
 }
 const peds = [];
@@ -2866,22 +2930,22 @@ function findRoute(x0, z0, x1, z1) {
 // ============ radar y mapa ============
 const rad = $('radar'), rg = rad.getContext('2d');
 // bordes oscurecidos y la N en una chapa (lo usan las dos versiones de drawRadar)
-function radarEdge(W, r, R2) {
-  if (!radarEdge.vg) { radarEdge.vg = rg.createRadialGradient(W / 2, W / 2, W * .3, W / 2, W / 2, W / 2); radarEdge.vg.addColorStop(0, 'rgba(0,0,0,0)'); radarEdge.vg.addColorStop(1, 'rgba(0,0,0,.55)'); }
-  rg.fillStyle = radarEdge.vg; rg.beginPath(); rg.arc(W / 2, W / 2, W / 2, 0, 7); rg.fill();
-  const nx = W / 2 + Math.sin(r) * R2, nz = W / 2 - Math.cos(r) * R2;
+function radarEdge(W, r, R2, H) {
+  H = H || W; // el norte va pegado al borde del rectángulo
+  const sx = Math.sin(r), sz = -Math.cos(r), k = Math.min((W / 2 - 16) / Math.max(1e-3, Math.abs(sx)), (H / 2 - 16) / Math.max(1e-3, Math.abs(sz)));
+  const nx = W / 2 + sx * k, nz = H / 2 + sz * k;
   rg.fillStyle = '#0b0d12'; rg.strokeStyle = 'rgba(255,255,255,.55)'; rg.lineWidth = 2; rg.beginPath(); rg.arc(nx, nz, 15, 0, 7); rg.fill(); rg.stroke();
   rg.fillStyle = '#ffd23f'; rg.fillText('N', nx, nz + 1);
 }
 function drawRadar() {
-  const W = 300, sc = 1.2;
-  rg.save(); rg.clearRect(0, 0, W, W); rg.beginPath(); rg.arc(W / 2, W / 2, W / 2, 0, 7); rg.clip();
-  rg.fillStyle = '#3d4f3b'; rg.fillRect(0, 0, W, W);
-  rg.translate(W / 2, W / 2); rg.rotate(camS.yaw - Math.PI); rg.scale(sc, sc);
+  const W = rg.canvas.width, H = rg.canvas.height, sc = 1.2;
+  rg.save(); rg.clearRect(0, 0, W, H);
+  rg.fillStyle = '#1d1a2e'; rg.fillRect(0, 0, W, H);
+  rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - Math.PI); rg.scale(sc, sc);
   const px = (player.x - bounds.ox) * MS, pz = (player.z - bounds.oz) * MS;
   if (mapImg) rg.drawImage(mapImg, -px, -pz);
   const B = (x, z, c, r = 5) => { rg.fillStyle = c; rg.beginPath(); rg.arc((x - bounds.ox) * MS - px, (z - bounds.oz) * MS - pz, r, 0, 7); rg.fill(); rg.strokeStyle = '#000'; rg.lineWidth = 1; rg.stroke(); };
-  if (route && route.length > 1) { rg.strokeStyle = '#ffd23f'; rg.lineWidth = 4; rg.lineJoin = 'round'; rg.beginPath(); route.forEach((n, i) => { const x = (n.x - bounds.ox) * MS - px, z = (n.z - bounds.oz) * MS - pz; i ? rg.lineTo(x, z) : rg.moveTo(x, z); }); rg.stroke(); }
+  if (route && route.length > 1) { rg.strokeStyle = '#ffaccb'; rg.lineWidth = 4; rg.lineJoin = 'round'; rg.beginPath(); route.forEach((n, i) => { const x = (n.x - bounds.ox) * MS - px, z = (n.z - bounds.oz) * MS - pz; i ? rg.lineTo(x, z) : rg.moveTo(x, z); }); rg.stroke(); }
   if (!S.mission) for (const id in markers) B(markers[id].x, markers[id].z, '#ffd23f', 6);
   const t = target() || customRoute; if (t) B(t.x, t.z, '#ffd23f', 8);
   if (S.quests.wisimis === 1) for (const w of wisimis) if (!w.found) B(w.x, w.z, '#ff9f1a', 6);
@@ -2892,11 +2956,11 @@ function drawRadar() {
   for (const c of cars) if (c.police && Math.hypot(c.x - player.x, c.z - player.z) < 260) B(c.x, c.z, (performance.now() / 250 | 0) % 2 ? '#2b6bff' : '#ff3030', 5);
   for (const b of brawlers) if (b.st !== 'down') B(b.x, b.z, '#ff3030', 3);
   rg.restore();
-  rg.save(); rg.translate(W / 2, W / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
+  rg.save(); rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
   rg.fillStyle = '#fff'; rg.strokeStyle = '#000'; rg.lineWidth = 2; rg.beginPath(); rg.moveTo(0, -12); rg.lineTo(8, 9); rg.lineTo(0, 4); rg.lineTo(-8, 9); rg.closePath(); rg.fill(); rg.stroke();
   rg.restore();
   const r = camS.yaw - Math.PI, R2 = W / 2 - 18; rg.font = '700 24px Barlow Condensed, Arial Narrow, sans-serif'; rg.textAlign = 'center'; rg.textBaseline = 'middle';
-  radarEdge(W, r, R2);
+  radarEdge(W, r, R2, H);
 }
 function toggleMap() {
   const o = $('ovMap'); o.classList.toggle('on'); if (o.classList.contains('on')) { if (document.pointerLockElement) document.exitPointerLock(); renderMapSearch(); } if (!o.classList.contains('on') || !mapImg) return;
@@ -5890,13 +5954,29 @@ function makeBike(kind) {
   const car = { mesh, kind: 'bike', bike: kind, bikeName: T.n, rider, police: false, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, fw: 0, steer: 0, hp: 60, mode: 'parked', driver: false, acc: T.acc, max: T.max, stuck: 0, rev: 0, idle: 0, py: 0, keep: true };
   cars.push(car); return car;
 }
+// en moto o patinete va tu propio personaje: sentado en el asiento con la postura de conducir, o de pie en el patinete
+var BIKE_SEAT = { scooter: { y: .19, z: -.08, pose: 'Scooter' }, ciclo: { y: .83, z: -.3, pose: 'Drive' }, cross: { y: .98, z: -.25, pose: 'Drive' }, moto: { y: .89, z: -.3, pose: 'Drive' } };
+var _rideV = new THREE.Vector3();
+function rideBike(c) {
+  const g = player.g, st = BIKE_SEAT[c.bike] || BIKE_SEAT.moto, sk = g.userData.sk;
+  c.rider.visible = !(sk && sk.on); // el muñeco de cajas solo si tu personaje aún no ha cargado
+  g.visible = !c.rider.visible; c.mesh.updateMatrixWorld(true);
+  g.position.copy(c.mesh.localToWorld(_rideV.set(0, st.y, st.z)));
+  g.rotation.order = 'YXZ'; g.rotation.set(c.mesh.rotation.x, c.yaw, c.mesh.rotation.z);
+  g.userData.pose = st.pose; g.userData.seatHip = st.pose === 'Drive' ? .1 : undefined; g.userData.onBike = c;
+}
+function offBike() { // al bajarte: de pie otra vez
+  const g = player.g; if (!g.userData.onBike || player.car === g.userData.onBike) return;
+  g.userData.onBike = null; g.userData.pose = null; g.userData.seatHip = undefined; g.rotation.x = g.rotation.z = 0;
+}
 function hookBikes() {
   const oCirc = carCircles; carCircles = c => c.bike ? [[c.x + Math.sin(c.yaw) * .4, c.z + Math.cos(c.yaw) * .4], [c.x - Math.sin(c.yaw) * .4, c.z - Math.cos(c.yaw) * .4]] : oCirc(c);
   const oPlace = placeCar; placeCar = (c, dt) => {
     if (!c.bike) return oPlace(c, dt);
     const f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw), hf = hgt(c.x + f0 * .8, c.z + f1 * .8), hb = hgt(c.x - f0 * .8, c.z - f1 * .8);
     c.mesh.position.set(c.x, (hf + hb) / 2, c.z); const lean = c === player.car ? -c.steer * clamp(Math.abs(c.fw) / 14, 0, 1) * 1.1 : (c.mode === 'parked' ? .12 : 0);
-    c.mesh.rotation.set(-Math.atan2(hf - hb, 1.6), c.yaw, lean); c.slope = (hf - hb) / 1.6; c.rider.visible = c === player.car;
+    c.mesh.rotation.set(-Math.atan2(hf - hb, 1.6), c.yaw, lean); c.slope = (hf - hb) / 1.6;
+    if (c === player.car) rideBike(c); else c.rider.visible = false;
   };
   const oEE = enterExit; enterExit = () => { const was = player.car; oEE(); const pc = player.car; if (pc && pc.bike && pc !== was) { pc.mode = 'player'; hint('Te subes a: ' + pc.bikeName, 2); } };
 }
@@ -6072,14 +6152,14 @@ function updPerf(dt) {
 // radar recortado y a 20 fps
 drawRadar = function () {
   radarT++; if (radarT % 3 && !$('ovMap').classList.contains('on')) return;
-  const W = 300, sc = 1.2, R = 190;
-  rg.save(); rg.clearRect(0, 0, W, W); rg.beginPath(); rg.arc(W / 2, W / 2, W / 2, 0, 7); rg.clip();
-  rg.fillStyle = '#3d4f3b'; rg.fillRect(0, 0, W, W);
-  rg.translate(W / 2, W / 2); rg.rotate(camS.yaw - Math.PI); rg.scale(sc, sc);
+  const W = rg.canvas.width, H = rg.canvas.height, sc = 1.2, R = 190;
+  rg.save(); rg.clearRect(0, 0, W, H);
+  rg.fillStyle = '#1d1a2e'; rg.fillRect(0, 0, W, H);
+  rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - Math.PI); rg.scale(sc, sc);
   const px = (player.x - bounds.ox) * MS, pz = (player.z - bounds.oz) * MS;
   if (mapImg) { const sx = Math.max(0, px - R), sy = Math.max(0, pz - R), sw = Math.min(mapImg.width - sx, 2 * R), sh = Math.min(mapImg.height - sy, 2 * R); if (sw > 0 && sh > 0) rg.drawImage(mapImg, sx, sy, sw, sh, sx - px, sy - pz, sw, sh); }
   const B = (x, z, c, r = 5) => { const X = (x - bounds.ox) * MS - px, Z = (z - bounds.oz) * MS - pz; if (Math.abs(X) > R || Math.abs(Z) > R) return; rg.fillStyle = c; rg.beginPath(); rg.arc(X, Z, r, 0, 7); rg.fill(); rg.strokeStyle = '#000'; rg.lineWidth = 1; rg.stroke(); };
-  if (route && route.length > 1) { rg.strokeStyle = '#ffd23f'; rg.lineWidth = 4; rg.lineJoin = 'round'; rg.beginPath(); route.forEach((n, i) => { const x = (n.x - bounds.ox) * MS - px, z = (n.z - bounds.oz) * MS - pz; i ? rg.lineTo(x, z) : rg.moveTo(x, z); }); rg.stroke(); }
+  if (route && route.length > 1) { rg.strokeStyle = '#ffaccb'; rg.lineWidth = 4; rg.lineJoin = 'round'; rg.beginPath(); route.forEach((n, i) => { const x = (n.x - bounds.ox) * MS - px, z = (n.z - bounds.oz) * MS - pz; i ? rg.lineTo(x, z) : rg.moveTo(x, z); }); rg.stroke(); }
   if (!S.mission) for (const id in markers) B(markers[id].x, markers[id].z, '#ffd23f', 6);
   const t = target() || customRoute; if (t) B(t.x, t.z, '#ffd23f', 8);
   if (S.quests.wisimis === 1) for (const w of wisimis) if (!w.found) B(w.x, w.z, '#ff9f1a', 6);
@@ -6090,11 +6170,11 @@ drawRadar = function () {
   for (const c of cars) if (c.police) B(c.x, c.z, (performance.now() / 250 | 0) % 2 ? '#2b6bff' : '#ff3030', 5);
   for (const b of brawlers) if (b.st !== 'down') B(b.x, b.z, '#ff3030', 3);
   rg.restore();
-  rg.save(); rg.translate(W / 2, W / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
+  rg.save(); rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
   rg.fillStyle = '#fff'; rg.strokeStyle = '#000'; rg.lineWidth = 2; rg.beginPath(); rg.moveTo(0, -12); rg.lineTo(8, 9); rg.lineTo(0, 4); rg.lineTo(-8, 9); rg.closePath(); rg.fill(); rg.stroke();
   rg.restore();
   const r = camS.yaw - Math.PI, R2 = W / 2 - 18; rg.font = '700 24px Barlow Condensed, Arial Narrow, sans-serif'; rg.textAlign = 'center'; rg.textBaseline = 'middle';
-  radarEdge(W, r, R2);
+  radarEdge(W, r, R2, H);
 };
 
 
