@@ -46,6 +46,11 @@ Todo lo que viene de fuera es gratis y de uso libre.
 - Detectados en la ortofoto PNOA máxima actualidad, © Instituto Geográfico Nacional (scne.es), licencia CC-BY 4.0.
   Se guardan en `data.json` (`trees`: x, z y radio de copa en decímetros).
 
+## Relieve (IGN/CNIG MDT25)
+
+- Modelo digital del terreno de 25 m obtenido del servicio WCS del Centro Nacional de Información Geográfica,
+  EPSG:25830, alturas ortométricas, licencia CC BY 4.0. Se guarda como raster de 480 × 440 muestras en `data.json`.
+
 ## Color de las fachadas (Catastro)
 
 - Sacado de las fotos de fachada de la Sede Electrónica del Catastro (servicio público gratuito): solo se guarda

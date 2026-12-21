@@ -9,8 +9,8 @@
 @font-face{font-family:"DM Serif Text";font-style:italic;font-display:swap;src:url(fuentes/dmserif-italic.woff2) format("woff2")}
 
 :root{
-  --noche:#211d30; --noche2:#2c2742; --crema:#fff6f0; --rosa:#ffaccb; --rosa2:#ff7fae; --cian:#6fd8ff;
-  --y:#ffaccb; --card:rgba(33,29,48,.72); --line:rgba(255,246,240,.16);
+  --noche:#211f22; --noche2:#2b292a; --crema:#f3eee7; --rosa:#c79b98; --rosa2:#b87f7c; --cian:#9db7ba;
+  --y:#c79b98; --card:rgba(33,31,34,.72); --line:rgba(243,238,231,.16);
   --grad:linear-gradient(90deg,rgba(33,29,48,.97) 0%,rgba(33,29,48,.9) 45%,rgba(33,29,48,.55) 75%,rgba(33,29,48,0) 100%);
 }
 body{color:var(--crema)}
@@ -133,12 +133,13 @@ body.touch #speed small{font-size:16px!important}
   isolation:isolate!important;
   justify-content:center!important;
   padding:clamp(24px,7vw,112px)!important;
-  background:#181522 url("assets/title-san-martin.png") center/cover no-repeat!important;
+  background:#181522!important;
   overflow:hidden!important;
 }
 #start::before{
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(90deg,rgba(18,16,25,.97) 0%,rgba(18,16,25,.88) 27%,rgba(18,16,25,.48) 52%,rgba(18,16,25,.05) 100%),linear-gradient(0deg,rgba(18,16,25,.44),transparent 42%);
+  background:linear-gradient(90deg,rgba(18,16,25,.97) 0%,rgba(18,16,25,.88) 27%,rgba(18,16,25,.48) 52%,rgba(18,16,25,.05) 100%),linear-gradient(0deg,rgba(18,16,25,.44),transparent 42%),url("assets/title-san-martin.png") center/cover no-repeat;
+  filter:saturate(.72);
 }
 #start::after{
   content:"SAN MARTÍN DE VALDEIGLESIAS  /  MADRID";position:absolute;right:clamp(18px,3vw,48px);bottom:max(18px,env(safe-area-inset-bottom));
@@ -166,8 +167,8 @@ body.touch #speed small{font-size:16px!important}
 #mMore button{border-radius:2px!important}
 
 @media (max-width:720px){
-  #start{justify-content:flex-end!important;padding:0 24px max(34px,env(safe-area-inset-bottom))!important;background-position:58% center!important}
-  #start::before{background:linear-gradient(0deg,rgba(18,16,25,.98) 0%,rgba(18,16,25,.86) 44%,rgba(18,16,25,.12) 100%),linear-gradient(90deg,rgba(18,16,25,.24),transparent)!important}
+  #start{justify-content:flex-end!important;padding:0 24px max(34px,env(safe-area-inset-bottom))!important}
+  #start::before{background:linear-gradient(0deg,rgba(18,16,25,.98) 0%,rgba(18,16,25,.86) 44%,rgba(18,16,25,.12) 100%),linear-gradient(90deg,rgba(18,16,25,.24),transparent),url("assets/title-san-martin.png") 58% center/cover no-repeat!important}
   #start h1{font-size:clamp(58px,15vw,96px)!important;margin-bottom:12px!important}
   #start h1::before{font-size:12px;margin-bottom:12px}
   #start p{margin:10px 0 14px!important;font-size:15px!important}

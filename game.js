@@ -116,13 +116,13 @@ const M4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) =>
 let ELEV = null;
 function hgtRaw(x, z) {
   if (!ELEV) return 0;
-  const { x0, z0, dx, dz, nx, nz, h } = ELEV;
+  const { x0, z0, dx, dz, nx, nz, h, base = 0 } = ELEV;
   const fx = clamp((x - x0) / dx, 0, nx - 1.0001), fz = clamp((z - z0) / dz, 0, nz - 1.0001);
   const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
   const H = (i, j) => h[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
   const cr = (p0, p1, p2, p3, t) => p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
   const row = j => cr(H(ix - 1, j), H(ix, j), H(ix + 1, j), H(ix + 2, j), tx);
-  return cr(row(iz - 1), row(iz), row(iz + 1), row(iz + 2), tz);
+  return cr(row(iz - 1), row(iz), row(iz + 1), row(iz + 2), tz) - base;
 }
 const hgt = (x, z) => { const b = hgtRaw(x, z); if (x < 950) return b; let t = clamp((x - 950) / 750, 0, 1); t = t * t * (3 - 2 * t); return lerp(b, extH(x, z), t); };
 
@@ -178,10 +178,6 @@ const OLD = { x: (POI.castillo.x + POI.iglesia.x) / 2, z: (POI.castillo.z + POI.
 // ============ escena ============
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !TOUCH, powerPreference: 'high-performance' });
-// Color grading filmic for the open world: richer highlights and softer sunset contrast.
-renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
 const S = { inv: {}, weap: {}, ammo: 0, eq: 'puno', str: 1, sta: 1, fame: 0, quests: {}, known: {}, chap: 0, gang: 0, props: {}, cars: {}, biz: {}, name: '', job: null, jobLv: {}, jobSt: {}, endings: {}, friends: {}, tox: 0, inside: null, danceT: 0, clampP: null, money: 0, done: {}, wanted: 0, lost: 0, hp: 100, cam: 0, snd: true, mission: null, step: 0, tLeft: 0, bust: 0, over: 0, armed: false, hq: !TOUCH, wave: 0 };
 try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); S.money = sv.money || 0; S.done = sv.done || {}; if (sv.hq !== undefined) S.hq = sv.hq; for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party']) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
 function save() { try { localStorage.setItem('valdeiglesias', JSON.stringify({ money: S.money, done: S.done, hq: S.hq, inv: S.inv, weap: S.weap, ammo: S.ammo, eq: S.eq, str: S.str, sta: S.sta, fame: S.fame, quests: S.quests, known: S.known, hair: S.hair, chap: S.chap, gang: S.gang, props: S.props, cars: S.cars, biz: S.biz, name: S.name, job: S.job, jobLv: S.jobLv, jobSt: S.jobSt, endings: S.endings, friends: S.friends, ctl: S.ctl, shirt: S.shirt, pant: S.pant, dayN: S.dayN, drive: S.drive, stash: S.stash, party: S.party })); } catch (e) { } }
