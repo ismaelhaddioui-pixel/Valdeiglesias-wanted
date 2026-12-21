@@ -529,6 +529,7 @@ function buildWorld(data) {
   };
   const tryPlace = (b, checkZones = true) => {
     if (NOBUILD.some(pg => inPoly(b.x, b.z, pg))) return false;
+    if (barrioKeep(b.x, b.z, Math.max(b.hw, b.hd))) return false; // El Barrio: solo las casas de verdad (las pone buildBarrio)
     if (checkZones) for (const z of zones) if (Math.hypot(b.x - z.x, b.z - z.z) < z.r + Math.max(b.hw, b.hd)) return false;
     const P = (lx, lz) => [b.x + lx * b.c - lz * b.s, b.z + lx * b.s + lz * b.c];
     for (const [lx, lz] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0], [-.5, -1], [.5, -1], [-.5, 1], [.5, 1]]) {
@@ -2786,7 +2787,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -8229,7 +8230,7 @@ function decorTemplates() {
 
 // ---------- 3 · casa: cocinar, despensa, fiesta, llamar a tu pareja ----------
 const FOOD_STORE = ['carne', 'chorizo', 'huevos', 'verdura', 'leche', 'pasta', 'pan', 'fruta', 'bollos', 'pastel', 'chocolate', 'patatas', 'agua', 'refresco', 'cerveza', 'litrona', 'vino', 'plato', 'tortilla'];
-function houseIds() { return Object.keys(ROOMS).filter(id => /^h_(estudio|piso|casa|atico|chalet)$/.test(id)); }
+function houseIds() { return Object.keys(ROOMS).filter(id => /^h_(estudio|piso|casa|atico|chalet|barrio)$/.test(id)); }
 function homeDoors() {
   for (const id of houseIds()) {
     const R = ROOMS[id]; const x = R.ox + R.w / 2 - 1.2, z = R.oz - R.d / 2 + 1.4;
@@ -8446,6 +8447,7 @@ function hookHomeCheating() {
 
 // ---------- 9 · EL BARRIO (Calle del Olivar y Arroyo del Rucero, bajo la Calle de las Tenerías) ----------
 const BARRIO = { line: [[293.3, 268.3], [288.9, 275.1], [279.9, 289.1], [192.3, 272.3], [175.5, 269.4], [91.7, 254.8], [81.9, 242.9], [68.5, 239.2], [56.3, 228.7], [26.0, 194.9], [19.8, 184.7], [14.7, 176.5], [10.4, 164.5]], npcs: [], dealers: [], cops: [], secreta: null, thiefT: 40 };
+function barrioKeep(x, z, r = 0) { for (let i = 0; i < 6; i++) { const [ax, az] = BARRIO.line[i], [bx, bz] = BARRIO.line[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz, t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < 24 + r * .5) return true; } return false; }
 function inBarrio(x, z) { for (let i = 0; i < BARRIO.line.length - 1; i++) { const [ax, az] = BARRIO.line[i], [bx, bz] = BARRIO.line[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz, t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < 30) return true; } return false; }
 function alongBarrio(i, t, side) { const [ax, az] = BARRIO.line[i], [bx, bz] = BARRIO.line[i + 1], dx = bx - ax, dz = bz - az, L26 = Math.hypot(dx, dz), ux = dx / L26, uz = dz / L26; return { x: ax + dx * t - uz * side, z: az + dz * t + ux * side, yaw: Math.atan2(ux, uz), L: L26 }; }
 function buildBarrio() {
@@ -8533,6 +8535,281 @@ function buildBlock26() {
 }
 function updBlock26(dt) { updFurtiExtra(); updLove(); updBarrio(dt); }
 
+// =====================================================================
+//  BLOQUE 27 · la casa del Barrio (la más barata, se cae a trozos),
+//  los que arreglan (Mourad, Dani Bao, Rober y El Chispas), el negocio
+//  del material con Jason de distribuidor, y Arid con sus fotos
+// =====================================================================
+
+// ---------- la casa más barata del pueblo ----------
+HOUSES.unshift({ id: 'casa_barrio', room: 'h_barrio', name: 'Casa en El Barrio (C. del Olivar)', price: 900, desc: 'La más barata del pueblo. Humedades, enchufes que dan calambre y una puerta que cierra a patadas. Se rompe todo. Pero desde aquí se mueve material.' });
+PROPS.push({ id: 'casa_barrio', name: 'Casa en El Barrio (C. del Olivar)', price: 900, kind: 'casa', room: 'h_barrio', p: () => { const q = alongBarrio(4, .4375, 5.6); return { x: q.x, z: q.z }; } });
+ROOM_NAMES.h_barrio = 'Tu casa del Barrio';
+function ownBarrio() { return !!S.props.casa_barrio; }
+
+// lo que se rompe y quién lo arregla
+const BRK27 = {
+  cama: { n: 'El somier de la cama', who: 'mourad', cost: 60 },
+  puerta: { n: 'La puerta de la calle', who: 'mourad', cost: 80 },
+  persiana: { n: 'La persiana', who: 'mourad', cost: 40 },
+  techo: { n: 'Una gotera en el techo', who: 'danibao', cost: 120 },
+  pared: { n: 'Una grieta en la pared', who: 'danibao', cost: 90 },
+  grifo: { n: 'El grifo y la ducha', who: 'rober', cost: 55 },
+  luz: { n: 'Los plomos (no hay luz)', who: 'chispas', cost: 70 },
+};
+const FIXERS27 = { mourad: 'Mourad (carpintero)', danibao: 'Dani Bao (albañil)', rober: 'Rober (fontanero)', chispas: 'El Chispas (electricista)' };
+function brokenList() { return Object.keys(BRK27).filter(k => S.brk && S.brk[k]); }
+function fixPrice(k, phone) { const b = BRK27[k]; let p = b.cost; if (fr(b.who) >= 3) p = Math.round(p * (b.who === 'danibao' ? .5 : .8)); return p + (phone ? 15 : 0); }
+function doFix(k, phone) {
+  const p = fixPrice(k, phone), b = BRK27[k];
+  if (S.money < p) return dlgText(FIXERS27[b.who], `Son ${p} €. Sin dinero no hay arreglo, jefe.`);
+  S.money -= p; updMoney(); delete S.brk[k]; frAdd(b.who, .5); save(); refreshBroken(); closeDlg(); fade();
+  banner('ARREGLADO', b.n + ' · ' + p + ' €', 2.4);
+}
+function fixMenu(who, phone) {
+  const list = brokenList().filter(k => BRK27[k].who === who);
+  if (!ownBarrio()) return [['No tengo nada roto', closeDlg]];
+  if (!list.length) return [['Nada, todo bien en casa', closeDlg]];
+  return list.map(k => [`Arréglame: ${BRK27[k].n.toLowerCase()} · ${fixPrice(k, phone)} €`, () => doFix(k, phone)]).concat([['Luego', closeDlg]]);
+}
+function repairDlg() {
+  const L = brokenList();
+  if (!L.length) return openDlg({ name: 'Tu casa del Barrio', text: 'Por increíble que parezca, hoy no hay nada roto. Disfrútalo, que mañana se cae algo.', opts: [['Vale', closeDlg]] });
+  openDlg({ name: 'Lo que está roto', text: L.map(k => '· ' + BRK27[k].n + ' (lo arregla ' + FIXERS27[BRK27[k].who] + ')').join('\n') + '\n\nPuedes llamarles (15 € de desplazamiento) o ir a buscarles.',
+    opts: [...Object.keys(FIXERS27).filter(w => L.some(k => BRK27[k].who === w)).map(w => ['Llamar a ' + FIXERS27[w], () => { dlgText(FIXERS27[w], pickM(['Voy para allá. ¿Qué se ha roto ahora?', 'Otra vez tú. Esa casa está maldita, primo.', 'En diez minutos estoy, no toques nada.'])); setOpts(fixMenu(w, true)); }]), ['Dejarlo así', closeDlg]] });
+}
+function breakSomething() {
+  if (!S.brk) S.brk = {};
+  const free = Object.keys(BRK27).filter(k => !S.brk[k]); if (!free.length) return null;
+  const k = pickM(free); S.brk[k] = 1; return k;
+}
+function updBreaks() {
+  if (!ownBarrio()) return;
+  if (S.brkDay === undefined) { S.brkDay = S.dayN; return; }
+  if (S.brkDay === S.dayN) return;
+  S.brkDay = S.dayN; const got = [];
+  if (Math.random() < .7) { const k = breakSomething(); if (k) got.push(k); }
+  if (Math.random() < .3) { const k = breakSomething(); if (k) got.push(k); }
+  if (got.length) { S.brkNew = got; save(); refreshBroken(); }
+}
+
+// ---------- el interior: una pocilga ----------
+const BRKMK27 = {};
+function buildBarrioHouse() {
+  const R = roomShell('h_barrio', 43, 7, 6, '#b8ad8f', '#6d6152', '#9e9684'), G = R.G, ox = R.ox, oz = R.oz;
+  // manchas de humedad y desconchones
+  for (const [x, z, w, h, y] of [[ox - 2, oz - 2.97, .9, .6, 2.4], [ox + 1.6, oz - 2.97, .5, .9, .2], [ox - 3.47, oz + .5, .02, .7, 1.8], [ox + 3.47, oz - 1.2, .02, .5, 2.5]]) G.box(x, IY + y, z, w > .1 ? w : .02, h, w > .1 ? .02 : .6, 1, 0, col('#7d7358'));
+  for (let i = 0; i < 6; i++) G.box(ox + mr(-3, 3), IY + .005, oz + mr(-2.5, 2.5), mr(.2, .6), .01, mr(.2, .6), 1, 0, col('#4e4538')); // suelo con manchas
+  // colchón en el suelo y sábana arrugada
+  G.box(ox - 2.4, IY, oz - 1.6, .5, .18, 1, 1, 0, col('#d7cfc0')); G.box(ox - 2.4, IY + .18, oz - 1.4, .48, .05, .7, 1, .1, col('#8d9e7a'));
+  bedSpot('h_barrio', ox - 1.4, oz - .5);
+  kitchen(G, 'h_barrio', ox + 1.9, oz - 2.65, 0, 1.8);
+  tvSet(G, 'h_barrio', ox + 3.1, oz + .9, -Math.PI / 2, false);
+  shower(G, 'h_barrio', ox - 2.9, oz + 1.9);
+  sofa(G, ox + .6, oz + 1.6, Math.PI, '#6d5d4b', .9); G.box(ox + 1.1, IY + .44, oz + 1.6, .25, .03, .25, 1, 0, col('#3e2723')); // sofá roto con un cojín de menos
+  G.box(ox - .4, IY, oz + .1, .45, .45, .3, 1, 0, col('#795548')); // mesa coja
+  for (let i = 0; i < 5; i++) G.box(ox - .4 + mr(-.3, .3), IY + .45, oz + .1 + mr(-.2, .2), .03, .1, .03, 1, 0, col(pickM(['#2e7d32', '#795548', '#9e9e9e']))); // latas y botellas
+  G.box(ox + 3.2, IY, oz - .5, .2, .3, .2, 1, 0, col('#455a64')); G.box(ox + 3.2, IY + .3, oz - .5, .25, .4, .25, 1, 0, col('#2e7d32')); // bolsas de basura
+  // ventana con persiana a medio caer (por aquí se vende)
+  G.box(ox - .8, IY + 1.2, oz - 2.97, .6, .7, .02, 1, 0, col('#cfd8dc')); G.box(ox - .8, IY + 1.75, oz - 2.95, .62, .18, .03, 1, .15, col('#fafafa'));
+  // bombilla pelada
+  G.box(ox, IY + 3.1, oz, .01, .3, .01, 1, 0, col('#222')); G.box(ox, IY + 3.0, oz, .06, .1, .06, 1, 0, col('#fff59d'));
+  wallSign('SE ALQUILA\n(MENTIRA)', ox + 3.47, IY + 2.2, oz + 2, -Math.PI / 2, .9, .4, '#fff', '#b71c1c');
+  finishRoom(R);
+  // puertas propias (no las de las otras casas, que aquí no caben)
+  DOORS.push({ room: 'h_barrio', x: ox + 2.2, z: oz - 1.7, r: 1, label: 'Cocinar', short: 'COCINA', act: () => S.brk && S.brk.luz ? hint('Sin luz no hay vitro. Llama al Chispas', 2.5) : cookDlg() });
+  DOORS.push({ room: 'h_barrio', x: ox + 2.9, z: oz - .3, r: .9, label: 'Despensa (guardar comida y bebida)', short: 'DESPENSA', act: pantryDlg });
+  DOORS.push({ room: 'h_barrio', x: ox, z: oz + .6, r: 1, label: 'Hacer algo en casa', short: 'CASA', act: homeDlg });
+  DOORS.push({ room: 'h_barrio', x: ox - 1.2, z: oz + 1.8, r: 1, label: 'Ver qué está roto (y llamar para arreglarlo)', short: 'REPARAR', act: repairDlg });
+  DOORS.push({ room: 'h_barrio', x: ox - .8, z: oz - 2.2, r: .9, label: 'Vender por la ventana', short: 'VENTANA', act: windowDlg });
+  // lo roto estropea lo que hay
+  const need = { CAMA: 'cama', DUCHA: 'grifo', TELE: 'luz', NEVERA: 'luz' };
+  for (const d of DOORS) if (d.room === 'h_barrio' && need[d.short]) { const k = need[d.short], a = d.act; d.act = () => {
+    if (!S.brk || !S.brk[k]) return a();
+    if (k === 'cama') return openDlg({ name: 'El colchón', text: 'El somier está roto: duermes en el suelo y te levantas hecho polvo.', opts: [['Dormir igualmente', () => { sleepTo(.3); setTimeout(() => { S.hp = 60; hint('Dormido… pero fatal: solo 60 de salud. Llama a Mourad', 3); }, 1000); }], ['Nada', closeDlg]] });
+    hint(k === 'grifo' ? 'El grifo no echa agua. Llama a Rober el fontanero' : 'No hay luz: han saltado los plomos. Llama al Chispas', 2.8);
+  }; }
+  // carteles de «roto» encima de cada cosa
+  const where = { cama: [ox - 2.4, oz - 1.6], puerta: [ox, oz + 2.7], persiana: [ox - .8, oz - 2.7], techo: [ox + 1.4, oz - .6], pared: [ox - 3.2, oz + .5], grifo: [ox - 2.9, oz + 1.9], luz: [ox - 1.3, oz] };
+  for (const k in where) { const s = textSprite('¡ROTO! ' + BRK27[k].n.split(' (')[0], .32, '#fff', 'rgba(183,28,28,.9)'); s.scale.multiplyScalar(.3); s.userData.p = [where[k][0], IY + (k === 'techo' || k === 'luz' ? 2.9 : 1.6 + Object.keys(BRKMK27).length * .12), where[k][1]]; s.userData.sc = s.scale.clone(); s.position.set(...s.userData.p); s.scale.set(.0001, .0001, .0001); scene.add(s); BRKMK27[k] = s; }
+  // gotera
+  BRKMK27.drip = new THREE.Mesh(new THREE.SphereGeometry(.04, 6, 4), new THREE.MeshBasicMaterial({ color: 0x90caf9 })); BRKMK27.drip.position.set(ox + 1.4, IY + 3, oz - .6); scene.add(BRKMK27.drip);
+  refreshBroken();
+}
+function refreshBroken() { for (const k in BRK27) { const s = BRKMK27[k]; if (s) { if (S.brk && S.brk[k]) s.scale.copy(s.userData.sc); else s.scale.set(.0001, .0001, .0001); } } if (BRKMK27.drip) BRKMK27.drip.userData.on = !!(S.brk && S.brk.techo); }
+function hookBarrioEnter() {
+  const o = enterRoom; enterRoom = id => { o(id); if (id !== 'h_barrio' || S.inside !== id) return; refreshBroken();
+    if (S.brkNew && S.brkNew.length) { banner('SE HA ROTO', S.brkNew.map(k => BRK27[k].n).join(' · '), 3.2); S.brkNew = null; save(); }
+    else if (brokenList().length) hint('Sigue roto: ' + brokenList().map(k => BRK27[k].n.toLowerCase()).join(', '), 3);
+    // con la puerta rota se te cuelan: te pueden faltar cosas de la despensa
+    if (S.brk && S.brk.puerta && S.pantry && Math.random() < .35) { const ks = Object.keys(S.pantry).filter(k => S.pantry[k] > 0); if (ks.length) { const k = pickM(ks); S.pantry[k]--; save(); setTimeout(() => hint('Con la puerta rota se ha colado alguien: falta ' + ((ITEMS[k] || {}).n || k).toLowerCase() + ' de la despensa', 3.5), 1500); } }
+    if (!S.dist && ownBarrio()) setTimeout(() => hint('Desde esta casa puedes mover material. Te falta un distribuidor: busca a Jason en El Barrio', 4), 3800);
+  };
+}
+
+// ---------- los que arreglan ----------
+function buildFixers() {
+  const sk = SKINS;
+  // Mourad, el carpintero (al lado de Talleres Pasa y Monta)
+  { const p = roadPointNear({ x: 334, z: 296 });
+    const c = mkChar({ id: 'mourad', name: 'Mourad', x: p.x, z: p.z, look: ['#8d6e63', sk[2] || sk[0], '#3e2723', '#111'],
+      lines: ['Madera buena, trabajo bueno. Lo barato sale caro, amigo.', 'Lo que hago yo dura cincuenta años. Lo que hacen otros, cinco minutos.', 'Esa casa del Barrio… la conozco. La puerta ya la he cambiado tres veces.', 'Tranquilo, sin prisa. La madera hay que entenderla.'],
+      extra: () => [['Tengo algo roto en casa', () => { dlgText('Mourad', ownBarrio() ? 'A ver, dime. Si es de madera, lo arreglo.' : 'Tu casa está nueva, amigo. Vuelve cuando se te rompa algo.'); setOpts(fixMenu('mourad', false)); }],
+        ['Tomarte un té con él', () => { if (S.money < 2) return dlgText('Mourad', 'Invito yo otro día, tranquilo.'); S.money -= 2; updMoney(); frAdd('mourad', .6); dlgText('Mourad', pickM(['Esto es té, no lo que bebéis aquí. Gracias, amigo.', 'Con un té se arregla todo. Menos las goteras, para eso Dani Bao.'])); }]] });
+    c.nextWp = cc => ({ x: cc.hx + mr(-2, 2), z: cc.hz + mr(-2, 2) });
+    const s = textSprite('CARPINTERÍA MOURAD', .55, '#fff', 'rgba(93,64,55,.92)'); s.position.set(p.x, hgt(p.x, p.z) + 3.4, p.z); scene.add(s); labels.push(s); }
+  // Dani Bao, el albañil (en la obra del solar del Barrio)
+  { const p = alongBarrio(6, .55, -6);
+    const c = mkChar({ id: 'danibao', name: 'Dani Bao', x: p.x, z: p.z, look: ['#e0e0e0', sk[0], '#5d4037', '#3e2723'], opt: { cap: '#f9a825' },
+      lines: ['¿Qué pasa, chaval? Aquí, poniendo ladrillos. Lo de siempre.', 'Yo hago una pared en una mañana. Y por la tarde me fumo uno mirándola.', 'Si tienes una gotera, me llamas. Si tienes un porro, también.', 'El cemento y la maría, lo que mueve este pueblo.'],
+      extra: () => {
+        const o = [];
+        o.push(['¿Me pasas algo?', () => { if (S.daniGift === S.dayN) return dlgText('Dani Bao', 'Ya te he dado hoy, ansias. Mañana más.'); S.daniGift = S.dayN; S.inv.maria = (S.inv.maria || 0) + 1; frAdd('danibao', .3); save(); dlgText('Dani Bao', pickM(['Toma, de la mía, que la cultivo yo. Regalo.', 'Ahí tienes. No digas de dónde sale.', 'Venga, un cogollito pa ti. Que la vida es corta.'])); hint('Marihuana al inventario', 2); }]);
+        o.push(['Invitarle a unas cervezas (6 €)', () => { if (S.money < 6) return dlgText('Dani Bao', 'Sin pasta no hay birras, hermano.'); S.money -= 6; updMoney(); if (S.daniBeer !== S.dayN) { S.daniBeer = S.dayN; frAdd('danibao', .8); } else frAdd('danibao', .2); save(); dlgText('Dani Bao', pickM(['¡Eso es! Unas birras y unos ladrillos, la vida.', 'Tú sí que sabes. Te hago precio, que lo sepas.', 'Brindamos por mi última pared, que está torcida pero aguanta.'])); }]);
+        o.push(['Fumaros un porro de dry', () => { if (!(S.inv.dry > 0)) return dlgText('Dani Bao', '¿Y el dry? Sin dry no hay fiesta.'); S.inv.dry--; if (!S.inv.dry) delete S.inv.dry; frAdd('danibao', 1.1); save(); closeDlg(); fade(); banner('DANI BAO', fr('danibao') >= 3 ? '«Tú y yo ya somos colegas. Precio de colega para todo.»' : '«Esto pega fuerte, chaval… Tú me caes bien.»', 3); }]);
+        o.push(['Tengo algo roto en casa', () => { dlgText('Dani Bao', fr('danibao') >= 3 ? 'Para ti, mitad de precio. Que somos colegas.' : 'A ver qué me cuentas. Si es de obra, es lo mío.'); setOpts(fixMenu('danibao', false)); }]);
+        return o;
+      } });
+    c.nextWp = cc => ({ x: cc.hx + mr(-3, 3), z: cc.hz + mr(-3, 3) });
+    // la obra: palés de ladrillos y una hormigonera
+    const G = new GB(), y = hgt(p.x, p.z); for (let i = 0; i < 3; i++) G.box(p.x + 2 + i * 1.1, y, p.z + 1.5, .5, .7, .5, 1, 0, col('#c0663c'));
+    G.box(p.x - 2, y, p.z + 1.6, .5, .9, .5, 1, 0, col('#f57f17')); G.box(p.x - 2, y + .9, p.z + 1.6, .35, .5, .35, .7, .7, col('#9e9e9e')); addMesh(G, matV); }
+  // Rober, el fontanero, y El Chispas, el electricista (gente del barrio)
+  { const p = alongBarrio(1, .75, -6);
+    const c = mkChar({ id: 'rober', name: 'Rober el fontanero', x: p.x, z: p.z, look: ['#1565c0', sk[0], '#0d47a1', '#5d4037'],
+      lines: ['Grifos, tuberías y desatascos. Lo que no quiere hacer nadie.', 'He visto cosas en las cañerías de este pueblo que no te imaginas.', 'Te cobro poco, pero te cobro.'],
+      extra: () => [['Tengo algo roto en casa', () => { dlgText('Rober', 'Si es de agua, es lo mío.'); setOpts(fixMenu('rober', false)); }]] });
+    c.nextWp = cc => ({ x: cc.hx + mr(-2, 2), z: cc.hz + mr(-2, 2) }); }
+  { const p = alongBarrio(5, .4, -6);
+    const c = mkChar({ id: 'chispas', name: 'El Chispas', x: p.x, z: p.z, look: ['#fbc02d', sk[1] || sk[0], '#37474f', '#9e9e9e'],
+      lines: ['Me llaman El Chispas porque una vez me dio un calambre y me quedé así.', 'Cables, plomos y enchufes. Y algún enganche, pero eso no lo has oído.', 'En el Barrio la mitad de la luz es mía. Bueno, de Iberdrola, pero la he puesto yo.'],
+      extra: () => [['Tengo algo roto en casa', () => { dlgText('El Chispas', 'A ver esos plomos… Seguro que es el enchufe del baño.'); setOpts(fixMenu('chispas', false)); }]] });
+    c.nextWp = cc => ({ x: cc.hx + mr(-2, 2), z: cc.hz + mr(-2, 2) }); }
+}
+
+// ---------- el negocio: Jason, los otros camellos y los clientes ----------
+const WHOLE27 = [['dry', 6], ['polen', 3], ['maria', 10], ['pastis', 8], ['cristal', 25], ['coca', 38]];
+const RETAIL27 = { dry: 10, polen: 5, maria: 18, pastis: 15, cristal: 40, coca: 60 };
+function distName() { return S.dist === 'jason' ? 'Jason' : S.dist || null; }
+function wholesale(name, cut) {
+  return WHOLE27.map(([k, p]) => { const pr = Math.max(1, p - cut); return [`5 de ${ITEMS[k].n.toLowerCase()} · ${pr * 5} €`, () => {
+    if (S.money < pr * 5) return dlgText(name, 'No te llega. Vuelve con el dinero.'); S.money -= pr * 5; updMoney(); S.inv[k] = (S.inv[k] || 0) + 5; save();
+    dlgText(name, pickM(['Ahí lo tienes. Ya sabes: discreción.', 'Cinco. Cuenta y no me hagas perder el tiempo.', 'Muévelo rápido, que no se pone bueno con el tiempo.'])); }]; }).concat([['Nada más', closeDlg]]);
+}
+function stockList() { return Object.keys(RETAIL27).filter(k => S.inv[k] > 0); }
+function sellOne(k, who) {
+  let p = RETAIL27[k], txt;
+  const bad = S.dist && S.dist !== 'jason' && Math.random() < .35;
+  if (bad) { p = Math.round(p / 2); S.dealRep = Math.max(0, (S.dealRep || 5) - 1); txt = pickM(['¿Esto qué es, harina? Te pago la mitad y gracias.', 'Esto está cortadísimo, tío. Antes era mejor.', 'Ni coloca. La próxima a otro.']); }
+  else { S.dealRep = Math.min(10, (S.dealRep || 5) + .3); txt = pickM(['Gracias, jefe. Vuelvo mañana.', 'Buen material. Se lo digo a los colegas.', 'Perfecto. Ni me has visto.']); }
+  S.inv[k]--; if (!S.inv[k]) delete S.inv[k]; S.money += p; S.sold = (S.sold || 0) + 1; updMoney(); save(); gangAdd(.15);
+  hint(`+${p} € · ${who}: «${txt}»`, 3); return bad;
+}
+function windowDlg() {
+  if (!S.dist) return openDlg({ name: 'La ventana', text: 'Desde aquí se vende sin salir a la calle… pero no tienes material ni contactos. Busca a Jason en El Barrio.', opts: [['Vale', closeDlg]] });
+  const st = stockList(), n = Math.floor(S.cli || 0);
+  if (!n) return openDlg({ name: 'La ventana', text: 'No hay nadie esperando. Los clientes van llegando poco a poco (y más si tu material es bueno).', opts: [['Esperar', closeDlg]] });
+  if (!st.length) return openDlg({ name: 'La ventana', text: `Hay ${n} esperando abajo y no te queda nada. Pídele material a ${distName()}.`, opts: [['Vaya', closeDlg]] });
+  const want = pickM(st);
+  openDlg({ name: 'La ventana', text: `Hay ${n} esperando. Uno pide ${ITEMS[want].n.toLowerCase()} (${RETAIL27[want]} €).`, opts: [['Pasárselo', () => { S.cli--; sellOne(want, 'Cliente'); if (Math.random() < .06) { closeDlg(); banner('¡REDADA!', 'Un coche camuflado se para en la puerta', 3); setWanted(Math.max(S.wanted, 2)); exitRoom(); return; } windowDlg(); }], ['Cerrar la persiana', closeDlg]] });
+}
+function buildJason() {
+  const p = alongBarrio(5, .75, 6.5);
+  const c = mkChar({ id: 'jason', name: 'Jason', x: p.x, z: p.z, look: ['#111111', SKINS[1] || SKINS[0], '#212121', '#111'], opt: { cap: '#b71c1c' }, acc: [],
+    lines: ['Yo no vendo. Yo distribuyo. Hay una diferencia.', 'Aquí todo pasa por mí. Lo que no pasa por mí, no pasa.', 'Si trabajas conmigo, trabajas tranquilo. Si me la juegas, no trabajas.', '¿Ves a esos chavales? Todos me deben algo.'],
+    extra: () => {
+      if (!ownBarrio()) return [['Quiero trabajar contigo', () => dlgText('Jason', 'No te conozco. Cuando vivas en el Barrio, hablamos. Marco te vende una casa barata, ya verás qué joya.')]];
+      if (!S.dist) return [['Quiero mover material', () => { S.dist = 'jason'; frAdd('jason', 1); save(); banner('DISTRIBUIDOR: JASON', 'Le compras al por mayor y vendes en El Barrio o por tu ventana', 3.5); dlgText('Jason', 'Bien. Yo te paso, tú vendes, y nadie hace preguntas. Y una cosa: aquí se es fiel. Los que se van con otro por dos euros… se arrepienten.'); }]];
+      if (S.dist !== 'jason') return [['Volver con él (150 €)', () => { if (S.money < 150) return dlgText('Jason', 'Ahora vienes, ¿eh? Ciento cincuenta por las molestias. Y no tienes ni eso.'); S.money -= 150; updMoney(); S.dist = 'jason'; S.distBetray = (S.distBetray || 0) + 1; save(); dlgText('Jason', 'Que no se repita. La próxima no hay vuelta.'); }], ['Nada', () => dlgText('Jason', '¿Te va bien con tu nuevo amigo? Ya me contarás cuando te pasen harina.')]];
+      return [['Pedir material', () => { dlgText('Jason', 'Precio de la casa. Material bueno, del que repiten.'); setOpts(wholesale('Jason', 0)); }],
+        ['¿Cómo va el negocio?', () => dlgText('Jason', `Llevas ${S.sold || 0} ventas. Tu fama en el Barrio: ${Math.round(S.dealRep || 5)}/10. ${(S.dealRep || 5) >= 7 ? 'Se habla bien de ti.' : 'Te falta calle.'}`)]];
+    } });
+  c.nextWp = cc => ({ x: cc.hx + mr(-1.5, 1.5), z: cc.hz + mr(-1.5, 1.5) });
+}
+// los otros camellos te intentan quitar de Jason
+function hookRivals() {
+  const list = [...BARRIO.dealers]; const jr = chr('jareto'); if (jr) list.push(jr);
+  for (const d of list) { const old = d.extra; d.extra = cc => { const o = old ? old(cc) : [];
+    if (!ownBarrio() || !S.dist) return o;
+    if (S.dist === d.name) o.unshift(['Pedir material (más barato)', () => { dlgText(d.name, 'Dos euros menos que Jason. Pa\' que veas.'); setOpts(wholesale(d.name, 2)); }]);
+    else if (S.dist === 'jason' && (S.dayN + d.name.length) % 2 === 0) o.unshift(['★ Oferta: «Te lo dejo más barato que Jason»', () => {
+      dlgText(d.name, pickM(['Lo de Jason es lo mismo que lo mío, pero yo te lo dejo dos euros más barato. Piénsalo.', '¿Sigues con Jason? Te estás dejando dinero, tonto. Yo te lo dejo a menos.', 'Dos euros menos por unidad. Haz cuentas.']));
+      setOpts([['Me cambio contigo', () => { S.dist = d.name; S.distBetray = (S.distBetray || 0) + 1; save(); closeDlg(); banner('NUEVO DISTRIBUIDOR', d.name + ' · dos euros menos… ya veremos', 3); jasonRevenge(); }], ['Me quedo con Jason', () => { frAdd('jason', .5); dlgText(d.name, 'Tú mismo. Luego no llores.'); }]]);
+    }]);
+    return o; }; }
+}
+function jasonRevenge() {
+  setTimeout(() => { if (!inBarrio(player.x, player.z) || S.inside) { S.jasonMad = 1; save(); return; } jasonHit(); }, 25000);
+}
+function jasonHit() {
+  S.jasonMad = 0; save(); banner('JASON SE HA ENTERADO', '«Por dos euros… Vas a aprender.»', 3);
+  for (let i = 0; i < 2; i++) { const b = newPelayero(player.x + mr(-8, 8), player.z + mr(-8, 8), i === 1); b.st = 'fight'; b.gang = false; foeLabel(b, 'Los de Jason', '#ff5252'); }
+}
+// clientes por la calle y por la ventana
+const CLI27 = { t: 30, wt: 50, cur: null };
+function updClients(dt) {
+  if (!ownBarrio() || !S.dist) return;
+  // por la ventana van llegando, más si tu fama es buena
+  CLI27.wt -= dt; if (CLI27.wt <= 0) { CLI27.wt = 90 - (S.dealRep || 5) * 5; S.cli = Math.min(6, (S.cli || 0) + 1); }
+  // por la calle: alguien se te acerca a pillar
+  const inside = !S.inside && inBarrio(player.x, player.z) && !player.car;
+  const cur = CLI27.cur;
+  if (cur) { cur.life -= dt; const dx = player.x - cur.x, dz = player.z - cur.z, d = Math.hypot(dx, dz);
+    if (d > 1.6) { cur.x += dx / d * dt * 1.6; cur.z += dz / d * dt * 1.6; } cur.g.position.set(cur.x, hgt(cur.x, cur.z) + .08, cur.z); cur.g.rotation.y = Math.atan2(dx, dz); animWalk(cur.g, performance.now() / 120, d > 1.6 ? 1 : 0);
+    if (cur.life <= 0 || !inside) { scene.remove(cur.g); const i = DOORS.indexOf(cur.door); if (i >= 0) DOORS.splice(i, 1); CLI27.cur = null; } return; }
+  if (!inside || !stockList().length) return;
+  CLI27.t -= dt; if (CLI27.t > 0) return; CLI27.t = mr(40, 75) - (S.dealRep || 5) * 2;
+  const g = personMesh(pickM(['#6d4c41', '#546e7a', '#9e9d24', '#4527a0']), pickM(SKINS), '#424242', pickM(['#111', '#5d4037'])); scene.add(g);
+  const a = Math.random() * 6.28, o = { g, x: player.x + Math.cos(a) * 14, z: player.z + Math.sin(a) * 14, life: 40 };
+  o.door = { get x() { return o.x; }, get z() { return o.z; }, r: 2, label: 'Venderle', short: 'VENDER', act: () => {
+    const st = stockList(); if (!st.length) return hint('No te queda nada', 2); const k = pickM(st);
+    openDlg({ name: 'Cliente', text: `Eh… ¿tienes ${ITEMS[k].n.toLowerCase()}? Te doy ${RETAIL27[k]} €.`, opts: [['Venderle', () => { closeDlg(); sellOne(k, 'Cliente'); barrioSeen(); o.life = 0; }], ['Largo', () => { closeDlg(); o.life = 0; }]] }); } };
+  DOORS.push(o.door); CLI27.cur = o; hint('Alguien se te acerca con cara de querer pillar…', 2.5);
+}
+
+// ---------- Arid: keta, chicas de carretera y fotos de gente colocada ----------
+function buildArid() {
+  const p = alongBarrio(2, .75, -7);
+  const c = mkChar({ id: 'arid', name: 'Arid', x: p.x, z: p.z, look: ['#ad1457', SKINS[0], '#1a237e', '#111'],
+    lines: ['Anoche me metí tanta keta que hablé con una farola. Y me contestó.', 'Tío, ¿tú ves los colores? Yo los oigo.', 'Las chicas de la carretera me conocen. Saben mi nombre. Y mi segundo nombre, que me lo inventé yo.', 'Me han dicho que estoy loco. Les he dicho que vale, pero que me devuelvan el mechero.', 'La keta no es una droga, es un estilo de vida. Horizontal.'],
+    extra: () => [['¿Estás bien, Arid?', () => dlgText('Arid', pickM(['¿Bien? Estoy de puta madre. Bueno, eso creo. ¿Qué día es?', 'Hoy me he despertado en el olivar abrazado a una garrafa. Mejor que ayer.', 'Me noto las piernas lejos. Pero cerca. ¿Me entiendes?']))]] });
+  c.wob = true; c.nextWp = cc => ({ x: cc.hx + mr(-4, 4), z: cc.hz + mr(-4, 4) });
+  addSideQ21({ id: 'arid_fotos', giver: 'arid', name: 'Fotos de colgaos', pay: 120,
+    offer: 'Oye, oye, ven. Tengo un proyecto artístico. Necesito fotos de gente bien colocada. Tres. Que se les vea la cara de estar en otro planeta. Por el Barrio hay muchos. Tú hazles la foto con el móvil y me las traes. Arte, hermano.',
+    steps: [
+      { txt: 'Hazle fotos a tres colgaos del Barrio (acércate y dale a FOTO)', custom: { upd: () => (S.aridPh || 0) >= 3 } },
+      { to: 'q_arid', txt: 'Llévale las fotos a Arid', k: 1, done: 'Arid: «Mira esta… parece mi tío. Esta parece yo. Esto es arte, tío. Arte de verdad.»' },
+    ], after: () => { S.aridPh = 0; S.inv.keta = (S.inv.keta || 0) + 1; save(); hint('Arid te paga y te da un poco de keta «de propina»', 3); } });
+  // las fotos: los yonquis del barrio se pueden fotografiar durante la misión
+  BARRIO.npcs.filter(g => g.userData.wob !== undefined).forEach((g, i) => {
+    DOORS.push({ get x() { return g.position.x; }, get z() { return g.position.z; }, r: 2.2, get label() { return S.mission && S.mission.id === 'arid_fotos' && !g.userData.ph ? 'Hacerle una foto' : 'Un colgao'; }, short: 'FOTO', act: () => {
+      if (!(S.mission && S.mission.id === 'arid_fotos')) return hint(pickM(['«¿Qué miras?»', '«¿Tienes un cigarro? ¿Y un euro? ¿Y un piso?»', '«Shhh… estoy escuchando el suelo.»']), 2.5);
+      if (g.userData.ph) return hint('A este ya le has hecho la foto', 2);
+      g.userData.ph = 1; S.aridPh = (S.aridPh || 0) + 1; save(); flash27(); uiSnd('coin');
+      hint(`📸 Foto ${S.aridPh}/3`, 2.5);
+      if (Math.random() < .3) { const b = newPelayero(g.position.x + 1, g.position.z + 1, false); b.st = 'fight'; b.gang = false; b.hp = 40; foeLabel(b, 'Colgao cabreado', '#ff9f1a'); banner('«¡¿QUÉ HACES SACÁNDOME FOTOS?!»', 'Este no estaba tan colgao', 2.5); }
+    } });
+  });
+}
+function flash27() { let f = $('flash27'); if (!f) { f = document.createElement('div'); f.id = 'flash27'; f.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s;z-index:50'; document.body.appendChild(f); } f.style.transition = 'none'; f.style.opacity = '.9'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = '0'; })); }
+
+// ---------- arranque y bucle ----------
+function buildBlock27() {
+  const KEYS = ['brk', 'brkDay', 'brkNew', 'dist', 'distBetray', 'cli', 'dealRep', 'sold', 'aridPh', 'daniGift', 'daniBeer', 'jasonMad'];
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  if (!S.brk) S.brk = {};
+  buildBarrioHouse(); hookBarrioEnter(); buildFixers(); buildJason(); hookRivals(); buildArid();
+  if (window.__game) Object.assign(window.__game, { BRK27, repairDlg, windowDlg, sellOne, jasonHit, CLI27 });
+}
+let brkT27 = 0;
+function updBlock27(dt) {
+  brkT27 -= dt; if (brkT27 <= 0) { brkT27 = 2; updBreaks(); if (S.inside === 'h_barrio') refreshBroken(); if (S.jasonMad && !S.inside && inBarrio(player.x, player.z)) jasonHit(); }
+  updClients(dt);
+  if (BRKMK27.drip) { const dp = BRKMK27.drip.position; if (BRKMK27.drip.userData.on) { dp.y -= dt * 3; if (dp.y < IY) dp.y = IY + 3; } else dp.y = IY + 3.3; }
+}
+
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -8567,7 +8844,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
     $('load').textContent = segs.length + ' tramos de calle · ' + blds.length + ' edificios';
