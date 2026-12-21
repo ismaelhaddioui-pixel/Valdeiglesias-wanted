@@ -25,7 +25,7 @@
   let pest = leer(ss, 'vw_pest'); if (!pest) { pest = azar(); poner(ss, 'vw_pest', pest); }
   const sesion = azar();
   let version = '';
-  try { caches.keys().then(k => { version = k.filter(x => x.startsWith('vw-v')).sort().pop() || ''; }).catch(() => { }); } catch (e) { }
+  try { caches.keys().then(k => { version = k.filter(x => x.startsWith('vw-v')).sort().pop() || ''; latido(); }).catch(() => { }); } catch (e) { }
 
   // qué estaba pasando en el juego
   let fps = 0, cuadros = 0, tFps = performance.now(), parado = 0, tCuadro = 0;
