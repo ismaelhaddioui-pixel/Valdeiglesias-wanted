@@ -33,3 +33,8 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - Generados con EZ-Tree de Daniel Greenheck (https://github.com/dgreenheck/ez-tree, licencia MIT), presets
   roble, fresno y pino, aligerados. Cortezas de Poly Haven y TextureCan (CC0). Están en `arboles/`.
+
+## Posición de los árboles (PNOA, IGN)
+
+- Detectados en la ortofoto PNOA máxima actualidad, © Instituto Geográfico Nacional (scne.es), licencia CC-BY 4.0.
+  Se guardan en `data.json` (`trees`: x, z y radio de copa en decímetros).

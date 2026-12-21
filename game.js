@@ -338,7 +338,7 @@ function arbLoad(crowns, pines, trunks) {
 const ARB_ZERO = new THREE.Matrix4().makeScale(0, 0, 0), arbM = new THREE.Matrix4(), arbQ = new THREE.Quaternion(), arbV = new THREE.Vector3(), arbS = new THREE.Vector3(), arbE = new THREE.Euler();
 function arbUpd() {
   if (!ARB.ready || !running) return;
-  const R2 = (TOUCH ? 110 : 170) ** 2, px = player.x, pz = player.z, L = ARB.low; let lowDirty = false;
+  const R2 = (TOUCH ? 95 : 140) ** 2, px = player.x, pz = player.z, L = ARB.low; let lowDirty = false;
   for (const n in ARB.kinds) ARB.kinds[n].n = 0;
   for (const t of TSP) {
     const K = ARB.kinds[ARB_OF[t.k]];
@@ -651,7 +651,8 @@ function buildWorld(data) {
       return out; };
     const corners = (b) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [b.x + u * b.hw * b.c - v * b.hd * b.s, b.z + u * b.hw * b.s + v * b.hd * b.c]);
     let nCat = 0;
-    for (const row of data.cat) {
+    for (let ri = 0; ri < data.cat.length; ri++) {
+      const row = data.cat[ri];
       const pts = []; for (let i = 1; i + 1 < row.length; i += 2) pts.push([row[i] / 10, row[i + 1] / 10]);
       if (pts.length < 3) continue;
       let area = 0, cx = 0, cz = 0; for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length]; area += ax * bz - bx * az; cx += ax; cz += az; }
@@ -659,15 +660,15 @@ function buildWorld(data) {
       catCells.add(cellK(cx, cz));
       if (NOBUILD.some(pg => inPoly(cx, cz, pg)) || barrioKeep(cx, cz, 0) || zones.some(zn => Math.hypot(cx - zn.x, cz - zn.z) < zn.r)) continue;
       const o = minRect(pts, cx, cz); if (!o || o.hw < .8 || o.hd < .8) continue;
-      const d = Math.hypot(o.x - OLD.x, o.z - OLD.z), fl = clamp(row[0] || 1, 1, 6), type = pickFac(d);
+      const d = Math.hypot(o.x - OLD.x, o.z - OLD.z), fl = clamp(row[0] || 1, 1, 6), fc = catColor(data.catCol && data.catCol[ri]), type = fc ? fc.type : pickFac(d);
       const parts = strips(pts, o), keep = parts.filter(boxFree); if (!keep.length) continue;
       const whole = keep.length === parts.length;
-      if (whole && area / (4 * o.hw * o.hd) > .9) { const b = Object.assign(o, { fl, type, chalet: d > 650 }); addBld(b); bldGeom(b, getB(b.x, b.z)); nCat++; continue; } // casi rectangular: tejado a dos aguas
+      if (whole && area / (4 * o.hw * o.hd) > .9) { const b = Object.assign(o, { fl, type, chalet: d > 650, tint: fc && fc.tint }); addBld(b); bldGeom(b, getB(b.x, b.z)); nCat++; continue; } // casi rectangular: tejado a dos aguas
       if (whole) { // planta irregular: paredes por el contorno real y azotea; choques con las tiras
-        const b = Object.assign({}, o, { real: pts, fl, type }); bldGeom(b, getB(b.x, b.z));
+        const b = Object.assign({}, o, { real: pts, fl, type, tint: fc && fc.tint }); bldGeom(b, getB(b.x, b.z));
         for (const st of keep) { st.fl = fl; st.type = type; st.top = b.top; st.base = b.base; st.part = true; addBld(st); } nCat++; continue;
       }
-      for (const st of keep) { const b = Object.assign(st, { real: corners(st), fl, type }); addBld(b); bldGeom(b, getB(b.x, b.z)); } nCat++; // recortado por la calle
+      for (const st of keep) { const b = Object.assign(st, { real: corners(st), fl, type, tint: fc && fc.tint }); addBld(b); bldGeom(b, getB(b.x, b.z)); } nCat++; // recortado por la calle
     }
     console.log('Catastro:', nCat, 'edificios');
   }
@@ -727,13 +728,21 @@ function buildWorld(data) {
 
   // --- vegetación y berrocales ---
   const spots = [], rocks = [], vines = [];
-  for (const k in POI) {
+  const realTrees = !!(data.trees && data.trees.length);
+  if (realTrees) for (let i = 0; i + 2 < data.trees.length; i += 3) { // árboles de verdad, sacados de la ortofoto
+    const x = data.trees[i] / 10, z = data.trees[i + 1] / 10, r = data.trees[i + 2] / 10, d = Math.hypot(x - OLD.x, z - OLD.z);
+    if (!okRoad(x, z)) continue;
+    let inB = false; bGrid.each(x - .5, z - .5, x + .5, z + .5, b => { if (!inB && bInside(b, x, z)) inB = true; }); if (inB) continue;
+    const n = Math.sin(x * .004 + 1) * Math.cos(z * .005) + Math.sin(x * .011 - z * .007) * .4;
+    spots.push([x, z, d < 650 ? (((x * 7 + z * 3) | 0) % 3 === 0 ? 4 : 3) : n > .45 ? 2 : 0, r]);
+  }
+  if (!realTrees) for (const k in POI) {
     const p = POI[k]; if (p.kind !== 'park') continue;
     const n = k === 'bola2' ? 12 : 20;
     for (let i = 0; i < n; i++) { const a = rr(0, 6.28), d = k === 'bola2' ? rr(16, 29) : Math.sqrt(R()) * 28; spots.push([p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, R() < .4 ? 1 : 3]); }
   }
   // árboles en avenidas
-  for (const s of segs) if (/Avenida/.test(s.name || '') && s.type !== 'primary') for (let t = 6; t < s.len; t += 12) for (const side of [1, -1]) {
+  if (!realTrees) for (const s of segs) if (/Avenida/.test(s.name || '') && s.type !== 'primary') for (let t = 6; t < s.len; t += 12) for (const side of [1, -1]) {
     const off = s.w / 2 + 1.1, x = s.ax + s.dx * t - s.dz * off * side, z = s.az + s.dz * t + s.dx * off * side;
     let inB = false; bGrid.each(x - 2, z - 2, x + 2, z + 2, () => inB = true); if (!inB) spots.push([x, z, 4]);
   }
@@ -742,8 +751,8 @@ function buildWorld(data) {
     if (!okRoad(x, z)) continue;
     let inB = false; bGrid.each(x - 3, z - 3, x + 3, z + 3, () => inB = true); if (inB) continue;
     const n = Math.sin(x * .004 + 1) * Math.cos(z * .005) + Math.sin(x * .011 - z * .007) * .4;
-    if (n > .55) spots.push([x, z, 2]);          // pinar
-    else if (n > -.2) { if (R() < .35) spots.push([x, z, R() < .7 ? 0 : 2]); if (R() < .35) rocks.push([x, z]); } // encinar con berrocal
+    if (n > .55) { if (!realTrees) spots.push([x, z, 2]); }          // pinar
+    else if (n > -.2) { if (!realTrees && R() < .35) spots.push([x, z, R() < .7 ? 0 : 2]); if (R() < .35) rocks.push([x, z]); } // encinar con berrocal
     else if (n < -.55 && d > 450) { if (R() < .5) vines.push([x, z]); }    // viñedo
     else if (R() < .25) rocks.push([x, z]);
   }
@@ -762,15 +771,15 @@ function buildWorld(data) {
   const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: 0x5a4330 }), N);
   const m = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = (a, b, c) => new THREE.Vector3(a, b, c), E = new THREE.Euler();
   let nc = 0, np = 0;
-  spots.forEach(([x, z, k], i) => {
+  spots.forEach(([x, z, k, rc], i) => {
     const y = hgt(x, z);
     if (k === 2) { // pino piñonero: copa ancha y plana
-      const s = rr(2.6, 4.2), th = rr(4, 7);
+      const s = rc ? clamp(rc, 2, 6) : rr(2.6, 4.2), th = rc ? clamp(rc * 1.5, 3, 8) : rr(4, 7);
       m.compose(V(x, y + th / 2, z), Q, V(1.2, th, 1.2)); trunks.setMatrixAt(i, m);
       const ry = rr(0, 3); m.compose(V(x, y + th + .5, z), Q.setFromEuler(E.set(0, ry, 0)), V(s, s, s)); pines.setMatrixAt(np, m); pines.setColorAt(np++, col('#4e6b35').multiplyScalar(rr(.8, 1.1)));
       TSP.push({ x, y, z, k, h: (th + s * .9) * 1.05, r: ry, ti: i, ci: -1, pi: np - 1 }); return;
     }
-    const s = k === 4 ? rr(1.6, 2.2) : k === 3 ? rr(1.7, 2.5) : k === 1 ? rr(2.2, 3.2) : rr(1.8, 2.8);
+    const s = rc ? clamp(rc, 1.6, 6.5) : k === 4 ? rr(1.6, 2.2) : k === 3 ? rr(1.7, 2.5) : k === 1 ? rr(2.2, 3.2) : rr(1.8, 2.8);
     const th = k === 1 ? 3 : k === 3 || k === 4 ? 2.5 : 1.4;
     m.compose(V(x, y + th / 2, z), Q.set(0, 0, 0, 1), V(1, th, 1)); trunks.setMatrixAt(i, m);
     const ry = rr(0, 3); m.compose(V(x, y + th + s * .7, z), Q.setFromEuler(E.set(0, ry, 0)), V(s, s * (k === 1 ? 1.3 : .82), s));
@@ -801,6 +810,16 @@ function buildWorld(data) {
   vn.count = nv; scene.add(vn);
   buildStreetDetails(); buildInteriors(); setupDoors(); buildChars();
   drawMapImage();
+}
+// color de la foto de fachada del Catastro (data.catCol, 0xRRGGBB): decide ladrillo, granito o enlucido y su tono
+const FAC_BASE = { cal: '#f5f2ea', granito: '#b2aa9c', ladrillo: '#b06244' };
+function catColor(v) {
+  if (!v) return null;
+  const c = new THREE.Color(v), hsl = {}; c.getHSL(hsl);
+  const type = hsl.h < .07 && hsl.s > .35 && hsl.l < .5 ? 'ladrillo' : hsl.s < .12 && hsl.l < .55 ? 'granito' : 'cal';
+  const base = new THREE.Color(FAC_BASE[type]);
+  const t = type === 'cal' ? new THREE.Color(Math.min(1.1, c.r / base.r), Math.min(1.1, c.g / base.g), Math.min(1.1, c.b / base.b)) : new THREE.Color(1, 1, 1).lerp(new THREE.Color(c.r / base.r, c.g / base.g, c.b / base.b), .5);
+  return { type, tint: t };
 }
 function pickFac(d) {
   const r = R();
@@ -877,7 +896,7 @@ function bldGeom(b, B) {
   b.top = top; b.base = mn;
   const P = (lx, y, lz) => [x + lx * c - lz * s, y, z + lx * s + lz * c];
   const ref = [x, ground + h / 2, z];
-  const W = B.wall[b.type], tcol = tint(WHITE, rr(.9, 1.02));
+  const W = B.wall[b.type], tcol = b.tint ? tint(b.tint, rr(.97, 1.03)) : tint(WHITE, rr(.9, 1.02));
   const wall = (ax, az, bx, bz) => {
     const L = Math.hypot(bx - ax, bz - az), uu = Math.max(1, Math.round(L / 3.2)), ug = Math.max(.5, Math.round(L / 6.4 * 2) / 2);
     const gTop = ground + 3.1;
@@ -895,7 +914,7 @@ function bldGeom(b, B) {
   const cs = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
   for (let i = 0; i < 4; i++) { const [ax, az] = cs[i], [bx, bz] = cs[(i + 1) % 4]; wall(ax, az, bx, bz); }
   const wc = { cal: '#f3efe6', ocre: '#e2c38e', granito: '#b3ab9d', ladrillo: '#b06244' }[b.type];
-  const gcol = col(wc);
+  const gcol = b.tint ? b.tint.clone().multiply(col(wc)) : col(wc);
   if (R() < (b.chalet ? .95 : .82)) {
     const alongX = hw >= hd, rh = Math.min(hw, hd) * rr(.42, .55), o = .4;
     const rt = (a, bb, cc, dd, L, Dd) => B.roof.face([a, bb, cc, dd], tint(WHITE, rr(.9, 1.05)), [[0, 0], [L / 1.6, 0], [L / 1.6, Dd / 1.6], [0, Dd / 1.6]], [x, top - 3, z]);
