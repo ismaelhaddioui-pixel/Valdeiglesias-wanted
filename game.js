@@ -212,6 +212,7 @@ function applyQuality() {
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   scene.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); } });
   scene.fog.far = S.hq ? 1500 : 950;
+  if (typeof applyBump === 'function') applyBump(S.hq);
   $('mGfx').textContent = S.hq ? 'Gráficos: alto' : 'Gráficos: bajo';
   resize();
 }
@@ -400,6 +401,11 @@ const maskUp = canvasTex(256, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0,
 const maskGr = canvasTex(512, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.fillRect(333, 67, 86, 110); g.fillStyle = '#555'; g.fillRect(92, 42, 76, 30); });
 const matFac = {}; for (const k in facTex) matFac[k] = { up: mat({ map: facTex[k].up, emissiveMap: maskUp, emissive: 0x000000 }), gr: mat({ map: facTex[k].gr, emissiveMap: maskGr, emissive: 0x000000 }) };
 const matLamp = new THREE.MeshBasicMaterial({ vertexColors: true });
+// relieve: cada textura se usa también como mapa de relieve (lo oscuro se hunde: juntas de piedra, adoquines, ventanas)
+// solo en calidad alta; en baja se quita en applyQuality (ver BUMP)
+const BUMP = [[matSetts, .035], [matWalk, .015], [matGround, .012], [matStone, .05], [matRoof, .04]];
+for (const k in matFac) BUMP.push([matFac[k].up, .03], [matFac[k].gr, .03]);
+function applyBump(on) { for (const [m, k] of BUMP) { m.bumpMap = on ? m.map : null; m.bumpScale = k * 40; m.needsUpdate = true; } }
 // chapa de coche: brillo del sol y reflejo suave del cielo
 const carEnv = canvasTex(256, 128, g => {
   const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#5f8fd0'); gr.addColorStop(.45, '#cfe2f4'); gr.addColorStop(.5, '#f4ead8'); gr.addColorStop(.56, '#8a7a62'); gr.addColorStop(1, '#3d3428');
