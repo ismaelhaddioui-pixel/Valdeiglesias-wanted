@@ -1485,12 +1485,21 @@ var SKIN_AGE = { 'hombre-campo': 'old', 'hombre-traje': 'middleage', 'hombre-obr
 // mujeres del juego (el resto de personajes con nombre son hombres; la gente de la calle va al azar)
 function esMujer(name) { return /^La /.test(name || '') || ['María Lastras', 'Rocío'].includes(name); }
 function skinLoad() { SKIN.ready = !!(THREE.GLTFLoader && THREE.SkeletonUtils); if (!SKIN.ready) return; skinModel('hombre-sudadera'); for (const g of PEOPLE) skinUpgrade(g); }
+// En el móvil, ropa y piel a 512: con los 12 tipos de vecino a 1024 se iban unos 250 MB en la gráfica y otro tanto en imágenes sueltas,
+// y Safari acababa cerrando el juego al rato de dar vueltas por el pueblo.
+function texMovil(t) {
+  const im = t && t.image; if (!TOUCH || !im || !(im.width > 512)) return;
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.max(1, Math.round(im.height * 512 / im.width));
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  t.image = c; t.needsUpdate = true; if (im.close) im.close();
+}
 function skinModel(n) {
   if (SKIN.models[n]) return SKIN.models[n];
   if (SKIN.loading[n] || !SKIN.ready) return null; SKIN.loading[n] = true;
   new THREE.GLTFLoader().load('gente/' + n + '.glb', g => {
     const root = g.scene, meshes = []; root.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
     const box = new THREE.Box3().setFromObject(root), h = box.max.y - box.min.y;
+    for (const m of meshes) texMovil(m.material.map);
     const clips = {}; for (const c of g.animations) clips[c.name] = c;
     if (!clips.Idle || !clips.Walk) { console.warn('vecino sin animaciones', n); return; } // copia vieja en caché
     SKIN.models[n] = { root, meshes, clips, k: h > 1.3 && h < 2.1 ? 1 : 1.76 / h, fem: n.startsWith('mujer'), age: SKIN_AGE[n] || 'young' };
@@ -1520,7 +1529,7 @@ function skinGeo(name, i, L) {
 function skinTone(L) { const c = col(L[1]), l = c.r * .3 + c.g * .59 + c.b * .11; return l > .6 ? 'clara' : l > .4 ? 'media' : 'oscura'; }
 function skinTex(file) {
   if (SKIN.tex[file]) return SKIN.tex[file];
-  const t = new THREE.TextureLoader().load('gente/piel/' + file); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = new THREE.TextureLoader().load('gente/piel/' + file, texMovil); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return SKIN.tex[file] = t;
 }
 function skinMat(name, i, skinFile) {
