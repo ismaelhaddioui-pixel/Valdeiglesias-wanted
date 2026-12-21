@@ -247,3 +247,37 @@ body.touch #feed.on{transform:translate(-50%,0)}
   body.touch #feed{bottom:calc(26% + 96px)}
   body.touch #radioTxt{bottom:calc(26% + 48px)}
 }
+
+/* ---------- Segunda vuelta de pulido ---------- */
+/* pausa: solo se resalta una opción a la vez (la que tocas o señalas), y en el móvil no se queda pegada al tocar */
+#ovPause .ppanel:has(.pb:focus-visible) #pResume{background:none!important;color:var(--crema)!important}
+@media (hover:hover){#ovPause .ppanel:has(.pb:hover) #pResume{background:none!important;color:var(--crema)!important}}
+@media (hover:none){.pb:hover:not(:focus-visible){background:none!important;color:var(--crema)!important}.pb:hover:not(:focus-visible)::after{content:none}}
+#ovPause .ppanel{overflow-y:auto!important;overflow-x:hidden!important}
+/* pausa en pantallas bajas (móvil en horizontal, portátiles pequeños): todo cabe, en dos columnas */
+@media (max-height:520px){
+  #ovPause .ppanel{width:min(600px,100%)!important;padding-top:max(14px,env(safe-area-inset-top))!important;padding-bottom:14px!important}
+  #ovPause .ppanel::before{font-size:12px}
+  #ovPause .ppanel h2{font-size:54px!important;margin:0 0 8px!important}
+  #ovPause .pgrid{display:grid!important;grid-template-columns:1fr 1fr;max-width:none}
+  #ovPause .pb{font-size:17px!important;padding:6px 14px!important}
+  #ovPause #pResume{font-size:18px!important;padding:7px 46px 7px 14px!important}
+  #ovPause h3{padding-top:12px}
+}
+@media (min-height:521px) and (max-height:800px){#ovPause .ppanel h2{font-size:clamp(60px,9vw,110px)!important}#ovPause .pb{padding:7px 16px!important;font-size:20px!important}}
+
+/* mapa: quita el título viejo que asomaba por detrás de la cabecera nueva */
+#ovMap::before{content:none!important;display:none!important}
+/* mapa en el móvil en horizontal: el buscador a la izquierda y el destino a la derecha, sin pisarse */
+@media (max-height:520px) and (orientation:landscape){
+  #ovMap #mside{top:60px!important;bottom:44px;width:min(300px,38vw)}
+  #ovMap #mapSel{left:auto;right:max(10px,env(safe-area-inset-right));bottom:44px;width:min(300px,40vw);padding:9px 12px}
+  #ovMap #mapTools{top:58px;right:max(10px,env(safe-area-inset-right))}
+}
+/* diálogos con la gente: el mismo estilo que las ventanas (azul noche, raya rosa, nombre en mayúsculas) */
+#dlg{background:linear-gradient(160deg,rgba(42,37,64,.97) 0%,rgba(33,29,48,.97) 60%)!important;border:0!important;border-left:4px solid var(--rosa)!important;border-radius:0!important;box-shadow:0 20px 50px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#dlgN{color:var(--rosa)!important;font-size:15px!important;letter-spacing:.16em;text-transform:uppercase;font-weight:800}
+#dlgT{color:var(--crema)}
+#dlgO .sb:hover,#dlgO .sb:focus-visible{background:var(--rosa)!important;color:var(--noche)!important}
+/* móvil en horizontal: el diálogo no tapa los botones de la derecha */
+@media (orientation:landscape){body.touch #dlg{width:min(620px,calc(100vw - 300px))}}
