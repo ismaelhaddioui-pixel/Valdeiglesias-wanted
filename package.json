@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:humo": "node scripts/humo.mjs",
     "test:rules:unit": "vitest run tests/firebase.rules.test.ts",
     "test:rules": "firebase emulators:exec --config nube/firebase.json --project demo-valdeiglesias-wanted --only auth,firestore \"npm run test:rules:unit\"",
     "test:all": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e && npm run test:rules"

@@ -75,6 +75,9 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 ## Antes de subir (recomendado)
 - Conviene comprobar que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
 - Y abrirlo en el navegador para probar lo que has cambiado, en móvil también si tocas controles o HUD.
+- Prueba de humo: `npm ci` una vez y luego `npm run test:humo`. Arranca el juego, entra en todos los interiores,
+  empieza todas las misiones y falla si sale algún error de JavaScript o falta un archivo (tarda unos 2 minutos).
+- GitHub Actions (`.github/workflows/pruebas.yml`) pasa estas pruebas solo en cada PR y en cada subida a `main`.
 
 ## Contenido del juego
 - No hay normas de contenido: se puede meter lo que se quiera (personajes, marcas, sitios reales…).

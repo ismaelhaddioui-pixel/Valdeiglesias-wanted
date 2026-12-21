@@ -1,0 +1,74 @@
+// Prueba de humo del juego (index.html + game.js): arranca, entra en todos los interiores,
+// empieza todas las misiones y cambia el tiempo y la hora. Falla si hay cualquier error de JavaScript
+// o si falta algún archivo (404).
+// Uso: node scripts/humo.mjs   (sirve el repo en un puerto libre; no hace falta compilar nada)
+// Opcional: CHROMIUM=/ruta/al/chromium para usar otro navegador.
+import { chromium } from '@playwright/test';
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+
+const server = createServer(async (req, res) => {
+  try {
+    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
+    let file = join(ROOT, path || 'index.html');
+    if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
+    const body = await readFile(file);
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
+    res.end(body);
+  } catch {
+    res.writeHead(404); res.end('no está');
+  }
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+const problemas = [];
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM || undefined,
+  args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
+});
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+page.on('pageerror', (e) => problemas.push(`Error de JavaScript: ${e.message}`));
+page.on('console', (m) => { if (m.type() === 'error') problemas.push(`Consola: ${m.text().slice(0, 300)}`); });
+page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(base)) problemas.push(`Falta un archivo (${r.status()}): ${r.url().slice(base.length)}`); });
+
+const paso = (t) => console.log(`· ${t}`);
+await page.goto(base + 'index.html');
+await page.waitForFunction(() => window.__game && document.querySelector('#go'), null, { timeout: 120_000 });
+paso('el juego carga');
+await page.waitForTimeout(3000);
+await page.click('#go');
+await page.waitForTimeout(3000);
+await page.evaluate(() => document.getElementById('cineSkip')?.click());
+await page.waitForTimeout(1500);
+paso('partida empezada');
+
+const res = await page.evaluate(async () => {
+  const g = window.__game, fallos = [], espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const prueba = async (n, f) => { try { await f(); } catch (e) { fallos.push(`${n}: ${e.message}`); } };
+  const salas = Object.keys(g.ROOMS);
+  for (const id of salas) await prueba(`interior ${id}`, async () => { g.enterRoom(id); await espera(120); g.exitRoom(); await espera(60); });
+  for (const m of g.MISSIONS) await prueba(`misión ${m.id}`, async () => { (m.side ? g.startSide : g.startMission)(m.id); await espera(200); });
+  for (const h of [0, 0.25, 0.5, 0.75]) await prueba(`hora ${h}`, async () => { g.setClock(h); await espera(150); });
+  await prueba('mapa', async () => { g.toggleMap(); await espera(300); g.toggleMap(); });
+  await prueba('móvil', async () => { g.openPhone(); await espera(300); });
+  return { fallos, salas: salas.length, misiones: g.MISSIONS.length, info: g.info() };
+});
+problemas.push(...res.fallos);
+await page.waitForTimeout(2000);
+paso(`${res.salas} interiores y ${res.misiones} misiones probados`);
+paso(`coste del fotograma: ${res.info.calls} llamadas de dibujo, ${(res.info.tris / 1e6).toFixed(2)} millones de triángulos`);
+
+await browser.close();
+server.close();
+const unicos = [...new Set(problemas)];
+if (unicos.length) {
+  console.error(`\n${unicos.length} problema(s):\n` + unicos.map((p) => `  - ${p}`).join('\n'));
+  process.exit(1);
+}
+console.log('\nTodo bien: sin errores.');

@@ -1,0 +1,46 @@
+# Pruebas automáticas en cada Pull Request y en cada subida a main.
+# Si algo falla, GitHub lo marca en rojo en el PR y dice qué ha fallado.
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  juego:
+    name: Juego (sintaxis y prueba de humo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Sintaxis de game.js
+        run: node -e "new Function(require('fs').readFileSync('game.js','utf8'))"
+      - name: Navegador para la prueba
+        run: npx playwright install --with-deps chromium
+      - name: Prueba de humo (todos los interiores y misiones)
+        run: npm run test:humo
+
+  motor:
+    name: Motor de pruebas (tipos, estilo y tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
