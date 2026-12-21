@@ -33,6 +33,7 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - https://polyhaven.com, licencia CC0 1.0. Están en `tex/` (WebP, 1024 px): adoquín, revoco, granito, ladrillo,
   teja, asfalto, acera, tierra y hierba. Se dibujan dentro de las texturas que ya tenía el juego.
+  El granito es «old_stone_wall» de Charlotte Baglioni (mampostería, algo desaturada).
 
 ## Leer la historia (js-yaml, MIT)
 

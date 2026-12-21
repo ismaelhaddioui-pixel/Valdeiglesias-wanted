@@ -295,6 +295,36 @@ for (const k in FAC) {
     }),
   };
 }
+// ---------- locales a pie de calle (fase 3) ----------
+// Locales seguidos en una tira (cada uno 6,4 m de pared, 512 px): bar, panadería, frutería y uno cerrado «se alquila».
+// Las paredes de planta baja que dan a las calles con comercio usan esta tira en vez de la puerta con reja.
+const SHOPV = [
+  { txt: 'BAR', sign: '#7a1f1f', ink: '#f4e3c0', awn: ['#b32222', '#f1ece0'], show: (g, x, y, w, h) => { g.fillStyle = '#6b4a2e'; g.fillRect(x, y + h * .62, w, h * .38); for (let i = 0; i < 7; i++) { g.fillStyle = ['#2e6b3a', '#8a5a20', '#d9d0b0'][i % 3]; g.fillRect(x + 14 + i * 34, y + h * .62 - 26, 9, 26); } g.fillStyle = 'rgba(255,214,140,.35)'; g.fillRect(x, y, w, h * .3); } },
+  { txt: 'PANADERÍA', sign: '#c9a25a', ink: '#3a2412', show: (g, x, y, w, h) => { for (let r = 0; r < 3; r++) { g.fillStyle = '#e8e2d4'; g.fillRect(x + 6, y + 22 + r * 38, w - 12, 4); for (let i = 0; i < 9; i++) { g.fillStyle = ['#c58a3e', '#a86a2a', '#deb06a'][(i + r) % 3]; g.beginPath(); g.ellipse(x + 22 + i * 28, y + 14 + r * 38, 11, 7, 0, 0, 7); g.fill(); } } } },
+  { txt: 'FRUTERÍA', sign: '#3f7a32', ink: '#f4f1e6', awn: ['#2f6b2c', '#f1ece0'], show: (g, x, y, w, h) => { for (let i = 0; i < 6; i++) { g.fillStyle = '#8a6a40'; g.fillRect(x + 6 + i * 44, y + h - 40, 38, 30); g.fillStyle = ['#d23a2a', '#f0a020', '#6aa83a', '#f2d23a', '#a8322a', '#7ab84a'][i]; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x + 14 + i * 44 + (k % 3) * 11, y + h - 40 - (k < 3 ? 0 : 7), 6, 0, 7); g.fill(); } } } },
+  { txt: 'SE ALQUILA', sign: null, closed: true },
+];
+function shopDraw(g, x0, v) {
+  g.fillStyle = '#8a8378'; g.fillRect(x0, 214, 512, 42); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x0, 214, 512, 3); // zócalo de granito
+  const wx = x0 + 24, wy = 70, ww = 278, wh = 144, dx = x0 + 322, dw = 82;
+  g.fillStyle = '#2a2b2d'; g.fillRect(wx - 6, wy - 6, ww + 12, wh + 6); g.fillRect(dx - 6, wy - 6, dw + 12, wh + 6 + 42);
+  if (v.closed) { // persiana metálica bajada y cartel de papel
+    for (const [x, w] of [[wx, ww], [dx, dw]]) { g.fillStyle = '#9a9c9e'; g.fillRect(x, wy, w, x === dx ? wh + 42 : wh); g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = wy + 4; y < wy + wh + (x === dx ? 42 : 0); y += 7) g.fillRect(x, y, w, 2); }
+    g.fillStyle = '#f2efe6'; g.fillRect(wx + 70, wy + 40, 140, 54); g.fillStyle = '#c0261e'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText(v.txt, wx + 140, wy + 74);
+    g.fillStyle = 'rgba(40,40,40,.5)'; g.font = 'bold 30px sans-serif'; g.fillText('~', wx + 40, wy + 120);
+    return;
+  }
+  g.fillStyle = '#1f2830'; g.fillRect(wx, wy, ww, wh); v.show(g, wx, wy, ww, wh);
+  const rf = g.createLinearGradient(wx, wy, wx + ww, wy + wh); rf.addColorStop(0, 'rgba(200,220,235,.28)'); rf.addColorStop(.45, 'rgba(200,220,235,.04)'); rf.addColorStop(1, 'rgba(200,220,235,.18)'); g.fillStyle = rf; g.fillRect(wx, wy, ww, wh);
+  g.fillStyle = '#2a2b2d'; g.fillRect(wx + ww / 2 - 2, wy, 4, wh);
+  g.fillStyle = '#1f2830'; g.fillRect(dx, wy, dw, wh + 42); g.fillStyle = 'rgba(200,220,235,.2)'; g.fillRect(dx, wy, dw, wh + 42); g.fillStyle = '#c9c9c9'; g.fillRect(dx + dw - 14, wy + 80, 4, 30);
+  g.fillStyle = '#8d9093'; g.fillRect(wx - 6, wy - 16, ww + 12, 10); g.fillRect(dx - 6, wy - 16, dw + 12, 10); // cajón de la persiana
+  if (v.awn) { for (let i = 0; i < 12; i++) { g.fillStyle = v.awn[i % 2]; g.fillRect(wx - 6 + i * (ww + 12) / 12, wy - 6, (ww + 12) / 12 + .5, 22); } g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(wx - 6, wy + 16, ww + 12, 3); }
+  g.fillStyle = v.sign; g.fillRect(x0 + 18, 16, 400, 34); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x0 + 18, 47, 400, 3);
+  g.fillStyle = v.ink; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText(v.txt, x0 + 218, 42);
+}
+const SHOPN = SHOPV.length, shopTex = canvasTex(512 * SHOPN, 256, g => { for (let i = 0; i < 2 * SHOPN; i++) { g.save(); g.translate(i * 256, 0); FAC.cal.bg(g); g.restore(); } SHOPV.forEach((v, i) => shopDraw(g, i * 512, v)); });
+const maskSh = canvasTex(512 * SHOPN, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 512 * SHOPN, 256); SHOPV.forEach((v, i) => { if (v.closed) return; g.fillStyle = '#fff'; g.fillRect(i * 512 + 24, 70, 278, 144); g.fillStyle = '#999'; g.fillRect(i * 512 + 322, 70, 82, 186); g.fillStyle = '#3a3a3a'; g.fillRect(i * 512 + 18, 16, 400, 34); }); });
 const roofTex = canvasTex(128, 128, g => {
   g.fillStyle = '#a8543a'; g.fillRect(0, 0, 128, 128);
   for (let x = 0; x < 128; x += 16) for (let y = 0; y < 128; y += 16) {
@@ -374,9 +404,11 @@ function photoTextures() {
     // fondo de fachada: la foto tiñe el color de siempre (cal, ocre) o lo sustituye (granito, ladrillo)
     const plaster = (base, k) => g => { g.fillStyle = base; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'overlay'; g.globalAlpha = k; g.drawImage(P.revoco, 0, 0, 256, 256); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
     if (P.revoco) { FAC.cal.bg = plaster('#f5f2ea', .75); FAC.ocre.bg = plaster('#e4c591', .8); }
-    if (P.granito) FAC.granito.bg = g => { g.drawImage(P.granito, 0, 0, 256, 256); g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(118,110,96,1)'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'source-over'; };
+    // mampostería de granito (piedras con su junta), como las casas viejas del casco
+    if (P.granito) FAC.granito.bg = g => { tile(g, P.granito, 256, 256, 2); g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(40,38,34,1)'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'source-over'; };
     if (P.ladrillo) FAC.ladrillo.bg = g => tile(g, P.ladrillo, 256, 256, 2);
     for (const k in facTex) { redrawTex(facTex[k].up, 2); redrawTex(facTex[k].gr, 2); }
+    redrawTex(shopTex, SHOPN > 4 ? 1 : 2); // que la tira no pase de 4096 px (móviles)
     // suelos y tejados: la foto repetida según lo que mide cada textura en el mundo
     const photo = (t, im, n, size, after) => { if (!im) return; const c = t.image; c.width = c.height = size; const g = c.getContext('2d'); tile(g, im, size, size, n); if (after) after(g, size); t.needsUpdate = true; };
     const lift = (rgba) => (g, sz) => { g.globalCompositeOperation = 'screen'; g.fillStyle = rgba; g.fillRect(0, 0, sz, sz); g.globalCompositeOperation = 'source-over'; };
@@ -400,11 +432,13 @@ const matPaint = mat({ polygonOffset: true, polygonOffsetFactor: -3, polygonOffs
 const maskUp = canvasTex(256, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff'; g.fillRect(95, 55, 66, 120); });
 const maskGr = canvasTex(512, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.fillRect(333, 67, 86, 110); g.fillStyle = '#555'; g.fillRect(92, 42, 76, 30); });
 const matFac = {}; for (const k in facTex) matFac[k] = { up: mat({ map: facTex[k].up, emissiveMap: maskUp, emissive: 0x000000 }), gr: mat({ map: facTex[k].gr, emissiveMap: maskGr, emissive: 0x000000 }) };
+const matShop = mat({ map: shopTex, emissiveMap: maskSh, emissive: 0x000000 });
 const matLamp = new THREE.MeshBasicMaterial({ vertexColors: true });
 // relieve: cada textura se usa también como mapa de relieve (lo oscuro se hunde: juntas de piedra, adoquines, ventanas)
 // solo en calidad alta; en baja se quita en applyQuality (ver BUMP)
 const BUMP = [[matSetts, .035], [matWalk, .015], [matGround, .012], [matStone, .05], [matRoof, .04]];
 for (const k in matFac) BUMP.push([matFac[k].up, .03], [matFac[k].gr, .03]);
+BUMP.push([matShop, .015]);
 function applyBump(on) { for (const [m, k] of BUMP) { m.bumpMap = on ? m.map : null; m.bumpScale = k * 40; m.needsUpdate = true; } }
 // chapa de coche: brillo del sol y reflejo suave del cielo
 const carEnv = canvasTex(256, 128, g => {
@@ -514,7 +548,7 @@ function buildWorld(data) {
         const c = n > .4 ? cB : n < -.6 ? cC : cA; cl.push(c.r, c.g, c.b);
       }
       g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeBoundingSphere();
-      const ground = new THREE.Mesh(g, gMat); ground.receiveShadow = true; scene.add(ground);
+      const ground = new THREE.Mesh(g, gMat); ground.receiveShadow = true; scene.add(ground); TERR.push(ground);
     }
     // terreno hacia Pelayos y el pantano
     { const eMat = new THREE.MeshLambertMaterial({ map: groundTex, color: 0xd8d0b0 }), NX = 3, NZ = 4, sx = (TOUCH ? 90 : 150) / NX, sz = (TOUCH ? 110 : 180) / NZ;
@@ -652,7 +686,7 @@ function buildWorld(data) {
     return ok;
   };
   const chunks = new Map();
-  const getB = (x, z) => { const k = Math.floor(x / 220) + ',' + Math.floor(z / 220); let B = chunks.get(k); if (!B) { B = { wall: {}, roof: new GB(), det: new GB(), kit: new GB(), cx: (Math.floor(x / 220) + .5) * 220, cz: (Math.floor(z / 220) + .5) * 220 }; for (const f in FAC) B.wall[f] = { up: new GB(), gr: new GB() }; chunks.set(k, B); } return B; };
+  const getB = (x, z) => { const k = Math.floor(x / 220) + ',' + Math.floor(z / 220); let B = chunks.get(k); if (!B) { B = { wall: {}, roof: new GB(), det: new GB(), kit: new GB(), cx: (Math.floor(x / 220) + .5) * 220, cz: (Math.floor(z / 220) + .5) * 220 }; for (const f in FAC) B.wall[f] = { up: new GB(), gr: new GB() }; B.shop = new GB(); chunks.set(k, B); } return B; };
   for (const b of real) {
     if (!tryPlace(b, false)) continue;
     const d = Math.hypot(b.x - OLD.x, b.z - OLD.z);
@@ -724,9 +758,11 @@ function buildWorld(data) {
     }
   }
   buildKit(); // balcones, persianas, rejas… cuando ya están todos los edificios
+  urbanGround();
   for (const B of chunks.values()) {
     const ms = [];
     for (const k in B.wall) { ms.push(addMesh(B.wall[k].up, matFac[k].up), addMesh(B.wall[k].gr, matFac[k].gr)); }
+    ms.push(addMesh(B.shop, matShop));
     ms.push(addMesh(B.roof, matRoof), addMesh(B.det, matV));
     chunkList.push({ x: B.cx, z: B.cz, ms: ms.filter(Boolean), kit: addMesh(B.kit, matV) });
   }
@@ -753,9 +789,11 @@ function buildWorld(data) {
   // --- vegetación y berrocales ---
   const spots = [], rocks = [], vines = [];
   const realTrees = !!(data.trees && data.trees.length);
+  // el campo de fútbol (ver «polideportivo») va limpio: ni árboles ni piedras dentro ni en la banda
+  const campo = (x, z) => Math.abs(x - POI.deportes.x) < 46 + 4 && Math.abs(z - POI.deportes.z) < 29 + 4;
   if (realTrees) for (let i = 0; i + 2 < data.trees.length; i += 3) { // árboles de verdad, sacados de la ortofoto
     const x = data.trees[i] / 10, z = data.trees[i + 1] / 10, r = data.trees[i + 2] / 10, d = Math.hypot(x - OLD.x, z - OLD.z);
-    if (!okRoad(x, z)) continue;
+    if (!okRoad(x, z) || campo(x, z)) continue;
     let inB = false; bGrid.each(x - .5, z - .5, x + .5, z + .5, b => { if (!inB && bInside(b, x, z)) inB = true; }); if (inB) continue;
     const n = Math.sin(x * .004 + 1) * Math.cos(z * .005) + Math.sin(x * .011 - z * .007) * .4;
     spots.push([x, z, d < 650 ? (((x * 7 + z * 3) | 0) % 3 === 0 ? 4 : 3) : n > .45 ? 2 : 0, r]);
@@ -772,7 +810,7 @@ function buildWorld(data) {
   }
   for (let i = 0; i < 4200; i++) {
     const a = rr(0, 6.28), d = rr(200, 1650), x = OLD.x + Math.cos(a) * d, z = OLD.z + Math.sin(a) * d;
-    if (!okRoad(x, z)) continue;
+    if (!okRoad(x, z) || campo(x, z)) continue;
     let inB = false; bGrid.each(x - 3, z - 3, x + 3, z + 3, () => inB = true); if (inB) continue;
     const n = Math.sin(x * .004 + 1) * Math.cos(z * .005) + Math.sin(x * .011 - z * .007) * .4;
     if (n > .55) { if (!realTrees) spots.push([x, z, 2]); }          // pinar
@@ -860,7 +898,7 @@ function bInside(b, x, z) {
   const lx = (x - b.x) * b.c + (z - b.z) * b.s, lz = -(x - b.x) * b.s + (z - b.z) * b.c; return Math.abs(lx) < b.hw && Math.abs(lz) < b.hd;
 }
 function buildKit() {
-  const IRON = col('#26282b'), SILL = col('#ddd6c8'), ZOC = col('#8f887d'), AC = col('#e4e4df'), CAJ = col('#d8d3c8');
+  const SILLAR = col('#aea796'), IRON = col('#26282b'), SILL = col('#ddd6c8'), ZOC = col('#8f887d'), AC = col('#e4e4df'), CAJ = col('#d8d3c8');
   const PERS = ['#d9d3c3', '#ece9e1', '#6e4c33', '#b9b2a2', '#8a6a4a'].map(col);
   const hsh = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
   let nW = 0;
@@ -883,6 +921,11 @@ function buildKit() {
     // cornisa y zócalo a lo largo de toda la pared
     along(.5, .14, top - .24, L / 2 + .12, .24, .16, gran ? col('#a9a193') : col('#ebe5d8'));
     if (!gran) along(.5, .035, y0, L / 2, ground + .85 - y0, .035, ZOC);
+    // esquinas de sillería: piedras de granito alternas en las esquinas de las casas encaladas del casco
+    if ((b.type === 'cal' || b.type === 'ocre') && Math.hypot(mx - OLD.x, mz - OLD.z) < 380 && hb > .55) {
+      const QC = tint(SILLAR, .92 + hsh(b.x, b.z, 6) * .12);
+      for (let y = ground + .85, k = 0; y < top - .4; y += .5, k++) { const w = k % 2 ? .3 : .19; along(w / L, .03, y, w, .46, .04, QC); along(1 - w / L, .03, y, w, .46, .04, QC); }
+    }
     // pisos de arriba
     const nUp = Math.round((top - gTop) / 3.1);
     for (let f = 0; f < nUp; f++) for (let i = 0; i < uu; i++) {
@@ -913,6 +956,39 @@ function buildKit() {
   }
   KITQ.length = 0; window.__kitWin = nW;
 }
+// ¿esta pared de planta baja da a una calle con comercio? (calles del centro con tiendas y alguna suelta en el casco)
+const SHOP_ST = /Corredera|Plaza|Avenida de Madrid|Marquesina|Félix Rodríguez|Lorenzo Santillán|Calle Ancha|Calle Nueva|Calle de la Dueña|Calle Fuente|Calle Real/;
+const SHOP_ZOC = col('#8a8378');
+const shopHash = (x, z) => { const v = Math.sin(x * 91.37 + z * 47.11) * 24634.6345; return v - Math.floor(v); };
+function shopWall(b, A, Bp) {
+  if (b.chalet || b.fl < 2) return 0;
+  const mx = (A[0] + Bp[0]) / 2, mz = (A[2] + Bp[2]) / 2, dc = Math.hypot(mx - OLD.x, mz - OLD.z); if (dc > 560) return 0;
+  const ex = Bp[0] - A[0], ez = Bp[2] - A[2], L = Math.hypot(ex, ez); let nx = ez / L, nz = -ex / L;
+  if (bInside(b, mx + nx * .4, mz + nz * .4)) { nx = -nx; nz = -nz; }
+  const qx = mx + nx * 2.5, qz = mz + nz * 2.5; let best = null;
+  segGrid.each(qx - 2, qz - 2, qx + 2, qz + 2, sg => { if (!sg.drive && sg.type !== 'pedestrian') return; if (Math.abs(sg.dx * nx + sg.dz * nz) > .45) return; const px = mx - sg.ax, pz = mz - sg.az, t = clamp(px * sg.dx + pz * sg.dz, 0, sg.len), d = Math.hypot(px - sg.dx * t, pz - sg.dz * t) - sg.w / 2; if (d < 5 && (!best || d < best.d)) best = { d, sg }; });
+  if (!best) return 0;
+  const h = shopHash(b.x, b.z), com = SHOP_ST.test(best.sg.name || '') || best.sg.type === 'secondary' || best.sg.type === 'tertiary' || best.sg.type === 'primary';
+  if (!(com ? h < .7 : dc < 230 && h < .22)) return 0;
+  return ex * nz - ez * nx > 0 ? 1 : -1; // -1: la pared va de derecha a izquierda vista desde la calle (letreros al revés)
+}
+// suelo entre casas: donde hay casas cerca, la tierra amarilla del campo pasa a patio de grava y huerto
+const TERR = [];
+function urbanGround() {
+  const GRAVA = col('#9a9584'), HUERTO = col('#7c8650');
+  for (const m of TERR) {
+    const p = m.geometry.attributes.position, cl = m.geometry.attributes.color;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i); let dmin = 30;
+      bGrid.each(x - 22, z - 22, x + 22, z + 22, b => { const d = Math.hypot(x - b.x, z - b.z) - Math.max(b.hw, b.hd); if (d < dmin) dmin = d; });
+      if (dmin >= 22) continue;
+      const w = clamp((22 - dmin) / 16, 0, 1) * .8, n = Math.sin(x * .05 + 2) * Math.cos(z * .043) + Math.sin(x * .11 - z * .07) * .5;
+      const u = n > .35 ? HUERTO : GRAVA;
+      cl.setXYZ(i, lerp(cl.getX(i), u.r, w), lerp(cl.getY(i), u.g, w), lerp(cl.getZ(i), u.b, w));
+    }
+    cl.needsUpdate = true;
+  }
+}
 function bldGeom(b, B) {
   const { x, z, hw, hd, c, s } = b;
   const [mn, mx] = footMinMax(x, z, hw, hd, c, s);
@@ -923,10 +999,11 @@ function bldGeom(b, B) {
   const W = B.wall[b.type], tcol = b.tint ? tint(b.tint, rr(.97, 1.03)) : tint(WHITE, rr(.9, 1.02));
   const wall = (ax, az, bx, bz) => {
     const L = Math.hypot(bx - ax, bz - az), uu = Math.max(1, Math.round(L / 3.2)), ug = Math.max(.5, Math.round(L / 6.4 * 2) / 2);
-    const gTop = ground + 3.1;
-    W.gr.face([P(ax, y0, az), P(bx, y0, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[0, (y0 - ground) / 3.1], [ug, (y0 - ground) / 3.1], [ug, 1], [0, 1]], ref);
+    const gTop = ground + 3.1, v0 = (y0 - ground) / 3.1, shop = L > 4.5 ? shopWall(b, P(ax, 0, az), P(bx, 0, bz)) : 0;
+    if (shop) { const n = Math.max(1, Math.round(L / 6.4)), k = Math.floor(shopHash(b.x + ax, b.z + az) * SHOPN) / SHOPN, ua = shop > 0 ? k : k + n / SHOPN, ub = shop > 0 ? k + n / SHOPN : k; B.shop.face([P(ax, ground, az), P(bx, ground, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[ua, 0], [ub, 0], [ub, 1], [ua, 1]], ref); if (ground - y0 > .02) B.det.face([P(ax, y0, az), P(bx, y0, bz), P(bx, ground, bz), P(ax, ground, az)], SHOP_ZOC, null, ref); }
+    else W.gr.face([P(ax, y0, az), P(bx, y0, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[0, v0], [ug, v0], [ug, 1], [0, 1]], ref);
     if (top > gTop + .05) W.up.face([P(ax, gTop, az), P(bx, gTop, bz), P(bx, top, bz), P(ax, top, az)], tcol, [[0, 0], [uu, 0], [uu, (top - gTop) / 3.1], [0, (top - gTop) / 3.1]], ref);
-    KITQ.push([b, B, P(ax, 0, az), P(bx, 0, bz), ground, gTop, top, uu, ug, y0]);
+    KITQ.push([b, B, P(ax, 0, az), P(bx, 0, bz), ground, gTop, top, uu, shop ? 0 : ug, y0]);
   };
   if (b.real) {
     const pts = b.real;
@@ -2554,6 +2631,7 @@ function updDayNight(dt) {
   if (lampGlow) lampGlow.material.opacity = nightK;
   if (stars) stars.material.opacity = nightK * .9;
   const em = nightK * .85; for (const k in matFac) { matFac[k].up.emissive.setRGB(em, em * .82, em * .5); matFac[k].gr.emissive.setRGB(em, em * .82, em * .5); }
+  matShop.emissive.setRGB(em * .62, em * .5, em * .3);
   matLamp.color.setRGB(.6 + nightK * .4, .55 + nightK * .4, .4 + nightK * .3);
   if (jaki && jaki.label) jaki.label.visible = player.car !== jaki;
   // faros del coche del jugador
