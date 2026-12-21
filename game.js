@@ -47,7 +47,7 @@ class Grid {
 
 // ---------- geometría con color por vértice y UV ----------
 class GB {
-  constructor() { this.p = []; this.n = []; this.c = []; this.u = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.ch = []; }
   // uvs: array, 'auto' (proyección en mundo) o null
   face(vs, col, uvs, ref, us = 3) {
     let [a, b, c] = vs;
@@ -74,6 +74,7 @@ class GB {
         else this.u.push((v[0] * -nz / hl + v[2] * nx / hl) / us, v[1] / us);
       } else { const uv = uvs ? uvs[i] : [0.02, 0.02]; this.u.push(uv[0], uv[1]); }
     }
+    if (this.p.length > 9000) this.chunk();
   }
   box(cx, y0, cz, hw, h, hd, c, s, col, top = col, uv = null) {
     const P = (lx, y, lz) => [cx + lx * c - lz * s, y, cz + lx * s + lz * c];
@@ -85,10 +86,10 @@ class GB {
     }
     this.face(cs.map(([x, z]) => P(x, y1, z)), top, uv, [cx, y0, cz]);
   }
-  get empty() { return this.p.length === 0; }
+  get empty() { return this.p.length === 0 && !this.ch.length; }
   // con material (el pueblo, los interiores) sale comprimido y vacía el GB; sin material, en bruto, para poder seguir juntando piezas
   mesh(mat) {
-    if (mat && this.p.length > 900) return new THREE.Mesh(this.pack(), mat);
+    if (this.ch.length || (mat && this.p.length > 900)) return new THREE.Mesh(this.pack(), mat);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
@@ -99,8 +100,9 @@ class GB {
   }
   // Misma malla en la mitad de memoria (en el iPhone, Safari cierra la página si se pasa): los vértices repetidos de cada cara
   // se comparten con un índice, las normales van en 8 bits y los colores en 16 (los que pasan de 1 no caben y se quedan como estaban).
-  pack() {
-    const { p, n, c, u } = this, N = p.length / 3, idx = new Uint32Array(N), src = new Uint32Array(N); let k = 0;
+  // Se comprime por trozos según se construye: las listas normales de todo el pueblo a la vez pasaban de 1 GB al cargar.
+  chunk() {
+    const { p, n, c, u } = this, N = p.length / 3, idx = new Uint16Array(N), src = new Uint16Array(N); let k = 0;
     for (let i = 0; i < N; i++) {
       let j = k - 1; const end = Math.max(0, k - 8), i3 = i * 3, i2 = i * 2;
       for (; j >= end; j--) { const s = src[j], s3 = s * 3; if (p[s3] === p[i3] && p[s3 + 1] === p[i3 + 1] && p[s3 + 2] === p[i3 + 2] && u[s * 2] === u[i2] && u[s * 2 + 1] === u[i2 + 1] && n[s3] === n[i3] && n[s3 + 1] === n[i3 + 1] && n[s3 + 2] === n[i3 + 2] && c[s3] === c[i3] && c[s3 + 1] === c[i3 + 1] && c[s3 + 2] === c[i3 + 2]) break; }
@@ -115,12 +117,24 @@ class GB {
       for (let a = 0; a < 3; a++) { P[j * 3 + a] = p[s * 3 + a]; Q[j * 4 + a] = Math.round(n[s * 3 + a] * 127); C[j * cs + a] = c[s * 3 + a] * ck; }
       U[j * 2] = u[s * 2]; U[j * 2 + 1] = u[s * 2 + 1];
     }
-    this.p = []; this.n = []; this.c = []; this.u = [];
+    this.ch.push({ k, c16, idx, P, U, Q, C }); this.p = []; this.n = []; this.c = []; this.u = [];
+  }
+  pack() {
+    if (this.p.length) this.chunk();
+    const L = this.ch; this.ch = []; let k = 0, N = 0, c16 = true; for (const b of L) { k += b.k; N += b.idx.length; c16 = c16 && b.c16; }
+    const P = new Float32Array(k * 3), U = new Float32Array(k * 2), Q = new Int8Array(k * 4), cs = c16 ? 4 : 3, C = c16 ? new Uint16Array(k * 4) : new Float32Array(k * 3), I = k < 65535 ? new Uint16Array(N) : new Uint32Array(N);
+    let v = 0, w = 0;
+    for (const b of L) {
+      P.set(b.P, v * 3); U.set(b.U, v * 2); Q.set(b.Q, v * 4);
+      if (c16 || !b.c16) C.set(b.C, v * cs); else for (let j = 0; j < b.k; j++) for (let a = 0; a < 3; a++) C[(v + j) * 3 + a] = b.C[j * 4 + a] / 65535;
+      for (let i = 0; i < b.idx.length; i++) I[w + i] = b.idx[i] + v;
+      v += b.k; w += b.idx.length;
+    }
     const g = new THREE.BufferGeometry(), nb = new THREE.InterleavedBuffer(Q, 4), cb = new THREE.InterleavedBuffer(C, cs);
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
     // van de 4 en 4 bytes (lo pide la gráfica) pero se leen 3 valores
     g.setAttribute('normal', new THREE.InterleavedBufferAttribute(nb, 3, 0, true)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(cb, 3, 0, c16));
-    g.setIndex(new THREE.BufferAttribute(k < 65535 ? new Uint16Array(idx) : idx, 1));
+    g.setIndex(new THREE.BufferAttribute(I, 1));
     g.computeBoundingSphere();
     // en el móvil, cuando ya está en la gráfica no hace falta otra copia (si se pierde la gráfica se recarga: ver webglcontextrestored)
     if (TOUCH) for (const a of [g.attributes.position, g.attributes.uv, nb, cb, g.index]) a.onUpload(soltar);

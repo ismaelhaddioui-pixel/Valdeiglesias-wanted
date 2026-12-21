@@ -30,7 +30,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (ahora es `vw-v16` → `vw-v17`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v17` → `vw-v18`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
@@ -68,7 +68,8 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
   - Resolución automática (`autoRes`): baja la resolución si el móvil va lento. No cambies
     `renderer.setPixelRatio` a mano; usa `applyQuality()`.
 - Las coordenadas del mundo salen de lat/lon: `x = (lon + 4.39865) * 84849`, `z = -(lat - 40.3625) * 111030`.
-- Memoria (importa en el iPhone: Safari cierra la página si se pasa): `GB.mesh(material)` guarda la malla comprimida (`pack()`) y vacía el `GB`.
+- Memoria (importa en el iPhone: Safari cierra la página si se pasa): `GB.mesh(material)` guarda la malla comprimida (`pack()`) y vacía el `GB`; además `face()` la va
+  comprimiendo por trozos (`chunk()`) para que no haya un pico al cargar.
   En el móvil además suelta la copia del ordenador al subirla a la gráfica, así que no leas ni cambies los vértices del pueblo después
   de dibujarlo. Si necesitas retocar una malla, usa `mesh(null)`. Pruébalo también con `npm run test:humo -- --movil`.
 - `window.__game` expone muchas cosas internas para probar desde la consola del navegador.
