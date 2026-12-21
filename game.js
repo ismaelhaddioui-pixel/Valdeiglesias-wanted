@@ -6878,7 +6878,10 @@ function saveSummary(sv, title) {
 // cargar la partida de la nube: se guarda en este dispositivo y se recarga el juego para empezar limpio
 let accReloading = false;
 function takeCloud(json) {
-  if (accReloading) return; accReloading = true; CLOUD = null; cloudDirty = false;
+  if (accReloading) return;
+  // red de seguridad: nunca más de una recarga por la nube cada 30 s
+  try { const t = +sessionStorage.getItem('vwCloudReload') || 0; if (Date.now() - t < 30000) return; sessionStorage.setItem('vwCloudReload', Date.now()); } catch (e) { }
+  accReloading = true; CLOUD = null; cloudDirty = false;
   try { const sv = JSON.parse(json); sv.ts = Date.now(); localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { try { localStorage.setItem('valdeiglesias', json); } catch (e2) { } }
   // mientras se recarga, que nada vuelva a escribir la partida vieja encima (el juego guarda al cerrarse)
   try { const set0 = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'valdeiglesias') return; return set0.call(this, k, v); }; } catch (e) { } if (running) { $('fade').classList.add('on'); hint('Cargando tu partida de la nube…', 3); } else $('load').textContent = 'Cargando tu partida de la nube…'; setTimeout(() => location.reload(), 600); }
@@ -6891,6 +6894,8 @@ async function accSync(ask) {
   const lj = localStorage.getItem('valdeiglesias') || '';
   if (lj === cloud.json || !csv) { accMsg('Todo al día ✓'); return; }
   accMsg('');
+  // si la de la nube también está vacía no hay nada que traer: recargar aquí metía la página en un bucle sin fin
+  if (saveEmpty(csv)) { cloudDirty = !saveEmpty(local); accMsg('Todo al día ✓'); return; }
   if (saveEmpty(local)) return takeCloud(cloud.json);
   if (!ask) { if ((cloud.ts || 0) > LOCAL_TS0) return takeCloud(cloud.json); cloudDirty = true; return; }
   // dos partidas distintas: que elija el jugador
