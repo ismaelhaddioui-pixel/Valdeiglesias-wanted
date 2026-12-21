@@ -65,6 +65,9 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
   - Resolución automática (`autoRes`): baja la resolución si el móvil va lento. No cambies
     `renderer.setPixelRatio` a mano; usa `applyQuality()`.
 - Las coordenadas del mundo salen de lat/lon: `x = (lon + 4.39865) * 84849`, `z = -(lat - 40.3625) * 111030`.
+- Memoria (importa en el iPhone: Safari cierra la página si se pasa): `GB.mesh(material)` guarda la malla comprimida (`pack()`) y vacía el `GB`.
+  En el móvil además suelta la copia del ordenador al subirla a la gráfica, así que no leas ni cambies los vértices del pueblo después
+  de dibujarlo. Si necesitas retocar una malla, usa `mesh(null)`. Pruébalo también con `npm run test:humo -- --movil`.
 - `window.__game` expone muchas cosas internas para probar desde la consola del navegador.
 
 ## La historia (`historia/`, bloque 28)

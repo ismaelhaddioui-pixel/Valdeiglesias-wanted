@@ -86,7 +86,9 @@ class GB {
     this.face(cs.map(([x, z]) => P(x, y1, z)), top, uv, [cx, y0, cz]);
   }
   get empty() { return this.p.length === 0; }
+  // con material (el pueblo, los interiores) sale comprimido y vacía el GB; sin material, en bruto, para poder seguir juntando piezas
   mesh(mat) {
+    if (mat && this.p.length > 900) return new THREE.Mesh(this.pack(), mat);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
@@ -95,7 +97,37 @@ class GB {
     g.computeBoundingSphere();
     return new THREE.Mesh(g, mat);
   }
+  // Misma malla en la mitad de memoria (en el iPhone, Safari cierra la página si se pasa): los vértices repetidos de cada cara
+  // se comparten con un índice, las normales van en 8 bits y los colores en 16 (los que pasan de 1 no caben y se quedan como estaban).
+  pack() {
+    const { p, n, c, u } = this, N = p.length / 3, idx = new Uint32Array(N), src = new Uint32Array(N); let k = 0;
+    for (let i = 0; i < N; i++) {
+      let j = k - 1; const end = Math.max(0, k - 8), i3 = i * 3, i2 = i * 2;
+      for (; j >= end; j--) { const s = src[j], s3 = s * 3; if (p[s3] === p[i3] && p[s3 + 1] === p[i3 + 1] && p[s3 + 2] === p[i3 + 2] && u[s * 2] === u[i2] && u[s * 2 + 1] === u[i2 + 1] && n[s3] === n[i3] && n[s3 + 1] === n[i3 + 1] && n[s3 + 2] === n[i3 + 2] && c[s3] === c[i3] && c[s3 + 1] === c[i3 + 1] && c[s3 + 2] === c[i3 + 2]) break; }
+      if (j < end) { j = k++; src[j] = i; }
+      idx[i] = j;
+    }
+    const P = new Float32Array(k * 3), U = new Float32Array(k * 2), Q = new Int8Array(k * 4);
+    let cm = 0; for (let j = 0; j < k; j++) { const s = src[j] * 3; cm = Math.max(cm, c[s], c[s + 1], c[s + 2]); }
+    const c16 = cm <= 1, C = c16 ? new Uint16Array(k * 4) : new Float32Array(k * 3), cs = c16 ? 4 : 3, ck = c16 ? 65535 : 1;
+    for (let j = 0; j < k; j++) {
+      const s = src[j];
+      for (let a = 0; a < 3; a++) { P[j * 3 + a] = p[s * 3 + a]; Q[j * 4 + a] = Math.round(n[s * 3 + a] * 127); C[j * cs + a] = c[s * 3 + a] * ck; }
+      U[j * 2] = u[s * 2]; U[j * 2 + 1] = u[s * 2 + 1];
+    }
+    this.p = []; this.n = []; this.c = []; this.u = [];
+    const g = new THREE.BufferGeometry(), nb = new THREE.InterleavedBuffer(Q, 4), cb = new THREE.InterleavedBuffer(C, cs);
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+    // van de 4 en 4 bytes (lo pide la gráfica) pero se leen 3 valores
+    g.setAttribute('normal', new THREE.InterleavedBufferAttribute(nb, 3, 0, true)); g.setAttribute('color', new THREE.InterleavedBufferAttribute(cb, 3, 0, c16));
+    g.setIndex(new THREE.BufferAttribute(k < 65535 ? new Uint16Array(idx) : idx, 1));
+    g.computeBoundingSphere();
+    // en el móvil, cuando ya está en la gráfica no hace falta otra copia (si se pierde la gráfica se recarga: ver webglcontextrestored)
+    if (TOUCH) for (const a of [g.attributes.position, g.attributes.uv, nb, cb, g.index]) a.onUpload(soltar);
+    return g;
+  }
 }
+function soltar() { this.array = null; }
 const col = h => new THREE.Color(h);
 const tint = (c, k) => new THREE.Color(c.r * k, c.g * k, c.b * k);
 const WHITE = col('#ffffff');
@@ -1322,7 +1354,7 @@ function updKnees() {
   if (typeof offBike === 'function' && player && player.g) offBike();
   SKIN.frame++; const now = performance.now(); SKIN.dt = Math.min(.1, (now - (SKIN.t || now)) / 1000); SKIN.t = now;
   for (let i = PEOPLE.length - 1; i >= 0; i--) {
-    const g = PEOPLE[i]; if (!g.parent) { PEOPLE.splice(i, 1); continue; }
+    const g = PEOPLE[i]; if (!g.parent) { skinFree(g); PEOPLE.splice(i, 1); continue; }
     const sk = g.userData.sk;
     if (sk) { const near = skinNear(g); if (near !== sk.on) skinSet(g, near); if (sk.on) { skinPose(g, SKIN.dt); continue; } }
     if (!g.visible) continue;
@@ -1425,11 +1457,13 @@ function skinBuild(g) {
     [g.userData.knees[0], bones.calf_r], [g.userData.knees[1], bones.calf_l],
     [g.userData.arms[0], bones.upperarm_r], [g.userData.arms[1], bones.upperarm_l]] });
 }
+// cada esqueleto guarda una textura en la gráfica: se suelta al alejarse (three la vuelve a crear sola si hace falta)
+function skinFree(g) { const k = g.userData.sk; if (k && k.root) k.root.traverse(q => { if (q.isSkinnedMesh) q.skeleton.dispose(); }); }
 function skinSet(g, on) {
   const k = g.userData.sk;
   if (on && !k.root) { if (!skinModel(skinName(g.userData.look))) return; skinBuild(g); }
   k.on = on;
-  if (on) g.add(k.root); else if (k.root) g.remove(k.root);
+  if (on) g.add(k.root); else if (k.root) { g.remove(k.root); skinFree(g); }
   for (const ch of g.children) if (ch !== k.root && ch.isMesh) ch.visible = !on;
   for (const l of g.userData.legs.concat(g.userData.arms)) l.visible = !on;
   g.userData.far = undefined; // que updKnees vuelva a decidir qué piezas viejas se ven
@@ -9552,6 +9586,8 @@ async function boot() {
     if (S.chap) setTimeout(() => hint(TOUCH ? 'Pulsa COCHE junto a un coche para robarlo. Dentro: ACELERAR y FRENO a la derecha, gira con el dedo a la izquierda' : 'Haz clic para mirar con el ratón · E para robar un coche', 4), 4200);
   };
 }
+// en el móvil no se guarda copia del pueblo: si el sistema quita la gráfica y la devuelve, se guarda y se vuelve a cargar
+if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) save(); location.reload(); });
 applyQuality();
 requestAnimationFrame(loop);
 boot();
