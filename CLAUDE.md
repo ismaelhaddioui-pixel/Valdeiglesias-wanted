@@ -30,7 +30,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (ahora es `vw-v18` → `vw-v19`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v19` → `vw-v20`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
@@ -73,6 +73,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
   comprimiendo por trozos (`chunk()`) para que no haya un pico al cargar.
   En el móvil además suelta la copia del ordenador al subirla a la gráfica, así que no leas ni cambies los vértices del pueblo después
   de dibujarlo. Si necesitas retocar una malla, usa `mesh(null)`. Pruébalo también con `npm run test:humo -- --movil`.
+  Las texturas de los vecinos se reducen a 512 en el móvil (`texMovil()`); úsala con cualquier modelo nuevo que traiga texturas de 1024.
 - `window.__game` expone muchas cosas internas para probar desde la consola del navegador.
 
 ## La historia (`historia/`, bloque 28)
