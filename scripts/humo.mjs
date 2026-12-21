@@ -33,6 +33,8 @@ const browser = await chromium.launch({
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+// en GitHub el navegador va sin tarjeta gráfica y muy lento: esperas largas
+page.setDefaultTimeout(180_000);
 page.on('pageerror', (e) => problemas.push(`Error de JavaScript: ${e.message}`));
 page.on('console', (m) => { if (m.type() === 'error') problemas.push(`Consola: ${m.text().slice(0, 300)}`); });
 page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(base)) problemas.push(`Falta un archivo (${r.status()}): ${r.url().slice(base.length)}`); });
@@ -42,7 +44,7 @@ await page.goto(base + 'index.html');
 await page.waitForFunction(() => window.__game && document.querySelector('#go'), null, { timeout: 120_000 });
 paso('el juego carga');
 await page.waitForTimeout(3000);
-await page.click('#go');
+await page.evaluate(() => document.getElementById('go').click()); // sin esperar a «navegaciones»: tras pulsar, el juego ocupa el navegador un buen rato
 await page.waitForTimeout(3000);
 await page.evaluate(() => document.getElementById('cineSkip')?.click());
 await page.waitForTimeout(1500);
