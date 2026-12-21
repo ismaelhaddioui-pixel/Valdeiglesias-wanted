@@ -30,7 +30,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (ahora es `vw-v15` → `vw-v16`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v16` → `vw-v17`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
@@ -61,6 +61,9 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
   - Pausa (bloque 18): el juego no avanza mientras `isPaused()` es verdad (menú ☰, mapa, misiones,
     inventario, rueda de armas, guardar/cargar o la pantalla de pausa de Esc). Si añades una ventana
     a pantalla completa que deba parar el juego, añádela ahí. Los diálogos, tiendas y el móvil no pausan.
+  - Locales a pie de calle: `SHOPV` (bar, panadería, frutería, se alquila; tira `shopTex`) y `shopWall()` decide qué plantas bajas
+    los llevan (calles de `SHOP_ST` y alguna suelta en el casco). Para otro tipo de local, añádelo a `SHOPV` (como mucho 8: la tira no debe pasar de 4096 px).
+  - `buildKit()`: balcones, persianas, rejas, cornisa, zócalo y esquinas de sillería. `urbanGround()`: grava y huerto junto a las casas.
   - `markShop()` repinta la tienda abierta (qué puedes pagar y cuántos tienes).
   - Resolución automática (`autoRes`): baja la resolución si el móvil va lento. No cambies
     `renderer.setPixelRatio` a mano; usa `applyQuality()`.
