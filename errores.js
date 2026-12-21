@@ -32,7 +32,7 @@
   requestAnimationFrame(function cuenta(t) { requestAnimationFrame(cuenta); cuadros++; if (tCuadro && !document.hidden) parado = Math.max(parado, t - tCuadro); tCuadro = t; });
   document.addEventListener('visibilitychange', () => { tCuadro = 0; });
   function estado() {
-    const e = { seg: Math.round((Date.now() - T0) / 1000) };
+    const e = { v: version, seg: Math.round((Date.now() - T0) / 1000) }; // v: con qué versión pasó (un cierre se manda ya con la siguiente)
     try {
       e.fps = fps; e.paron = Math.round(parado); e.pantalla = innerWidth + 'x' + innerHeight + '@' + devicePixelRatio;
       if (performance.memory) e.memMB = Math.round(performance.memory.usedJSHeapSize / 1048576);
