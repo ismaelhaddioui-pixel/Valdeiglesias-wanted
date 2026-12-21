@@ -51,6 +51,8 @@ export function planBuildings(cat: number[][], net: RoadNet, exclusions: Exclusi
     // (el resto se queda; la calzada que quede debajo no se ve, y la calle se estrecha como en la realidad)
     const inside = pts.filter(([x, z]) => onRoad(net, x, z, -1.2)).length;
     if (onRoad(net, cx, cz, -0.8) || inside > pts.length / 2) { stats.road++; return; }
+    // si el contorno tapa el eje de una calle (Catastro y OSM no cuadran ahí), se quita: si no, cortaría la calle
+    if (coversCenterline(net, pts)) { stats.road++; return; }
     let box: OBB;
     try { box = minAreaRect(pts); } catch { return; }
     if (box.hw < 0.8 || box.hd < 0.8) return;
@@ -76,4 +78,34 @@ export function planBuildings(cat: number[][], net: RoadNet, exclusions: Exclusi
     stats.ok++;
   });
   return { plans, stats };
+}
+
+/** ¿El punto cae dentro de algún edificio? (rejilla de 50 m para que sea rápido) */
+export function buildingIndex(plans: BuildingPlan[]): (x: number, z: number) => boolean {
+  const cell = 50, grid = new Map<string, BuildingPlan[]>();
+  for (const p of plans) {
+    const r = Math.hypot(p.box.hw, p.box.hd);
+    for (let i = Math.floor((p.box.x - r) / cell); i <= Math.floor((p.box.x + r) / cell); i++)
+      for (let j = Math.floor((p.box.z - r) / cell); j <= Math.floor((p.box.z + r) / cell); j++) {
+        const k = i + ',' + j; let l = grid.get(k); if (!l) { l = []; grid.set(k, l); } l.push(p);
+      }
+  }
+  return (x, z) => (grid.get(Math.floor(x / cell) + ',' + Math.floor(z / cell)) ?? []).some((p) => pointInPoly(x, z, p.pts));
+}
+
+/** ¿Algún punto del eje de una calle (cada 1,5 m) cae dentro del contorno? */
+export function coversCenterline(net: RoadNet, pts: Pt[]): boolean {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.hypot(x1 - x0, z1 - z0) / 2;
+  let hit = false;
+  net.grid.near(cx, cz, r, (s) => {
+    if (hit) return;
+    const n = Math.max(1, Math.ceil(s.len / 1.5));
+    for (let k = 0; k <= n && !hit; k++) {
+      const x = s.ax + s.dx * s.len * (k / n), z = s.az + s.dz * s.len * (k / n);
+      if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && pointInPoly(x, z, pts)) hit = true;
+    }
+  });
+  return hit;
 }

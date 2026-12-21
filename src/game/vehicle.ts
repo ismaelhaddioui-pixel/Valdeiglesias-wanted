@@ -62,7 +62,7 @@ export class Vehicle {
     this.root = new TransformNode('coche', scene);
     this.root.position.copyFrom(pos);
     this.root.rotationQuaternion = Quaternion.FromEulerAngles(0, yaw, 0);
-    this.buildLook(color);
+    this.wheels.push(...carLook(scene, this.root, color, spec));
     this.body = new PhysicsBody(this.root, PhysicsMotionType.DYNAMIC, false, scene);
     const [w, h, l] = spec.size;
     const shape = new PhysicsShapeBox(new Vector3(0, 0.1, 0), Quaternion.Identity(), new Vector3(w, h, l), scene);
@@ -82,27 +82,6 @@ export class Vehicle {
   get heading(): number { const f = this.forward; return Math.atan2(f.x, f.z); }
   /** velocidad hacia delante en m/s (negativa marcha atrás) */
   get speed(): number { return Vector3.Dot(this.body.getLinearVelocity(), this.forward); }
-
-  private buildLook(color: string): void {
-    const s = this.scene, [w, h, l] = this.spec.size;
-    const mat = (n: string, c: string, spec = 0.05): StandardMaterial => { const m = new StandardMaterial(n, s); m.diffuseColor = Color3.FromHexString(c); m.specularColor = new Color3(spec, spec, spec); return m; };
-    const paint = mat('pintura-coche', color, 0.5), glass = mat('cristal', '#1c2a36', 0.8), dark = mat('goma', '#1a1a1a'), rim = mat('llanta', '#b9bec4', 0.4);
-    const add = (m: Mesh, mt: StandardMaterial, x: number, y: number, z: number): Mesh => { m.material = mt; m.position.set(x, y, z); m.parent = this.root; m.isPickable = false; return m; };
-    add(CreateBox('carroceria', { width: w, height: h * 0.75, depth: l }, s), paint, 0, 0, 0);
-    add(CreateBox('cabina', { width: w * 0.86, height: h * 0.62, depth: l * 0.5 }, s), glass, 0, h * 0.62, -l * 0.06);
-    add(CreateBox('techo', { width: w * 0.84, height: 0.06, depth: l * 0.46 }, s), paint, 0, h * 0.95, -l * 0.07);
-    for (const [x, z] of [[-w * 0.3, l / 2], [w * 0.3, l / 2]] as const) add(CreateBox('faro', { width: 0.3, height: 0.12, depth: 0.04 }, s), mat('faro', '#fff6d8', 0.9), x, 0.05, z + 0.01);
-    for (const [x, z] of [[-w * 0.3, -l / 2], [w * 0.3, -l / 2]] as const) add(CreateBox('piloto', { width: 0.3, height: 0.1, depth: 0.04 }, s), mat('piloto', '#b3121b', 0.3), x, 0.08, z - 0.01);
-    const { wheelX, wheelFront, wheelBack, radius } = this.spec;
-    for (const [x, z] of [[-wheelX, wheelFront], [wheelX, wheelFront], [-wheelX, wheelBack], [wheelX, wheelBack]] as const) {
-      const pivot = new TransformNode('rueda', s); pivot.parent = this.root; pivot.position.set(x, 0, z);
-      const tyre = CreateCylinder('neumatico', { diameter: radius * 2, height: 0.22, tessellation: 16 }, s);
-      tyre.rotation.z = Math.PI / 2; tyre.material = dark; tyre.parent = pivot; tyre.isPickable = false;
-      const cap = CreateCylinder('tapacubos', { diameter: radius * 1.1, height: 0.24, tessellation: 12 }, s);
-      cap.rotation.z = Math.PI / 2; cap.material = rim; cap.parent = pivot; cap.isPickable = false;
-      this.wheels.push(pivot);
-    }
-  }
 
   /** Un paso de física: muelles, agarre, motor y frenos aplicados como impulsos en el punto de contacto de cada rueda. */
   physicsStep(dt: number): void {
@@ -183,4 +162,31 @@ export class Vehicle {
   /** ¿Está volcado? (para darle la vuelta) */
   get flipped(): boolean { return Vector3.TransformNormal(Vector3.Up(), this.root.getWorldMatrix()).y < 0.3; }
 
+}
+
+/** Aspecto del coche (carrocería, cabina, luces y ruedas); devuelve los ejes de las 4 ruedas. Materiales compartidos por color. */
+export function carLook(s: Scene, parent: TransformNode, color: string, spec: CarSpec): TransformNode[] {
+  const [w, h, l] = spec.size, wheels: TransformNode[] = [];
+  const mat = (n: string, c: string, sp = 0.05): StandardMaterial => {
+    const name = `${n}-${c}`, old = s.getMaterialByName(name) as StandardMaterial | null;
+    if (old) return old;
+    const m = new StandardMaterial(name, s); m.diffuseColor = Color3.FromHexString(c); m.specularColor = new Color3(sp, sp, sp); return m;
+  };
+  const paint = mat('pintura-coche', color, 0.5), glass = mat('cristal', '#1c2a36', 0.8), dark = mat('goma', '#1a1a1a'), rim = mat('llanta', '#b9bec4', 0.4);
+  const add = (m: Mesh, mt: StandardMaterial, x: number, y: number, z: number): Mesh => { m.material = mt; m.position.set(x, y, z); m.parent = parent; m.isPickable = false; return m; };
+  add(CreateBox('carroceria', { width: w, height: h * 0.75, depth: l }, s), paint, 0, 0, 0);
+  add(CreateBox('cabina', { width: w * 0.86, height: h * 0.62, depth: l * 0.5 }, s), glass, 0, h * 0.62, -l * 0.06);
+  add(CreateBox('techo', { width: w * 0.84, height: 0.06, depth: l * 0.46 }, s), paint, 0, h * 0.95, -l * 0.07);
+  for (const [x, z] of [[-w * 0.3, l / 2], [w * 0.3, l / 2]] as const) add(CreateBox('faro', { width: 0.3, height: 0.12, depth: 0.04 }, s), mat('faro', '#fff6d8', 0.9), x, 0.05, z + 0.01);
+  for (const [x, z] of [[-w * 0.3, -l / 2], [w * 0.3, -l / 2]] as const) add(CreateBox('piloto', { width: 0.3, height: 0.1, depth: 0.04 }, s), mat('piloto', '#b3121b', 0.3), x, 0.08, z - 0.01);
+  const { wheelX, wheelFront, wheelBack, radius } = spec;
+  for (const [x, z] of [[-wheelX, wheelFront], [wheelX, wheelFront], [-wheelX, wheelBack], [wheelX, wheelBack]] as const) {
+    const pivot = new TransformNode('rueda', s); pivot.parent = parent; pivot.position.set(x, 0, z);
+    const tyre = CreateCylinder('neumatico', { diameter: radius * 2, height: 0.22, tessellation: 16 }, s);
+    tyre.rotation.z = Math.PI / 2; tyre.material = dark; tyre.parent = pivot; tyre.isPickable = false;
+    const cap = CreateCylinder('tapacubos', { diameter: radius * 1.1, height: 0.24, tessellation: 12 }, s);
+    cap.rotation.z = Math.PI / 2; cap.material = rim; cap.parent = pivot; cap.isPickable = false;
+    wheels.push(pivot);
+  }
+  return wheels;
 }

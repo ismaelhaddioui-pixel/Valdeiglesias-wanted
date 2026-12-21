@@ -2,11 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 
 type Motor = { ready?: boolean; stats?: { ok: number }; player?: { position: { x: number; y: number; z: number }; camera: { alpha: number; beta: number; radius: number } } };
 
-async function open(page: Page): Promise<string[]> {
+async function open(page: Page, extra = ''): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto('motor.html?calidad=baja');
+  await page.goto('motor.html?calidad=baja' + extra);
   await page.waitForFunction(() => (window as unknown as { __motor?: Motor }).__motor?.ready === true, null, { timeout: 90_000 });
   return errors;
 }
@@ -46,10 +46,10 @@ test('la imagen no está en blanco (se dibuja el mundo)', async ({ page }) => {
 test('vista fija del casco viejo igual que la de referencia', async ({ page }, info) => {
   // las capturas de referencia se hacen en Windows con Chromium; en otros sistemas cambia el suavizado de fuentes y bordes
   test.skip(info.project.name !== 'chromium' || process.platform !== 'win32', 'referencia solo para Chromium en Windows');
-  await open(page);
+  await open(page, '&trafico=0');
   await page.evaluate(() => {
     const cam = (window as unknown as { __motor: Motor }).__motor.player!.camera;
-    cam.alpha = 0.9; cam.beta = 0.95; cam.radius = 140;
+    cam.alpha = 0.9; cam.beta = 0.35; cam.radius = 30; // casi cenital: el rayo anti-paredes no la acerca
   });
   await page.waitForTimeout(1500);
   await expect(page).toHaveScreenshot('casco-viejo.png', { mask: [page.locator('#hud')], maxDiffPixelRatio: 0.02 });

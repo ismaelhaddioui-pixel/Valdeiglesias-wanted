@@ -1,15 +1,11 @@
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
-import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CharacterSupportedState, PhysicsCharacterController } from '@babylonjs/core/Physics/v2/characterController';
 import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResult';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Input } from './input';
+import { animateWalk, buildPerson, type Figure } from './person';
 import type { Vehicle } from './vehicle';
 
 const H = 1.8, R = 0.35;
@@ -33,9 +29,7 @@ export class Player {
   cars: Vehicle[] = [];
   vehicle: Vehicle | null = null;
   private yaw = 0;
-  private phase = 0;
-  private readonly legs: TransformNode[] = [];
-  private readonly arms: TransformNode[] = [];
+  private readonly fig: Figure;
   private readonly gravity = new Vector3(0, -18, 0);
   private lastVel = Vector3.Zero();
   /** distancia que quiere el jugador (rueda); la real se acorta si hay una pared en medio */
@@ -46,8 +40,8 @@ export class Player {
   private readonly hit = new PhysicsRaycastResult();
 
   constructor(private readonly scene: Scene, start: Vector3, private readonly input: Input, canvas: HTMLCanvasElement) {
-    this.root = new TransformNode('jugador', scene);
-    this.buildFigure();
+    const fig = buildPerson(scene, 'jugador', { skin: '#d9a47a', shirt: '#f2f2f2', legs: '#2d4a7a', hair: '#2b1d14' });
+    this.root = fig.root; this.fig = fig;
     this.ctl = new PhysicsCharacterController(start.add(new Vector3(0, H / 2 + 0.1, 0)), { capsuleHeight: H, capsuleRadius: R }, scene);
     this.camera = new ArcRotateCamera('camara', -Math.PI / 2, 1.2, 7, start.add(new Vector3(0, 1.6, 0)), scene);
     this.camera.lowerRadiusLimit = 0.6; this.camera.upperRadiusLimit = 30;
@@ -62,21 +56,6 @@ export class Player {
 
   /** posición del jugador (o del coche si va conduciendo) */
   get position(): Vector3 { return this.vehicle ? this.vehicle.position : this.ctl.getPosition(); }
-
-  private buildFigure(): void {
-    const s = this.scene, mat = (n: string, c: string): StandardMaterial => { const m = new StandardMaterial(n, s); m.diffuseColor = Color3.FromHexString(c); m.specularColor = Color3.Black(); return m; };
-    const skin = mat('piel', '#d9a47a'), shirt = mat('camiseta', '#f2f2f2'), jeans = mat('vaqueros', '#2d4a7a'), hair = mat('pelo', '#2b1d14');
-    const body = CreateCapsule('cuerpo', { height: 0.75, radius: 0.24 }, s); body.material = shirt; body.position.y = 1.15; body.parent = this.root;
-    const head = CreateSphere('cabeza', { diameter: 0.34, segments: 10 }, s); head.material = skin; head.position.y = 1.72; head.parent = this.root;
-    const hr = CreateSphere('pelo', { diameter: 0.36, segments: 10, slice: 0.5 }, s); hr.material = hair; hr.position.y = 1.75; hr.parent = this.root;
-    for (const side of [-1, 1]) {
-      const hip = new TransformNode('cadera', s); hip.parent = this.root; hip.position.set(side * 0.12, 0.82, 0);
-      const leg = CreateBox('pierna', { width: 0.16, height: 0.82, depth: 0.18 }, s); leg.material = jeans; leg.position.y = -0.41; leg.parent = hip; this.legs.push(hip);
-      const sh = new TransformNode('hombro', s); sh.parent = this.root; sh.position.set(side * 0.31, 1.42, 0);
-      const arm = CreateBox('brazo', { width: 0.12, height: 0.62, depth: 0.13 }, s); arm.material = skin; arm.position.y = -0.31; arm.parent = sh; this.arms.push(sh);
-    }
-    for (const m of this.root.getChildMeshes()) m.isPickable = false;
-  }
 
   /** el coche más cercano al que se puede subir, o null */
   nearestCar(): Vehicle | null {
@@ -162,11 +141,7 @@ export class Player {
       const p = this.ctl.getPosition();
       this.root.position.set(p.x, p.y - H / 2, p.z);
       this.root.rotationQuaternion = Quaternion.FromEulerAngles(0, this.yaw, 0);
-      const v = Math.hypot(this.lastVel.x, this.lastVel.z);
-      this.phase += dt * v * 2.2;
-      const sw = Math.sin(this.phase) * Math.min(1, v / 4) * 0.7;
-      this.legs.forEach((l, i) => (l.rotation.x = i ? sw : -sw));
-      this.arms.forEach((a, i) => (a.rotation.x = i ? -sw * 0.8 : sw * 0.8));
+      animateWalk(this.fig, Math.hypot(this.lastVel.x, this.lastVel.z), dt);
       cam.target.copyFromFloats(p.x, p.y + 0.75, p.z);
     }
     this.avoidWalls(dt);

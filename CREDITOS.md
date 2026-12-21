@@ -11,6 +11,7 @@ sonidos de otra persona, comprueba su licencia (MIT, Apache, CC0, CC BY…) y ap
 
 ## Motor y librerías
 - Babylon.js 9 (`@babylonjs/core`, `@babylonjs/gui`): Apache 2.0.
+- Yuka 0.7.8 (movimiento del tráfico y los peatones): MIT, © Mugen87.
 - Havok Physics para la web (`@babylonjs/havok`): MIT.
 - Firebase JS SDK: Apache 2.0.
 - Three.js r128 (`lib/three.min.js`, juego actual): MIT.

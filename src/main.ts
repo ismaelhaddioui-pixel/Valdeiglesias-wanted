@@ -20,13 +20,14 @@ import HavokPhysics from '@babylonjs/havok';
 import havokWasm from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url';
 import { Input } from './game/input';
 import { Player } from './game/player';
+import { Traffic } from './game/traffic';
 import { Vehicle } from './game/vehicle';
 import { touchControls } from './ui/touch';
 import type { GeoBuilder } from './render/geoBuilder';
 import { createSky } from './render/sky';
 import { asphalt, cobbles, facadeGround, facadeUpper, groundNoise, roofTiles, sidewalk, canvasTexture, noise } from './render/textures';
 import { buildChunks } from './world/buildingGeo';
-import { planBuildings, type Facade } from './world/catastro';
+import { buildingIndex, planBuildings, type Facade } from './world/catastro';
 import { LAKE, LANDMARKS, toXZ } from './world/geo';
 import { buildRoadGeo } from './world/roadGeo';
 import { buildRoadNet, segDist } from './world/roads';
@@ -37,7 +38,10 @@ import type { WorldDataV2 } from './world/types';
 
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 /** ?calidad=baja: sin sombras y a media resolución (móviles flojos y pruebas automáticas) */
-const LOW = new URLSearchParams(location.search).get('calidad') === 'baja';
+const PARAMS = new URLSearchParams(location.search);
+const LOW = PARAMS.get('calidad') === 'baja';
+/** ?trafico=0: sin coches ni peatones (capturas de referencia deterministas) */
+const NO_TRAFFIC = PARAMS.get('trafico') === '0';
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const status = (t: string): void => { $('estado').textContent = t; };
 
@@ -177,6 +181,7 @@ async function main(): Promise<void> {
     cars.push(new Vehicle(scene, new Vector3(q.x, h(q.x, q.z) + 0.9, q.z), q.yaw, COLORS[i % COLORS.length]!));
   }
   player.cars = cars;
+  const traffic = new Traffic(scene, net, h, () => ({ pos: player.position, car: player.vehicle }), { cars: NO_TRAFFIC ? 0 : TOUCH || LOW ? 6 : 12, peds: NO_TRAFFIC ? 0 : TOUCH || LOW ? 12 : 24, blocked: buildingIndex(plans) });
   const touch = TOUCH ? touchControls(input) : null;
   if (TOUCH) $('ayuda').hidden = true;
 
@@ -218,7 +223,7 @@ async function main(): Promise<void> {
   await scene.whenReadyAsync();
   status('');
   $('carga').classList.add('oculto');
-  window.__motor = { engine, scene, player, stats, ready: true, plans, input, cars };
+  window.__motor = { engine, scene, player, stats, ready: true, plans, input, cars, traffic };
 }
 
 main().catch((e: unknown) => { console.error(e); status('No se pudo cargar: ' + (e instanceof Error ? e.message : String(e))); });
