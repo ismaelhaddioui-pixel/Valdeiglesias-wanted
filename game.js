@@ -185,8 +185,11 @@ window.claude?.hot?.snapshot?.(() => ({ money: S.money, done: S.done, inv: S.inv
 const hotData = window.claude?.hot?.data;
 if (hotData && hotData.money !== undefined) { S.money = hotData.money; S.done = hotData.done || {}; for (const k of ['inv', 'weap', 'ammo', 'quests']) if (hotData[k] !== undefined) S[k] = hotData[k]; }
 
-// colores como con r128 (sin gestión de color); la fase 2b pasa a color real con tono de cine
-THREE.ColorManagement.enabled = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+// color real (sRGB) y tono de cine: los colores del juego se escriben como siempre (#hex) y Three.js los pasa a luz lineal
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .7;
+// las texturas pintadas en canvas son colores sRGB (fachadas, rótulos, suelos, letreros)
+{ const CT = THREE.CanvasTexture; THREE.CanvasTexture = class extends CT { constructor(...a) { super(...a); this.colorSpace = THREE.SRGBColorSpace; } }; }
 renderer.shadowMap.type = THREE.PCFShadowMap; // en Three.js moderno ya sale suavizada
 const scene = new THREE.Scene();
 const SKY = col('#a9cbe8');
@@ -224,7 +227,7 @@ addEventListener('resize', resize);
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: col('#5f97d1') }, mid: { value: col('#a9cbe8') }, bot: { value: col('#e8e2cf') } },
     vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vp; void main(){ float h = vp.y; vec3 c = h > 0.0 ? mix(mid, top, smoothstep(0.0, 0.55, h)) : mix(mid, bot, smoothstep(0.0, -0.15, h)); gl_FragColor = vec4(c, 1.0); }'
+    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vp; void main(){ float h = vp.y; vec3 c = h > 0.0 ? mix(mid, top, smoothstep(0.0, 0.55, h)) : mix(mid, bot, smoothstep(0.0, -0.15, h)); gl_FragColor = vec4(c, 1.0); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
   });
   const sky = new THREE.Mesh(g, m); sky.renderOrder = -1; scene.add(sky); scene.userData.sky = sky;
 }
@@ -328,7 +331,7 @@ function arbLoad(crowns, pines, trunks) {
       g.scene.updateMatrixWorld(true);
       g.scene.traverse(o => {
         if (!o.isMesh) return;
-        const m0 = o.material; if (m0.map) m0.map.colorSpace = THREE.NoColorSpace; // el juego pinta sin corrección de color
+        const m0 = o.material; if (m0.map) m0.map.colorSpace = THREE.SRGBColorSpace;
         const leaf = m0.alphaTest > 0 || m0.transparent;
         const mt = new THREE.MeshLambertMaterial({ map: m0.map, alphaTest: leaf ? .5 : 0, side: leaf ? THREE.DoubleSide : THREE.FrontSide, color: leaf ? 0xd8e6c0 : 0xffffff });
         const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
@@ -343,7 +346,7 @@ function arbLoad(crowns, pines, trunks) {
 const ARB_ZERO = new THREE.Matrix4().makeScale(0, 0, 0), arbM = new THREE.Matrix4(), arbQ = new THREE.Quaternion(), arbV = new THREE.Vector3(), arbS = new THREE.Vector3(), arbE = new THREE.Euler();
 function arbUpd() {
   if (!ARB.ready || !running) return;
-  const R2 = (TOUCH ? 95 : 140) ** 2, px = player.x, pz = player.z, L = ARB.low; let lowDirty = false;
+  const R2 = (S.hq ? (TOUCH ? 70 : 90) : (TOUCH ? 45 : 60)) ** 2, px = player.x, pz = player.z, L = ARB.low; let lowDirty = false;
   for (const n in ARB.kinds) ARB.kinds[n].n = 0;
   for (const t of TSP) {
     const K = ARB.kinds[ARB_OF[t.k]];
@@ -404,7 +407,17 @@ const carEnv = canvasTex(256, 128, g => {
   g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 9; i++) { const x = Math.random() * 256, w = 20 + Math.random() * 50; g.fillRect(x, 52 + Math.random() * 8, w, 4 + Math.random() * 6); } // edificios y nubes en el horizonte
 });
 carEnv.mapping = THREE.EquirectangularReflectionMapping;
-const matCar = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x555555, envMap: carEnv, combine: THREE.MixOperation, reflectivity: .22 });
+// chapa de coche con reflejos de verdad (el cielo del momento, ver BLOQUE 29): cada vértice decide qué es por su color.
+// Pintura: brillante y algo metálica · cristales (gris azulado): espejo · gomas y plásticos (gris oscuro): mates.
+const matCar = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .12, envMap: carEnv, envMapIntensity: 1 });
+matCar.onBeforeCompile = sh => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+    vec3 cc = vColor.rgb; float mx = max(cc.r, max(cc.g, cc.b)), mn = min(cc.r, min(cc.g, cc.b)), sat = mx > 0.001 ? (mx - mn) / mx : 0.0;
+    float glass = step(0.06, cc.b - cc.r) * step(sat, 0.35) * step(0.08, mx) * step(mx, 0.65);
+    float rubber = (1.0 - glass) * step(sat, 0.12) * step(mx, 0.3);
+    roughnessFactor = mix(mix(roughnessFactor, 0.75, rubber), 0.04, glass);`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+    metalnessFactor = mix(metalnessFactor, 0.0, max(glass, rubber));`);
+};
 
 
 function addMesh(gb, m, cast = true, recv = true) { if (gb.empty) return null; const me = gb.mesh(m); me.castShadow = cast; me.receiveShadow = recv; scene.add(me); return me; }
@@ -1376,13 +1389,13 @@ function skinGeo(name, i, L) {
 function skinTone(L) { const c = col(L[1]), l = c.r * .3 + c.g * .59 + c.b * .11; return l > .6 ? 'clara' : l > .4 ? 'media' : 'oscura'; }
 function skinTex(file) {
   if (SKIN.tex[file]) return SKIN.tex[file];
-  const t = new THREE.TextureLoader().load('gente/piel/' + file); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4;
+  const t = new THREE.TextureLoader().load('gente/piel/' + file); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return SKIN.tex[file] = t;
 }
 function skinMat(name, i, skinFile) {
   const key = name + '|' + i + '|' + (skinFile || ''); if (SKIN.mats[key]) return SKIN.mats[key];
   const m0 = SKIN.models[name].meshes[i].material, alpha = m0.alphaTest > 0 || m0.transparent;
-  if (m0.map) m0.map.colorSpace = THREE.NoColorSpace;
+  if (m0.map) m0.map.colorSpace = THREE.SRGBColorSpace;
   return SKIN.mats[key] = new THREE.MeshLambertMaterial({ map: skinFile ? skinTex(skinFile) : m0.map, vertexColors: true, alphaTest: alpha ? .5 : 0, side: alpha ? THREE.DoubleSide : THREE.FrontSide });
 }
 function skinUpgrade(g) { if (SKIN.ready && g.userData.look && !g.userData.sk) g.userData.sk = { on: false }; }
@@ -2526,7 +2539,8 @@ function updDayNight(dt) {
   const day = clamp((el + .12) / .4, 0, 1); nightK = 1 - day;
   const dusk = clamp(1 - Math.abs(el) / .25, 0, 1);
   SUNDIR.set(Math.sin(ang) * .8, clamp(el, .18, .62), .38).normalize(); // sol nunca muy alto: sombras largas todo el día
-  sun.intensity = (1.18 * day + .32 * nightK) * LI; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI;
+  // con color real: más sol y menos luz de relleno = sombras con cuerpo
+  sun.intensity = (1.36 * day + .1 * nightK) * LI; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (.12 + .18 * day);
   hemi.color.copy(tmpCol.set('#8fa6dd').lerp(col('#c6dcff'), day)); hemi.groundColor.copy(tmpCol.set('#4a4a5a').lerp(col('#6e5a3e'), day));
   const U = scene.userData.sky.material.uniforms;
   U.top.value.copy(C_NIGHT.top).lerp(C_DAY.top, day); U.mid.value.copy(C_NIGHT.mid).lerp(C_DAY.mid, day).lerp(C_DUSK, dusk * .55); U.bot.value.copy(C_NIGHT.bot).lerp(C_DAY.bot, day).lerp(C_DUSK, dusk * .35);
@@ -3172,7 +3186,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -9452,6 +9466,34 @@ function buildBlock28() {
   if (window.__game) window.__game.historia = HIST28;
 }
 
+// ============================================================================
+//  BLOQUE 29 · luz del cielo en los reflejos (coches, cristales y modelos glTF)
+//  Cada pocos segundos se hace una foto del cielo del momento (día, atardecer, noche, lluvia) y se usa como
+//  entorno: los coches reflejan el cielo real y los modelos con material PBR se iluminan con él.
+// ============================================================================
+const ENV29 = { pm: null, rt: null, sc: null, sun: null, t: 0, key: '' };
+function buildBlock29() {
+  ENV29.pm = new THREE.PMREMGenerator(renderer);
+  const sc = ENV29.sc = new THREE.Scene(), sk = scene.userData.sky;
+  sc.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), sk.material)); // el mismo cielo (comparte colores con el día y la noche)
+  ENV29.sun = new THREE.Mesh(new THREE.SphereGeometry(6, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false })); sc.add(ENV29.sun);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(95, 24), new THREE.MeshBasicMaterial({ color: 0x6b6152, toneMapped: false, fog: false })); ground.rotation.x = -Math.PI / 2; ground.position.y = -4; sc.add(ground); ENV29.ground = ground;
+  envUpdate29(true);
+}
+function envUpdate29(force) {
+  const U = scene.userData.sky.material.uniforms, day = 1 - nightK;
+  const key = [U.top.value, U.mid.value, U.bot.value].map(c => c.getHexString()).join('') + (weather || '') + Math.round(SUNDIR.x * 20) + Math.round(SUNDIR.y * 20);
+  if (!force && key === ENV29.key) return; ENV29.key = key;
+  ENV29.sun.position.copy(SUNDIR).multiplyScalar(80); ENV29.sun.visible = day > .2 && weather === 'sol';
+  ENV29.sun.material.color.setRGB(1, .95, .85).multiplyScalar(4 * day);
+  ENV29.ground.material.color.setRGB(.17, .15, .12).multiplyScalar(.25 + .75 * day);
+  const old = ENV29.rt; ENV29.rt = ENV29.pm.fromScene(ENV29.sc, 0, .1, 200, { size: TOUCH ? 64 : 128 });
+  scene.environment = ENV29.rt.texture; scene.environmentIntensity = .9;
+  matCar.envMap = ENV29.rt.texture; matCar.envMapIntensity = .35 + .35 * day; matCar.needsUpdate = true;
+  if (old) old.dispose();
+}
+function updBlock29(dt) { ENV29.t -= dt; if (ENV29.t <= 0 && ENV29.pm && !S.inside) { ENV29.t = 5; envUpdate29(false); } }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -9488,7 +9530,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
@@ -9507,5 +9549,5 @@ async function boot() {
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { PERF, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, startEvent, evt, addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, startEvent, evt, addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

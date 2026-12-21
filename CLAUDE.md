@@ -18,7 +18,8 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `lib/`: `three.min.js` (Three.js r188 con `GLTFLoader` y `SkeletonUtils`, en un solo archivo que deja todo en
   `window.THREE`, guardado en el repo para que funcione sin conexión), `js-yaml.min.js` e `iconos.js`.
   Para cambiar de versión: `npm i -D three@<versión>` y `npm run vendor:three` (sale de `scripts/three-vendor.js`).
-  Las luces van ×π (`LI`) y sin gestión de color para verse igual que con r128; no cambies `renderer.setPixelRatio` a mano.
+  Color real (sRGB) con tono de cine ACES (exposición .7). Las luces van ×π (`LI`). Las `CanvasTexture` salen ya en sRGB.
+  Bloque 29: el cielo del momento se usa como entorno (reflejos de coches y modelos PBR). No cambies `renderer.setPixelRatio` a mano.
 - Modelos 3D (`.glb`): `gente/` (vecinos con animaciones, y sus texturas de piel en `gente/piel/`),
   `coches/` (coches y policía) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
 - `fuentes/`: letras propias (Barlow Condensed y DM Serif Text, sin pedir nada a Google). `assets/`: imagen del título.
@@ -43,8 +44,8 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
     17 combate, armas e inventario tipo GTA · 18 pausa · 19 app instalable (PWA) · 20 cuenta y partida en la nube ·
     21 petanca y el instituto · 22 motos, BET SMV, okupas · 23 Ayu, biblioteca, rasca · 25 todos los comercios, la Nave, DJ ·
     26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid ·
-    28 la historia en archivos aparte (`historia/`).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **29**: crea `buildBlock29()` (llámalo en `boot()`) y `updBlock29(dt)` (llámalo en `update(dt)`).
+    28 la historia en archivos aparte (`historia/`) · 29 reflejos del cielo (entorno PMREM).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **30**: crea `buildBlock30()` (llámalo en `boot()`) y `updBlock30(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
