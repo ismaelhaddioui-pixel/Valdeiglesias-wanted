@@ -19,7 +19,7 @@
     "test:rules:unit": "vitest run tests/firebase.rules.test.ts",
     "test:rules": "firebase emulators:exec --config nube/firebase.json --project demo-valdeiglesias-wanted --only auth,firestore \"npm run test:rules:unit\"",
     "test:all": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e && npm run test:rules",
-    "vendor:three": "rolldown scripts/three-vendor.js -f iife -m -o lib/three.min.js --banner \"/* three.js r188 (MIT) + GLTFLoader + SkeletonUtils, empaquetado con: npm run vendor:three */\""
+    "vendor:three": "rolldown scripts/three-vendor.js -f iife -m -o lib/three-r188.min.js --banner \"/* three.js r188 (MIT) + GLTFLoader + SkeletonUtils, empaquetado con: npm run vendor:three */\""
   },
   "dependencies": {
     "@babylonjs/core": "9.40.0",
