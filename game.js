@@ -1276,7 +1276,9 @@ function makeCar(kind = 'civil', color) {
     lb.add(car.lA, car.lB); mesh.add(lb); car.acc = 11; car.max = 36;
     policeCarUpgrade(car);
   }
-  addPlates(car); cars.push(car); return car;
+  addPlates(car); cars.push(car);
+  if (kind === 'civil' && !color) streetApply(car); // tráfico normal: coche de calle de verdad
+  return car;
 }
 function removeCar(car) { scene.remove(car.mesh); cars.splice(cars.indexOf(car), 1); }
 function placeCar(car, dt = .016) {
@@ -3261,10 +3263,11 @@ function update(dt) {
     if (c.mode === 'chase' && S.wanted === 0) { if (!snapToRoad(c)) c.mode = 'free'; }
     if (c.mode === 'road') updRoadCar(c, dt);
     else if (c.mode === 'chase') {
-      const tx = player.x + (pc ? pc.vx * .6 : 0), tz = player.z + (pc ? pc.vz * .6 : 0);
+      const [tx, tz] = chaseTarget30(c, dP, dt); // bloque 30: por las calles si está lejos o no te ve
       const want = Math.atan2(tx - c.x, tz - c.z), diff = wrapA(want - c.yaw);
       let thr = dP < 9 ? (Math.hypot(c.vx, c.vz) > 3 ? -1 : 0) : 1, st = clamp(diff * 2.2, -1, 1);
       if (Math.abs(diff) > 2.2 && dP > 9) thr = .6;
+      else if (dP > 9 && Math.abs(diff) > .6 && Math.abs(c.fw || 0) > 11) thr = -.6; // frena antes de la curva
       if (c.rev > 0) { c.rev -= dt; thr = -1; st = -st; }
       else if (thr > 0 && Math.abs(c.fw) < 1.2) { c.stuck += dt; if (c.stuck > 1.4) { c.rev = 1.3; c.stuck = 0; } } else c.stuck = 0;
       carPhys(c, thr * (S.wanted > 2 ? 1 : .85), st, false, dt); collideCar(c);
@@ -3306,7 +3309,8 @@ function update(dt) {
   }
   if (S.wanted > 0 && S.over <= 0) {
     let near = 1e9; for (const c of cars) if (c.police && c.mode === 'chase') near = Math.min(near, Math.hypot(c.x - player.x, c.z - player.z));
-    if (near > 100) { S.lost += dt; if (S.lost > 8) { setWanted(S.wanted - 1); gangAdd(1.5); hint(S.wanted ? 'Les estás despistando…' : '¡Los has despistado!'); } }
+    const seen = seen30(); // bloque 30: detrás de las casas no te ven y los despistas antes
+    if (near > 100 || !seen) { S.lost += near > 100 ? dt : dt * .5; if (S.lost > 8) { setWanted(S.wanted - 1); gangAdd(1.5); hint(S.wanted ? 'Les estás despistando…' : '¡Los has despistado!'); } }
     else S.lost = Math.max(0, S.lost - dt * .5);
     const mySp = pc ? Math.hypot(pc.vx, pc.vz) : Math.hypot(player.vx, player.vz);
     if (near < 7 && mySp < 1.8) { S.bust += dt; if (pc && S.bust > 1.5) { S.bust = 0; pullOut(); } else if (!pc && S.bust > 3.5) doBust(); }
@@ -3318,7 +3322,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -4809,6 +4813,62 @@ function kcarLoad() {
     for (const c of cars) if (c.lA) c.lA.parent.position.y = KCAR.top + .06;
   }).catch(e => console.warn('coches con modelo no disponibles', e));
 }
+// ============ coches de calle (Rally Cars Low Poly de Kayque Rotondo, CC0; ver CREDITOS.md) ============
+// Doce utilitarios, familiares y monovolúmenes de los 90 a escala real, ya pintados (textura). El tráfico normal los usa
+// en vez de los Kenney de dibujos. Cada modelo se junta en UNA malla con sus texturas en un atlas de 512 px:
+// una llamada de dibujo por coche, igual que antes. Sin interior ni sombra falsa (ya hay sombras).
+var STREET = { ready: false, list: [], mats: [] };
+const STREET_N = ['street_hatchback_bombom', 'street_hatchback_brigadeiro', 'street_hatchback_cocada', 'street_hatchback_fosforo', 'street_hatchback_jujuba', 'street_hatchback_lampejo', 'street_hatchback_pirulito', 'street_hatchback_polvora', 'street_hatchback_rastilho', 'street_coupe_dengo', 'street_minivan_pudim', 'street_wagon_rapadura'];
+function streetLoad() {
+  if (!THREE.GLTFLoader || STREET.loading) return; STREET.loading = true;
+  const ld = new THREE.GLTFLoader();
+  Promise.all(STREET_N.map(n => new Promise(ok => ld.load('coches/calle/' + n + '.glb', g => ok(g), undefined, () => ok(null))))).then(gs => {
+    gs.forEach(g => { if (g) { try { STREET.list.push(streetBake(g)); } catch (e) { console.warn('coche de calle', e); } } });
+    STREET.ready = STREET.list.length > 0;
+    if (STREET.ready) for (const c of cars) if (c.street === 0) streetApply(c);
+  });
+}
+function streetBake(g) {
+  const parts = []; g.scene.updateMatrixWorld(true);
+  g.scene.traverse(o => { if (o.isMesh && !/Shadow|Interior/.test(o.name + (o.parent ? o.parent.name : ''))) parts.push(o); });
+  // atlas: una casilla de 256 px por textura distinta y una blanca para lo que solo lleva color
+  const imgs = []; for (const o of parts) { const m = o.material.map && o.material.map.image; if (m && !imgs.includes(m)) imgs.push(m); }
+  const cells = imgs.length + 1, per = 2, A = 512, cs = A / per, cv = document.createElement('canvas'); cv.width = cv.height = A;
+  const gx = cv.getContext('2d'); gx.fillStyle = '#fff'; gx.fillRect(0, 0, A, A);
+  imgs.forEach((im, i) => gx.drawImage(im, (i % per) * cs, Math.floor(i / per) * cs, cs, cs));
+  if (cells > per * per) throw new Error('demasiadas texturas');
+  const white = imgs.length, P = [], N = [], U = [], C = [], box = new THREE.Box3();
+  for (const o of parts) box.expandByObject(o);
+  const L = box.max.z - box.min.z, k = 4.25 / L, cx = (box.max.x + box.min.x) / 2, cz = (box.max.z + box.min.z) / 2;
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  for (const o of parts) {
+    const geo = o.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, idx = geo.index;
+    const mat = o.material, im = mat.map && mat.map.image, cell = im ? imgs.indexOf(im) : white, ox = (cell % per) * cs / A, oy = Math.floor(cell / per) * cs / A;
+    const colr = im ? new THREE.Color(1, 1, 1) : mat.color.clone(), glass = /glass/i.test(mat.name) || mat.transparent;
+    if (glass) colr.setRGB(.05, .07, .09); // cristal opaco oscuro: el reflejo del cielo hace el resto
+    nm.getNormalMatrix(o.matrixWorld);
+    const n = idx ? idx.count : pos.count;
+    for (let j = 0; j < n; j++) {
+      const i = idx ? idx.getX(j) : j;
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); P.push((v.x - cx) * k, (v.y - box.min.y) * k, (v.z - cz) * k);
+      v.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z);
+      let u = .5, w = .5; if (uv && im) { u = uv.getX(i) - Math.floor(uv.getX(i)); w = uv.getY(i) - Math.floor(uv.getY(i)); }
+      U.push(ox + u * cs / A, oy + w * cs / A); C.push(colr.r, colr.g, colr.b);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.computeBoundingSphere();
+  const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.anisotropy = 4;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: .3, metalness: .12, envMap: matCar.envMap, envMapIntensity: matCar.envMapIntensity });
+  mat.onBeforeCompile = matCar.onBeforeCompile; STREET.mats.push(mat);
+  return { geo, mat, top: (box.max.y - box.min.y) * k };
+}
+// coches del tráfico normal: si ya han llegado los modelos de calle, uno al azar; si no, se cambia al llegar
+function streetApply(c) {
+  if (!STREET.ready) { c.street = 0; return; }
+  const m = pickM(STREET.list); c.mesh.geometry = m.geo; c.mesh.material = m.mat; c.street = 1;
+}
 // Patrulla low-poly CC0 de Kenney, en una escena GLTF completa (ruedas y carrocería).
 function policeCarLoad() {
   if (!THREE.GLTFLoader || KCAR.policeLoading) return; KCAR.policeLoading = true;
@@ -4825,6 +4885,7 @@ function policeCarUpgrade(c) {
   box.setFromObject(model); model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
   c.mesh.geometry = new THREE.BufferGeometry(); c.mesh.add(model); c.userDataPoliceModel = model;
 }
+const S2L = v => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
 function kcarGeo(color, kind) {
   const key = 'k' + color + kind; if (KCAR.geo[key]) return KCAR.geo[key];
   const src = KCAR.src[KCAR_MODEL[kind]]; src.computeBoundingBox(); // ojo: atributos intercalados, sin toNonIndexed() (falla en r128)
@@ -4835,7 +4896,8 @@ function kcarGeo(color, kind) {
     const i = idx ? idx.getX(j) : j;
     gb.p.push((p.getX(i) - (b.max.x + b.min.x) / 2) * sx, (p.getY(i) - b.min.y) * sy, (p.getZ(i) - (b.max.z + b.min.z) / 2) * sz);
     const nx = n.getX(i) / sx, ny = n.getY(i) / sy, nz = n.getZ(i) / sz, l = Math.hypot(nx, ny, nz) || 1; gb.n.push(nx / l, ny / l, nz / l);
-    const r = body.getX(i); if (r > 0) gb.c.push(Math.min(1, tint.r * r), Math.min(1, tint.g * r), Math.min(1, tint.b * r)); else gb.c.push(cA.getX(i), cA.getY(i), cA.getZ(i));
+    // los colores del modelo vienen en sRGB (como se veían con r128): se pasan a luz lineal, si no gomas y bajos salen casi blancos
+    const r = S2L(body.getX(i)); if (r > 0) gb.c.push(Math.min(1, tint.r * r), Math.min(1, tint.g * r), Math.min(1, tint.b * r)); else gb.c.push(S2L(cA.getX(i)), S2L(cA.getY(i)), S2L(cA.getZ(i)));
     gb.u.push(0, 0);
   }
   KCAR.top = Math.max(KCAR.top || 0, (b.max.y - b.min.y) * sy);
@@ -9622,7 +9684,46 @@ function envUpdate29(force) {
   const old = ENV29.rt; ENV29.rt = ENV29.pm.fromScene(ENV29.sc, 0, .1, 200, { size: TOUCH ? 64 : 128 });
   scene.environment = ENV29.rt.texture; scene.environmentIntensity = .9;
   matCar.envMap = ENV29.rt.texture; matCar.envMapIntensity = .35 + .35 * day; matCar.needsUpdate = true;
+  for (const m of STREET.mats) { const nw = m.envMap !== matCar.envMap; m.envMap = matCar.envMap; m.envMapIntensity = matCar.envMapIntensity; if (nw) m.needsUpdate = true; }
   if (old) old.dispose();
+}
+// ============================================================
+//  BLOQUE 30 · persecuciones: la policía va por las calles
+// ============================================================
+// Lejos, o sin verte por las casas de en medio, el coche patrulla sigue el camino más corto por las calles
+// (findRoute) hasta ti, en vez de ir en línea recta contra las fachadas. Cerca y con la vista libre va directo
+// a por ti, como antes. Si ningún policía te ve (a menos de 60 m y sin casas en medio), los despistas antes.
+// No tiene buildBlock30: todo se decide en la persecución (updBlock30 solo recalcula si te ven).
+const B30 = { seen: true, t: 0 };
+function clearLine30(x0, z0, x1, z1) {
+  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 4);
+  for (let i = 1; i < n; i++) {
+    const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; let hit = false;
+    bGrid.each(x - .5, z - .5, x + .5, z + .5, b => { if (!hit && bInside(b, x, z)) hit = true; });
+    if (hit) return false;
+  }
+  return true;
+}
+function chaseTarget30(c, dP, dt) {
+  const pc = player.car, tx = player.x + (pc ? pc.vx * .6 : 0), tz = player.z + (pc ? pc.vz * .6 : 0);
+  if (dP < 35 && clearLine30(c.x, c.z, player.x, player.z)) { c.path30 = null; return [tx, tz]; }
+  c.pt30 = (c.pt30 || 0) - dt;
+  if (!c.path30 || c.pt30 <= 0) { c.pt30 = 1 + Math.random() * .6; c.path30 = findRoute(c.x, c.z, player.x, player.z); c.pi30 = 0; }
+  const P = c.path30; if (!P || P.length < 2) return [tx, tz];
+  const f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw);
+  while (c.pi30 < P.length - 1) { // pasa al siguiente cruce cuando ya llega o lo ha dejado atrás
+    const dx = P[c.pi30].x - c.x, dz = P[c.pi30].z - c.z, d = Math.hypot(dx, dz);
+    if (d < 9 || (d < 25 && dx * f0 + dz * f1 < 0)) c.pi30++; else break;
+  }
+  if (c.pi30 >= P.length - 1 && dP < 60) return [tx, tz];
+  return [P[c.pi30].x, P[c.pi30].z];
+}
+function seen30() { return B30.seen; }
+function updBlock30(dt) {
+  B30.t -= dt; if (B30.t > 0) return; B30.t = .4;
+  if (!S.wanted) { B30.seen = true; return; }
+  B30.seen = cars.some(c => c.police && c.mode === 'chase' && Math.hypot(c.x - player.x, c.z - player.z) < 60 && clearLine30(c.x, c.z, player.x, player.z))
+    || brawlers.some(b => b.cop && b.st === 'fight' && Math.hypot(b.x - player.x, b.z - player.z) < 40);
 }
 function updBlock29(dt) { ENV29.t -= dt; if (ENV29.t <= 0 && ENV29.pm && !S.inside) { ENV29.t = 5; envUpdate29(false); } }
 
@@ -9648,7 +9749,7 @@ async function boot() {
   const go = $('go');
   try {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
-    skinLoad(); kcarLoad(); policeCarLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
+    skinLoad(); kcarLoad(); policeCarLoad(); streetLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
     const res = await fetch('data.json'); const data = await res.json();
     try { await cargarHistoria(); } catch (e) { histErr('historia', e.message); } // historia/*.yaml (bloque 28)
     $('load').textContent = 'Levantando casas…';

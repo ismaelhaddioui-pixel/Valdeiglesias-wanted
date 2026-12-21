@@ -23,7 +23,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
   Color real (sRGB) con tono de cine ACES (exposición .7). Las luces van ×π (`LI`). Las `CanvasTexture` salen ya en sRGB.
   Bloque 29: el cielo del momento se usa como entorno (reflejos de coches y modelos PBR). No cambies `renderer.setPixelRatio` a mano.
 - Modelos 3D (`.glb`): `gente/` (vecinos con animaciones, y sus texturas de piel en `gente/piel/`),
-  `coches/` (coches y policía) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
+  `coches/` (coches y policía; los del tráfico en `coches/calle/`, que carga `streetLoad()`) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
 - `fuentes/`: letras propias (Barlow Condensed y DM Serif Text, sin pedir nada a Google). `assets/`: imagen del título.
 - `CREDITOS.md`: de dónde sale cada recurso de fuera y su licencia. Si añades uno, apúntalo ahí (solo CC0, OFL, MIT o parecidas).
 - `nube/`: reglas de Firestore y configuración de Firebase (ver «Partida en la nube»).
@@ -46,8 +46,9 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
     17 combate, armas e inventario tipo GTA · 18 pausa · 19 app instalable (PWA) · 20 cuenta y partida en la nube ·
     21 petanca y el instituto · 22 motos, BET SMV, okupas · 23 Ayu, biblioteca, rasca · 25 todos los comercios, la Nave, DJ ·
     26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid ·
-    28 la historia en archivos aparte (`historia/`) · 29 reflejos del cielo (entorno PMREM).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **30**: crea `buildBlock30()` (llámalo en `boot()`) y `updBlock30(dt)` (llámalo en `update(dt)`).
+    28 la historia en archivos aparte (`historia/`) · 29 reflejos del cielo (entorno PMREM) ·
+    30 persecuciones (la policía sigue las calles con `findRoute` y te pierde si no te ve).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **31**: crea `buildBlock31()` (llámalo en `boot()`) y `updBlock31(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
