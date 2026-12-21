@@ -2,6 +2,7 @@ import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import '@babylonjs/core/Physics/joinedPhysicsEngineComponent';
 import '@babylonjs/core/Physics/v2/physicsEngineComponent';
 import { Engine } from '@babylonjs/core/Engines/engine';
+import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator';
@@ -24,7 +25,9 @@ import { Traffic } from './game/traffic';
 import { Vehicle } from './game/vehicle';
 import { touchControls } from './ui/touch';
 import type { GeoBuilder } from './render/geoBuilder';
+import { shadowProxy } from './render/shadowProxy';
 import { createSky } from './render/sky';
+import { templates } from './render/templates';
 import { asphalt, cobbles, facadeGround, facadeUpper, groundNoise, roofTiles, sidewalk, canvasTexture, noise } from './render/textures';
 import { buildChunks } from './world/buildingGeo';
 import { buildingIndex, planBuildings, type Facade } from './world/catastro';
@@ -42,6 +45,8 @@ const PARAMS = new URLSearchParams(location.search);
 const LOW = PARAMS.get('calidad') === 'baja';
 /** ?trafico=0: sin coches ni peatones (capturas de referencia deterministas) */
 const NO_TRAFFIC = PARAMS.get('trafico') === '0';
+/** ?debug: contadores de rendimiento en el HUD */
+const DEBUG = PARAMS.has('debug');
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const status = (t: string): void => { $('estado').textContent = t; };
 
@@ -137,9 +142,16 @@ async function main(): Promise<void> {
   const { chunks, info } = buildChunks(plans, h);
   const casters: Mesh[] = [];
   for (const ch of chunks.values()) {
-    for (const k in ch.walls) { const m = addB(ch.walls[k as keyof typeof ch.walls], `muros-${k}-${ch.key}`, mWalls[k]!); if (m) casters.push(m); }
-    const r = addB(ch.roof, 'tejados-' + ch.key, mRoof), p = addB(ch.plain, 'detalles-' + ch.key, mPlain);
-    if (r) casters.push(r); if (p) casters.push(p);
+    const parts: GeoBuilder[] = [];
+    // más allá de la niebla no se ve nada: no se dibuja (LOD vacío)
+    const far = (m: Mesh | null): Mesh | null => { m?.addLODLevel(scene.fogEnd + 150, null); return m; };
+    for (const k in ch.walls) { const g = ch.walls[k as keyof typeof ch.walls]; if (far(addB(g, `muros-${k}-${ch.key}`, mWalls[k]!))) parts.push(g); }
+    if (far(addB(ch.roof, 'tejados-' + ch.key, mRoof))) parts.push(ch.roof);
+    const det = addB(ch.plain, 'detalles-' + ch.key, mPlain);
+    if (det) { parts.push(ch.plain); det.addLODLevel(450, null); } // chimeneas y petos: no se ven de lejos
+    // una sola malla por trozo para el mapa de sombras (la cámara no la ve: otra capa)
+    const proxy = shadowProxy(scene, 'sombra-' + ch.key, parts);
+    if (proxy) casters.push(proxy);
   }
 
   // ---------- física: terreno y edificios estáticos ----------
@@ -190,7 +202,7 @@ async function main(): Promise<void> {
   if (LOW) {
     // sin sombras
   } else if (engine.webGLVersion >= 2 && !TOUCH) {
-    const csm = new CascadedShadowGenerator(2048, sun); csm.numCascades = 3; csm.shadowMaxZ = 320; csm.lambda = 0.85; csm.stabilizeCascades = true; csm.autoCalcDepthBounds = false;
+    const csm = new CascadedShadowGenerator(2048, sun); csm.numCascades = 2; csm.shadowMaxZ = 260; csm.lambda = 0.85; csm.stabilizeCascades = true; csm.autoCalcDepthBounds = false;
     csm.usePercentageCloserFiltering = true; csm.filteringQuality = ShadowGenerator.QUALITY_MEDIUM; csm.bias = 0.004; csm.normalBias = 0.02;
     shadows = csm;
   } else {
@@ -200,11 +212,14 @@ async function main(): Promise<void> {
   }
   if (shadows) {
     for (const m of casters) shadows.addShadowCaster(m, false);
-    for (const m of player.root.getChildMeshes()) { shadows.addShadowCaster(m, false); m.receiveShadows = true; }
+    // coches, peatones y jugador: basta con añadir las plantillas (sus copias se dibujan con ellas)
+    for (const m of templates(scene)) { shadows.addShadowCaster(m, false); m.receiveShadows = true; }
   }
 
   scene.activeCamera = player.camera;
   // ---------- HUD de prueba ----------
+  const inst = DEBUG ? new SceneInstrumentation(scene) : null;
+  if (inst) { inst.captureFrameTime = true; inst.captureActiveMeshesEvaluationTime = true; inst.captureRenderTime = true; }
   let acc = 0, frames = 0;
   scene.onAfterRenderObservable.add(() => {
     frames++; acc += engine.getDeltaTime();
@@ -213,7 +228,8 @@ async function main(): Promise<void> {
       const v = player.vehicle;
       touch?.setDriving(!!v); touch?.setCanEnter(!!v || !!player.nearestCar());
       const extra = v ? ` · ${Math.round(Math.abs(v.speed) * 3.6)} km/h` : player.nearestCar() ? ' · E: subir al coche' : '';
-      $('hud').textContent = `${Math.round((frames * 1000) / acc)} fps · ${Math.round(p.x)}, ${Math.round(p.z)} · ${stats.ok} edificios del Catastro${extra}`;
+      const dbg = inst ? ` · ${inst.drawCallsCounter.current} draws · ${scene.getActiveMeshes().length} mallas · cpu ${inst.frameTimeCounter.lastSecAverage.toFixed(1)} ms (eval ${inst.activeMeshesEvaluationTimeCounter.lastSecAverage.toFixed(1)}, render ${inst.renderTimeCounter.lastSecAverage.toFixed(1)})` : '';
+      $('hud').textContent = `${Math.round((frames * 1000) / acc)} fps${dbg} · ${Math.round(p.x)}, ${Math.round(p.z)} · ${stats.ok} edificios del Catastro${extra}`;
       acc = 0; frames = 0;
     }
   });

@@ -1,36 +1,30 @@
-import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { instance } from '../render/templates';
 
 export interface Look { skin: string; shirt: string; legs: string; hair: string }
 export interface Figure { root: TransformNode; legs: TransformNode[]; arms: TransformNode[]; phase: number }
 
-const mat = (s: Scene, n: string, c: string): StandardMaterial => {
-  const name = `${n}-${c}`, old = s.getMaterialByName(name) as StandardMaterial | null;
-  if (old) return old;
-  const m = new StandardMaterial(name, s); m.diffuseColor = Color3.FromHexString(c); m.specularColor = Color3.Black();
-  return m;
-};
-
-/** Persona sencilla (cuerpo, cabeza, pelo, piernas y brazos articulados). Los materiales se comparten por color. */
+/** Persona sencilla (cuerpo, cabeza, pelo, piernas y brazos articulados) con piezas instanciadas. */
 export function buildPerson(s: Scene, name: string, look: Look): Figure {
   const root = new TransformNode(name, s);
-  const skin = mat(s, 'piel', look.skin), shirt = mat(s, 'camiseta', look.shirt), legs = mat(s, 'pantalon', look.legs), hair = mat(s, 'pelo', look.hair);
-  const body = CreateCapsule('cuerpo', { height: 0.75, radius: 0.24, tessellation: 10, subdivisions: 1 }, s); body.material = shirt; body.position.y = 1.15; body.parent = root;
-  const head = CreateSphere('cabeza', { diameter: 0.34, segments: 8 }, s); head.material = skin; head.position.y = 1.72; head.parent = root;
-  const hr = CreateSphere('pelo', { diameter: 0.36, segments: 8, slice: 0.5 }, s); hr.material = hair; hr.position.y = 1.75; hr.parent = root;
+  const put = (key: string, make: () => Mesh, c: string, parent: TransformNode, x: number, y: number, z: number): void => {
+    const i = instance(s, key, make, c, parent); i.position.set(x, y, z);
+  };
+  put('cuerpo', () => CreateCapsule('c', { height: 0.75, radius: 0.24, tessellation: 10, subdivisions: 1 }, s), look.shirt, root, 0, 1.15, 0);
+  put('cabeza', () => CreateSphere('c', { diameter: 0.34, segments: 8 }, s), look.skin, root, 0, 1.72, 0);
+  put('pelo', () => CreateSphere('c', { diameter: 0.36, segments: 8, slice: 0.5 }, s), look.hair, root, 0, 1.75, 0);
   const f: Figure = { root, legs: [], arms: [], phase: 0 };
   for (const side of [-1, 1]) {
     const hip = new TransformNode('cadera', s); hip.parent = root; hip.position.set(side * 0.12, 0.82, 0);
-    const leg = CreateBox('pierna', { width: 0.16, height: 0.82, depth: 0.18 }, s); leg.material = legs; leg.position.y = -0.41; leg.parent = hip; f.legs.push(hip);
+    put('pierna', () => CreateBox('c', { width: 0.16, height: 0.82, depth: 0.18 }, s), look.legs, hip, 0, -0.41, 0); f.legs.push(hip);
     const sh = new TransformNode('hombro', s); sh.parent = root; sh.position.set(side * 0.31, 1.42, 0);
-    const arm = CreateBox('brazo', { width: 0.12, height: 0.62, depth: 0.13 }, s); arm.material = skin; arm.position.y = -0.31; arm.parent = sh; f.arms.push(sh);
+    put('brazo', () => CreateBox('c', { width: 0.12, height: 0.62, depth: 0.13 }, s), look.skin, sh, 0, -0.31, 0); f.arms.push(sh);
   }
-  for (const m of root.getChildMeshes()) m.isPickable = false;
   return f;
 }
 

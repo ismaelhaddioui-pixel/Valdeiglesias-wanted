@@ -1,6 +1,4 @@
-import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -10,6 +8,7 @@ import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
 import { PhysicsShapeBox } from '@babylonjs/core/Physics/v2/physicsShape';
 import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResult';
 import type { Scene } from '@babylonjs/core/scene';
+import { instance } from '../render/templates';
 
 /**
  * Coche con "vehículo de rayos": la carrocería es un cuerpo rígido de Havok y cada rueda es un rayo
@@ -164,28 +163,25 @@ export class Vehicle {
 
 }
 
-/** Aspecto del coche (carrocería, cabina, luces y ruedas); devuelve los ejes de las 4 ruedas. Materiales compartidos por color. */
+/** Aspecto del coche (carrocería, cabina, luces y ruedas) con piezas instanciadas; devuelve los ejes de las 4 ruedas. */
 export function carLook(s: Scene, parent: TransformNode, color: string, spec: CarSpec): TransformNode[] {
-  const [w, h, l] = spec.size, wheels: TransformNode[] = [];
-  const mat = (n: string, c: string, sp = 0.05): StandardMaterial => {
-    const name = `${n}-${c}`, old = s.getMaterialByName(name) as StandardMaterial | null;
-    if (old) return old;
-    const m = new StandardMaterial(name, s); m.diffuseColor = Color3.FromHexString(c); m.specularColor = new Color3(sp, sp, sp); return m;
+  const [w, h, l] = spec.size, wheels: TransformNode[] = [], k = `${w}x${h}x${l}`;
+  const put = (key: string, make: () => Mesh, c: string, x: number, y: number, z: number, gloss?: number): void => {
+    const i = instance(s, key + k, make, c, parent, gloss); i.position.set(x, y, z);
   };
-  const paint = mat('pintura-coche', color, 0.5), glass = mat('cristal', '#1c2a36', 0.8), dark = mat('goma', '#1a1a1a'), rim = mat('llanta', '#b9bec4', 0.4);
-  const add = (m: Mesh, mt: StandardMaterial, x: number, y: number, z: number): Mesh => { m.material = mt; m.position.set(x, y, z); m.parent = parent; m.isPickable = false; return m; };
-  add(CreateBox('carroceria', { width: w, height: h * 0.75, depth: l }, s), paint, 0, 0, 0);
-  add(CreateBox('cabina', { width: w * 0.86, height: h * 0.62, depth: l * 0.5 }, s), glass, 0, h * 0.62, -l * 0.06);
-  add(CreateBox('techo', { width: w * 0.84, height: 0.06, depth: l * 0.46 }, s), paint, 0, h * 0.95, -l * 0.07);
-  for (const [x, z] of [[-w * 0.3, l / 2], [w * 0.3, l / 2]] as const) add(CreateBox('faro', { width: 0.3, height: 0.12, depth: 0.04 }, s), mat('faro', '#fff6d8', 0.9), x, 0.05, z + 0.01);
-  for (const [x, z] of [[-w * 0.3, -l / 2], [w * 0.3, -l / 2]] as const) add(CreateBox('piloto', { width: 0.3, height: 0.1, depth: 0.04 }, s), mat('piloto', '#b3121b', 0.3), x, 0.08, z - 0.01);
+  put('carroceria', () => CreateBox('c', { width: w, height: h * 0.75, depth: l }, s), color, 0, 0, 0, 0.5);
+  put('cabina', () => CreateBox('c', { width: w * 0.86, height: h * 0.62, depth: l * 0.5 }, s), '#1c2a36', 0, h * 0.62, -l * 0.06, 0.8);
+  put('techo', () => CreateBox('c', { width: w * 0.84, height: 0.06, depth: l * 0.46 }, s), color, 0, h * 0.95, -l * 0.07, 0.5);
+  for (const x of [-w * 0.3, w * 0.3]) {
+    put('faro', () => CreateBox('c', { width: 0.3, height: 0.12, depth: 0.04 }, s), '#fff6d8', x, 0.05, l / 2 + 0.01, 0.9);
+    put('piloto', () => CreateBox('c', { width: 0.3, height: 0.1, depth: 0.04 }, s), '#b3121b', x, 0.08, -l / 2 - 0.01, 0.3);
+  }
   const { wheelX, wheelFront, wheelBack, radius } = spec;
   for (const [x, z] of [[-wheelX, wheelFront], [wheelX, wheelFront], [-wheelX, wheelBack], [wheelX, wheelBack]] as const) {
     const pivot = new TransformNode('rueda', s); pivot.parent = parent; pivot.position.set(x, 0, z);
-    const tyre = CreateCylinder('neumatico', { diameter: radius * 2, height: 0.22, tessellation: 16 }, s);
-    tyre.rotation.z = Math.PI / 2; tyre.material = dark; tyre.parent = pivot; tyre.isPickable = false;
-    const cap = CreateCylinder('tapacubos', { diameter: radius * 1.1, height: 0.24, tessellation: 12 }, s);
-    cap.rotation.z = Math.PI / 2; cap.material = rim; cap.parent = pivot; cap.isPickable = false;
+    const tyre = instance(s, 'neumatico' + radius, () => { const m = CreateCylinder('c', { diameter: radius * 2, height: 0.22, tessellation: 16 }, s); m.rotation.z = Math.PI / 2; m.bakeCurrentTransformIntoVertices(); return m; }, '#1a1a1a', pivot);
+    const cap = instance(s, 'tapacubos' + radius, () => { const m = CreateCylinder('c', { diameter: radius * 1.1, height: 0.24, tessellation: 12 }, s); m.rotation.z = Math.PI / 2; m.bakeCurrentTransformIntoVertices(); return m; }, '#b9bec4', pivot, 0.4);
+    void tyre; void cap;
     wheels.push(pivot);
   }
   return wheels;
