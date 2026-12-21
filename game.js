@@ -1078,11 +1078,14 @@ function personMesh(shirt, skin, pant, hair, opt = {}) {
   const legs = [], knees = [];
   for (const sx of [-.095, .095]) { const l = new THREE.Mesh(pg.thigh, matV); l.position.set(sx, .88, 0); l.castShadow = !TOUCH; const k = new THREE.Mesh(pg.shin, matV); k.position.y = -.44; k.castShadow = !TOUCH; l.add(k); g.add(l); legs.push(l); knees.push(k); }
   g.userData.legs = legs; g.userData.knees = knees;
-  scene.add(g); PEOPLE.push(g); return g;
+  g.userData.look = [shirt, skin, pant, hair, opt];
+  scene.add(g); PEOPLE.push(g); skinUpgrade(g); return g;
 }
 function updKnees() {
+  SKIN.frame++; const now = performance.now(); SKIN.dt = Math.min(.1, (now - (SKIN.t || now)) / 1000); SKIN.t = now;
   for (let i = PEOPLE.length - 1; i >= 0; i--) {
     const g = PEOPLE[i]; if (!g.parent) { PEOPLE.splice(i, 1); continue; } if (!g.visible) continue;
+    if (g.userData.sk) { if (g.position.distanceToSquared(camera.position) < (TOUCH ? 6400 : 14400) || g.parent !== scene) skinPose(g, SKIN.dt); continue; }
     const [l1, l2] = g.userData.legs, [k1, k2] = g.userData.knees, [a1, a2] = g.userData.arms;
     const far = g.position.distanceToSquared(camera.position) > (TOUCH ? 7225 : 12100) && g.parent === scene; if (far !== g.userData.far) { g.userData.far = far; a1.visible = a2.visible = l1.visible = l2.visible = !far; }
     if (far) continue;
@@ -1091,10 +1094,87 @@ function updKnees() {
 }
 
 function animWalk(g, ph, amp, punchT = 0) {
+  if (g.userData.sk) { const w = g.userData.walk || (g.userData.walk = {}); w.ph = ph; w.amp = amp; w.punch = punchT; w.f = SKIN.frame; }
   const [l1, l2] = g.userData.legs, [a1, a2] = g.userData.arms;
   l1.rotation.x = Math.sin(ph) * amp; l2.rotation.x = -Math.sin(ph) * amp;
   a1.rotation.x = -Math.sin(ph) * amp * .8;
   a2.rotation.x = punchT > 0 ? -Math.sin((1 - punchT / .3) * Math.PI) * 1.7 : Math.sin(ph) * amp * .8;
+}
+
+// ============ personas con modelo animado (Quaternius, CC0; ver CREDITOS.md) ============
+// personMesh() sigue devolviendo el mismo grupo con brazos y piernas: el resto del juego no cambia.
+// Cuando llegan los modelos, a cada persona se le pone un cuerpo animado teñido con sus colores
+// (piel, camiseta, pantalón, pelo) y las piezas viejas se ocultan pero siguen moviéndose:
+// si el juego las coloca a mano (sentado, en moto…), el cuerpo copia esa postura.
+var SKIN = { ready: false, models: {}, clips: {}, geo: {}, mat: null, frame: 0, queue: [] };
+var SKIN_H = ['hombre-sudadera', 'hombre-campo', 'hombre-playa', 'hombre-traje', 'hombre-obrero', 'hombre-punk'];
+var SKIN_M = ['mujer-casual', 'mujer-punk', 'mujer-traje', 'mujer-obrera', 'mujer-formal'];
+var SKIN_ALL = SKIN_H.concat(SKIN_M, ['policia']);
+// mujeres del juego (el resto de personajes con nombre son hombres; la gente de la calle va al azar)
+function esMujer(name) { return /^La /.test(name || '') || ['María Lastras', 'Rocío'].includes(name); }
+function skinLoad() {
+  if (!THREE.GLTFLoader || !THREE.SkeletonUtils || SKIN.loading) return; SKIN.loading = true;
+  const ld = new THREE.GLTFLoader(), get = (n) => new Promise((ok, ko) => ld.load('gente/' + n + '.glb', ok, undefined, ko));
+  Promise.all([get('animaciones'), ...SKIN_ALL.map(get)]).then(([an, ...ms]) => {
+    for (const c of an.animations) SKIN.clips[c.name] = c;
+    SKIN_ALL.forEach((n, i) => {
+      const root = ms[i].scene; let mesh = null; root.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
+      const box = new THREE.Box3().setFromObject(root); SKIN.models[n] = { root, mesh, k: 1.76 / (box.max.y - box.min.y) };
+    });
+    SKIN.mat = new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
+    SKIN.ready = true; for (const g of PEOPLE) skinUpgrade(g);
+  }).catch(e => console.warn('personas animadas no disponibles', e));
+}
+function skinHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+function skinGeo(name, L) {
+  const key = name + '|' + L.join('|'); if (SKIN.geo[key]) return SKIN.geo[key];
+  const src = SKIN.models[name].mesh.geometry, g = new THREE.BufferGeometry();
+  for (const k in src.attributes) if (k !== 'color') g.setAttribute(k, src.attributes[k]);
+  g.setIndex(src.index); g.boundingSphere = src.boundingSphere; g.boundingBox = src.boundingBox;
+  const part = src.attributes._part, base = src.attributes.color, n = part.count, c = new Float32Array(n * 3);
+  const pal = [null, col(L[1]), col(L[3]), col(L[0]), col(L[2])];
+  for (let i = 0; i < n; i++) { const p = pal[Math.round(part.getX(i))]; if (p) { c[i * 3] = p.r; c[i * 3 + 1] = p.g; c[i * 3 + 2] = p.b; } else { c[i * 3] = base.getX(i); c[i * 3 + 1] = base.getY(i); c[i * 3 + 2] = base.getZ(i); } }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return SKIN.geo[key] = g;
+}
+function skinUpgrade(g) {
+  if (!SKIN.ready || g.userData.sk || !g.userData.look) return;
+  const L = g.userData.look, o = L[4] || {}, h = skinHash(L.slice(0, 4).join('') + (o.cap || ''));
+  const fem = o.mujer !== undefined ? o.mujer : (o.cap || o.belt ? false : h % 3 === 0); // de uniforme o con gorra: hombre
+  const name = o.modelo || (o.belt ? 'policia' : fem ? SKIN_M[h % SKIN_M.length] : SKIN_H[h % SKIN_H.length]);
+  const M = SKIN.models[name], root = THREE.SkeletonUtils.clone(M.root); let mesh = null;
+  root.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
+  mesh.geometry = skinGeo(name, L); mesh.material = SKIN.mat; mesh.castShadow = true; mesh.frustumCulled = false;
+  root.scale.multiplyScalar(M.k); g.add(root);
+  for (const ch of g.children) if (ch !== root && ch.isMesh) ch.visible = false;
+  for (const l of g.userData.legs.concat(g.userData.arms)) l.visible = false;
+  const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  const mixer = new THREE.AnimationMixer(root), act = {};
+  for (const k of ['Idle', 'Walk', 'Run', 'Punch_Right']) if (SKIN.clips[k]) { act[k] = mixer.clipAction(SKIN.clips[k]); act[k].play(); act[k].weight = 0; }
+  // las piernas y brazos viejos: [0] es el lado derecho del personaje (x negativa), [1] el izquierdo
+  g.userData.sk = { root, mixer, act, bones, idle: Math.random() * 2, map: [
+    [g.userData.legs[0], bones['UpperLeg.R']], [g.userData.legs[1], bones['UpperLeg.L']],
+    [g.userData.knees[0], bones['LowerLeg.R']], [g.userData.knees[1], bones['LowerLeg.L']],
+    [g.userData.arms[0], bones['UpperArm.R']], [g.userData.arms[1], bones['UpperArm.L']]] };
+}
+var _skQ = new THREE.Quaternion(), _skP = new THREE.Quaternion(), _skR = new THREE.Quaternion(), _skA = new THREE.Vector3();
+function skinPose(g, dt) {
+  const k = g.userData.sk, w = g.userData.walk, A = k.act;
+  const set = (name, t) => { for (const n in A) A[n].weight = n === name ? 1 : 0; if (A[name]) A[name].time = t; };
+  if (w && SKIN.frame - w.f <= 1) { // el juego llamó a animWalk: andar, correr o estar quieto con su animación
+    if (w.punch > 0 && A.Punch_Right) set('Punch_Right', (1 - w.punch / .3) * A.Punch_Right.getClip().duration * .55);
+    else if (w.amp > .05) { const run = w.amp > .8 && A.Run, c = run ? A.Run : A.Walk; set(run ? 'Run' : 'Walk', ((w.ph / 6.2832) % 1 + 1) % 1 * c.getClip().duration); }
+    else { k.idle += dt; set('Idle', k.idle % A.Idle.getClip().duration); }
+    k.mixer.update(0); return;
+  }
+  // postura puesta a mano (sentado, en moto, tumbado…): la de reposo más los giros de las piezas viejas
+  set('Idle', 0); k.mixer.update(0);
+  k.root.updateMatrixWorld(true); k.root.getWorldQuaternion(_skR);
+  for (const [o, b] of k.map) {
+    const t = o.rotation.x; if (!b || Math.abs(t) < .02) continue;
+    b.parent.getWorldQuaternion(_skP); _skA.set(1, 0, 0).applyQuaternion(_skR).applyQuaternion(_skP.invert());
+    b.quaternion.premultiply(_skQ.setFromAxisAngle(_skA, t)); b.updateMatrixWorld(true);
+  }
 }
 const peds = [];
 function newPed() {
@@ -1158,7 +1238,7 @@ function knock(p, c, sp) {
 
 // ============ jugador ============
 const player = { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, car: null, g: null, ph: 0, hitCd: 0, punchT: 0, punchCd: 0 };
-player.g = personMesh(S.shirt || '#f2f2f2', '#e0ac83', S.pant || '#1e3a5f', S.hair || '#2b1d14');
+player.g = personMesh(S.shirt || '#f2f2f2', '#e0ac83', S.pant || '#1e3a5f', S.hair || '#2b1d14', { modelo: 'hombre-sudadera' });
 const camS = { x: 0, y: 30, z: 30, yaw: 0, pitch: .32, drag: false, lastLook: 0, dist: 6 };
 
 // ============ peleas ============
@@ -1535,7 +1615,7 @@ function finishRoom(R2, floorMat) {
 }
 const inNPC = [];
 function roomNPC(room, x, z, yaw, look, name, opt = {}) {
-  const g = personMesh(look[0], look[1], look[2], look[3], opt.look || {});
+  const g = personMesh(look[0], look[1], look[2], look[3], Object.assign({ mujer: esMujer(name) }, opt.look));
   const o = { g, x, z, yaw, room, name, y0: IY, isNPC: true, dance: !!opt.dance, ph: Math.random() * 6 };
   g.position.set(x, IY + .08, z); g.rotation.y = yaw; inNPC.push(o); return o;
 }
@@ -1634,7 +1714,7 @@ function npcAt(lat, lon) { const [x, z] = toXZ(lat, lon); const p = roadPointNea
 function addChar(o) {
   const L = o.look || [pickM(SHIRTS), pickM(SKINS), pickM(PANTS), '#2b1d14'];
   if (!o.moto) {
-    o.g = personMesh(L[0], L[1], L[2], L[3], o.opt || {});
+    o.g = personMesh(L[0], L[1], L[2], L[3], Object.assign({ mujer: esMujer(o.name) }, o.opt));
     if (o.tall) o.g.scale.set(.92, 1.16, .92);
     const nm = textSprite(o.name, .3, '#ffe08a', 'rgba(0,0,0,.6)'); nm.position.y = o.tall ? 1.85 : 2.1; o.g.add(nm); o.label = nm;
     o.isChar = true; o.ph = Math.random() * 6; o.knock = 0; o.yaw = o.yaw ?? 0; o.hx = o.x; o.hz = o.z;
@@ -3098,7 +3178,7 @@ function buildShops2() {
 }
 const HAIRS = [['Degradado clásico', 12, '#1d1510'], ['Rapado al cero', 8, '#7d5c46'], ['Tinte rubio platino', 20, '#efe2a8'], ['Tinte azul eléctrico', 20, '#2f6fd6'], ['Tinte rosa chicle', 20, '#ff6fae'], ['Volver a mi pelo de siempre', 10, '#2b1d14']];
 function setHair(c) {
-  S.hair = c; const old = player.g, ng = personMesh(S.shirt || '#f2f2f2', '#e0ac83', S.pant || '#1e3a5f', c);
+  S.hair = c; const old = player.g, ng = personMesh(S.shirt || '#f2f2f2', '#e0ac83', S.pant || '#1e3a5f', c, { modelo: 'hombre-sudadera' });
   ng.position.copy(old.position); ng.rotation.copy(old.rotation); ng.visible = old.visible; scene.remove(old); player.g = ng; updHandMesh(); save();
 }
 
@@ -8832,6 +8912,7 @@ async function boot() {
   const go = $('go');
   try {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
+    skinLoad(); // las personas animadas llegan mientras se monta el pueblo
     const res = await fetch('data.json'); const data = await res.json();
     $('load').textContent = 'Levantando casas…';
     await new Promise(r => setTimeout(r, 30));
