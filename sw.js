@@ -3,7 +3,7 @@
 // - Three.js, efectos, voces e iconos: primero la copia guardada (no cambian casi nunca).
 // - La música de la radio NO pasa por aquí: Safari necesita pedir los MP3 por trozos (Range).
 // Si cambias la lista de archivos básicos, sube el número de CACHE para que se renueve.
-const CACHE = 'vw-v4';
+const CACHE = 'vw-v5';
 const CORE = ['./', 'index.html', 'game.js', 'data.json', 'voz/map.js', 'lib/three.min.js', 'lib/GLTFLoader.js', 'lib/SkeletonUtils.js', 'lib/iconos.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

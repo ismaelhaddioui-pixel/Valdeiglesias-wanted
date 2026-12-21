@@ -356,6 +356,53 @@ background:radial-gradient(ellipse at 50% 120%,#f6a04b 0%,#c5532f 35%,#3a1d33 75
 
 <div class="ov" id="ovGame"><div class="gbox"><div class="gtop"><b id="mgT" class="big"></b><span><button class="sb" id="mgR">Otra partida (1 €)</button> <button class="sb" id="mgX">Salir</button></span></div><canvas id="mgC" width="800" height="420"></canvas><div id="mgS"></div></div></div>
 <div id="mini"><div class="mbox"><div class="mt big">¡A PINCHAR!</div><div id="miniB"><i id="miniZ"></i><b id="miniN"></b></div><div id="miniS"></div><div class="mh">Toca la pantalla o pulsa ESPACIO cuando la aguja esté en la zona verde</div></div></div>
+<style id="hud2">
+/* ---- HUD 2: tarjetas oscuras, estrellas dibujadas, barras redondeadas ---- */
+:root{--card:#0b0d12bf;--line:#ffffff26}
+#top{display:flex!important;flex-direction:column;align-items:flex-end;gap:5px}
+#pn{font-size:12px!important;letter-spacing:.12em;text-transform:uppercase;color:#ffe08a;opacity:.9;text-shadow:0 1px 2px #000}
+#pn:empty{display:none}
+#clock{display:inline-flex;align-items:center;gap:6px;font-family:"Barlow Condensed",Arial Narrow,sans-serif!important;font-weight:700;font-size:17px!important;letter-spacing:.04em;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 9px;text-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#clock .ico{width:15px;height:15px;color:var(--y)}
+#money{font-size:38px!important;line-height:1;color:#a8f08f!important;-webkit-text-stroke:0!important;text-shadow:2px 2px 0 #062006,-1px -1px 0 #062006,1px -1px 0 #062006,-1px 1px 0 #062006,0 4px 10px #000a}
+#stars{display:flex;gap:2px;font-size:0!important;letter-spacing:0!important;line-height:0}
+#stars b{display:flex;gap:2px}
+#stars svg{width:25px;height:25px;fill:#ffffff24;stroke:#000;stroke-opacity:.55;stroke-width:1.3;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000c)}
+#stars b svg{fill:var(--y);stroke:#5a3c00;stroke-opacity:1;filter:drop-shadow(0 0 5px #ffd23f88) drop-shadow(0 1px 1px #000)}
+#stars.flash b svg{animation:starfl .35s steps(2) infinite}
+@keyframes starfl{0%{fill:#ff3b3b}100%{fill:#3b7bff}}
+#hp{width:160px!important;height:10px!important;margin:2px 0 0!important;border-radius:999px;border:1px solid #000!important;background:#000a!important;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+#hp i{background:linear-gradient(90deg,#b71c1c,#ff5252)!important;border-radius:999px;transition:width .25s}
+#weap{display:inline-flex!important;align-items:center;gap:7px;margin-top:2px!important;background:var(--card)!important;border:1px solid var(--line);border-radius:999px!important;padding:4px 13px 4px 10px!important;font-size:16px!important;text-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#weap .ico{width:18px;height:18px;color:var(--y)}
+#weap small{font-size:14px;color:#ffd9a0;padding-left:7px;border-left:1px solid var(--line)}
+#weap:hover{border-color:var(--y)}
+#gang{margin-top:2px!important;font-size:12px!important;letter-spacing:.06em;text-transform:uppercase;color:#ffd9a0!important;text-align:right;text-shadow:0 1px 2px #000}
+#gang i{width:160px!important;height:6px!important;margin-top:4px!important;border-radius:999px;border:1px solid #000!important;background:#000a!important;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+#gang i b{border-radius:999px}
+#cons{background:var(--card)!important;border:1px solid var(--line);border-radius:999px!important}
+#mis:not(:empty){background:linear-gradient(90deg,#0b0d12e0,#0b0d12a6 70%,#0b0d1200)!important;border-left:3px solid var(--y);border-radius:3px 12px 12px 3px!important;padding:8px 18px 9px 12px!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#mis .t,#mis .st{letter-spacing:.03em}
+#mis .tm{color:#fff}
+#radar{border:4px solid #0b0d12!important;box-shadow:0 0 0 2px #ffffff59,0 8px 22px #000b!important}
+#street{font-size:18px;text-shadow:0 2px 3px #000,0 0 2px #000}
+#place{font-size:12px!important;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--y)!important;text-shadow:0 1px 2px #000}
+#speed{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:2px 16px 4px;text-shadow:none;line-height:1.1;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#speed small{display:block;font-family:"Barlow Condensed",Arial Narrow,sans-serif;font-size:12px!important;letter-spacing:.12em;text-transform:uppercase;color:var(--y);text-align:center}
+#hint{background:#0b0d12e0!important;border:1px solid var(--line);border-radius:999px!important;padding:7px 18px!important;box-shadow:0 6px 18px #0008;text-shadow:none}
+#prompt{background:#0b0d12eb!important;border:1px solid var(--y)!important;border-radius:999px!important;padding:7px 18px!important;box-shadow:0 6px 18px #0008}
+#banner{text-shadow:0 5px 0 #000,0 0 24px #0009}
+body:not(.touch) #radar{width:180px;height:180px}
+.touch #money{font-size:26px!important}
+.touch #clock{font-size:14px!important;padding:2px 10px 2px 8px}
+.touch #stars svg{width:18px;height:18px}
+.touch #hp,.touch #gang i{width:104px!important}
+.touch #hp{height:8px!important}
+.touch #weap{font-size:13px!important;padding:3px 10px 3px 8px!important}
+.touch #weap .ico{width:15px;height:15px}
+.touch #gang{font-size:10px!important}
+.touch #speed{font-size:26px}
+</style>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>

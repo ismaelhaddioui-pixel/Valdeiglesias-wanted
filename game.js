@@ -1552,7 +1552,7 @@ function useItem(id) {
 function equip(w) { if (w !== 'puno' && !S.weap[w]) return; S.eq = w; updWeapHUD(); updHandMesh(); save(); }
 function cycleWeap() { const order = ['puno', 'porra', 'taser', 'pistola'].filter(w => w === 'puno' || S.weap[w]); equip(order[(order.indexOf(S.eq) + 1) % order.length]); }
 function updWeapHUD() {
-  const w = $('weap'); w.textContent = WEAP[S.eq].n + (S.eq === 'pistola' ? ' · ' + S.ammo : '');
+  const w = $('weap'); w.innerHTML = ico(WEAP[S.eq].ic) + '<span>' + WEAP[S.eq].n + '</span>' + (S.eq === 'pistola' ? '<small>' + S.ammo + '</small>' : '');
   $('bPunch').textContent = S.eq === 'pistola' ? 'DISPARAR' : S.eq === 'taser' ? 'TÁSER' : 'PEGAR';
 }
 let handMesh = null;
@@ -2327,7 +2327,7 @@ function updDayNight(dt) {
   if (pc && nightK > .2) { const f0 = Math.sin(pc.yaw), f1 = Math.cos(pc.yaw), y = hgt(pc.x, pc.z); headLight.intensity = nightK * 2.4; headLight.position.set(pc.x + f0 * 2.2, y + .9, pc.z + f1 * 2.2); headLight.target.position.set(pc.x + f0 * 20, y, pc.z + f1 * 20); }
   else headLight.intensity = 0;
   const h = Math.floor(t * 24), m = Math.floor((t * 24 - h) * 60);
-  $('clock').textContent = (typeof dayShort === 'function' ? dayShort() + ' ' : '') + String(h).padStart(2, '0') + ':' + String(m - m % 5).padStart(2, '0');
+  const ck = (typeof dayShort === 'function' ? dayShort() + ' ' : '') + String(h).padStart(2, '0') + ':' + String(m - m % 5).padStart(2, '0'); const ce = $('clock'); if (ce.dataset.t !== ck) { ce.dataset.t = ck; ce.innerHTML = ico('clock') + '<span>' + ck + '</span>'; }
   // cambio de gente en el Parque de la Bola
   const night = nightK > .6;
   if (night !== S.wasNight) { S.wasNight = night; for (const c of CHARS) if (c.dayOnly) { c.g.visible = !night; c.hidden = night; } for (const o of nightCrew) o.g.visible = night; if (night) hint('Se hace de noche en San Martín', 2.5); }
@@ -2596,9 +2596,10 @@ function banner(t, sub = '', time = 2.6) { hud.banner.innerHTML = ''; hud.banner
 function hint(t, time = 2) { hud.hint.textContent = t; hud.hint.style.opacity = 1; hintT = time; }
 function setWanted(w) {
   w = clamp(w, 0, 5); if (w > S.wanted) { const st = $('stars'); st.classList.add('flash'); setTimeout(() => st.classList.remove('flash'), 2500); }
-  S.wanted = w; S.lost = 0; $('stars').innerHTML = '<b>' + '★'.repeat(w) + '</b>' + '★'.repeat(5 - w);
+  S.wanted = w; S.lost = 0; $('stars').innerHTML = '<b>' + STAR_SVG.repeat(w) + '</b>' + STAR_SVG.repeat(5 - w);
 }
 function crime(n, severe) { if (S.inside) return; if (n > 0 && !severe && S.wanted === 0 && !policeSeen(player.x, player.z) && Math.random() > .22 + (S.gang || 0) * .004) return; setWanted(Math.max(S.wanted, Math.min(5, S.wanted + n))); if (n > 0 && Math.random() < .6) daperezPost(Math.floor(Math.random() * 5)); }
+const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.8-4.9 4.55 1.28 6.55L12 17.3l-5.88 3.25 1.28-6.55-4.9-4.55 6.65-.8z"/></svg>';
 function updMoney() { $('money').textContent = S.money.toLocaleString('es-ES') + ' €'; }
 
 // ============ misiones ============
@@ -2720,6 +2721,14 @@ function findRoute(x0, z0, x1, z1) {
 
 // ============ radar y mapa ============
 const rad = $('radar'), rg = rad.getContext('2d');
+// bordes oscurecidos y la N en una chapa (lo usan las dos versiones de drawRadar)
+function radarEdge(W, r, R2) {
+  if (!radarEdge.vg) { radarEdge.vg = rg.createRadialGradient(W / 2, W / 2, W * .3, W / 2, W / 2, W / 2); radarEdge.vg.addColorStop(0, 'rgba(0,0,0,0)'); radarEdge.vg.addColorStop(1, 'rgba(0,0,0,.55)'); }
+  rg.fillStyle = radarEdge.vg; rg.beginPath(); rg.arc(W / 2, W / 2, W / 2, 0, 7); rg.fill();
+  const nx = W / 2 + Math.sin(r) * R2, nz = W / 2 - Math.cos(r) * R2;
+  rg.fillStyle = '#0b0d12'; rg.strokeStyle = 'rgba(255,255,255,.55)'; rg.lineWidth = 2; rg.beginPath(); rg.arc(nx, nz, 15, 0, 7); rg.fill(); rg.stroke();
+  rg.fillStyle = '#ffd23f'; rg.fillText('N', nx, nz + 1);
+}
 function drawRadar() {
   const W = 300, sc = 1.2;
   rg.save(); rg.clearRect(0, 0, W, W); rg.beginPath(); rg.arc(W / 2, W / 2, W / 2, 0, 7); rg.clip();
@@ -2743,7 +2752,7 @@ function drawRadar() {
   rg.fillStyle = '#fff'; rg.strokeStyle = '#000'; rg.lineWidth = 2; rg.beginPath(); rg.moveTo(0, -12); rg.lineTo(8, 9); rg.lineTo(0, 4); rg.lineTo(-8, 9); rg.closePath(); rg.fill(); rg.stroke();
   rg.restore();
   const r = camS.yaw - Math.PI, R2 = W / 2 - 18; rg.font = '700 24px Barlow Condensed, Arial Narrow, sans-serif'; rg.textAlign = 'center'; rg.textBaseline = 'middle';
-  rg.strokeStyle = '#000'; rg.lineWidth = 4; rg.strokeText('N', W / 2 + Math.sin(r) * R2, W / 2 - Math.cos(r) * R2); rg.fillStyle = '#fff'; rg.fillText('N', W / 2 + Math.sin(r) * R2, W / 2 - Math.cos(r) * R2);
+  radarEdge(W, r, R2);
 }
 function toggleMap() {
   const o = $('ovMap'); o.classList.toggle('on'); if (o.classList.contains('on')) { if (document.pointerLockElement) document.exitPointerLock(); renderMapSearch(); } if (!o.classList.contains('on') || !mapImg) return;
@@ -2966,7 +2975,7 @@ function update(dt) {
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) hud.banner.style.opacity = 0; }
   if (hintT > 0) { hintT -= dt; if (hintT <= 0) hud.hint.style.opacity = 0; }
   $('hp').firstChild.style.width = clamp(pc ? pc.hp : S.hp, 0, 100) + '%';
-  const sd = $('speed'); sd.style.display = pc ? 'block' : 'none'; if (pc) sd.innerHTML = Math.round(Math.abs(pc.fw) * 3.6) + ' <small>km/h</small>';
+  const sd = $('speed'); sd.style.display = pc ? 'block' : 'none'; if (pc) sd.innerHTML = Math.round(Math.abs(pc.fw) * 3.6) + '<small>km/h</small>';
   if (AC) {
     engG.gain.setTargetAtTime(pc && S.snd ? .05 + Math.min(.05, Math.abs(pc.fw) / 600) : 0, AC.currentTime, .1);
     eng.frequency.setTargetAtTime(45 + Math.abs(pc ? pc.fw : 0) * 4.5 + (inp.y > 0 ? 15 : 0), AC.currentTime, .1);
@@ -5941,7 +5950,7 @@ drawRadar = function () {
   rg.fillStyle = '#fff'; rg.strokeStyle = '#000'; rg.lineWidth = 2; rg.beginPath(); rg.moveTo(0, -12); rg.lineTo(8, 9); rg.lineTo(0, 4); rg.lineTo(-8, 9); rg.closePath(); rg.fill(); rg.stroke();
   rg.restore();
   const r = camS.yaw - Math.PI, R2 = W / 2 - 18; rg.font = '700 24px Barlow Condensed, Arial Narrow, sans-serif'; rg.textAlign = 'center'; rg.textBaseline = 'middle';
-  rg.strokeStyle = '#000'; rg.lineWidth = 4; rg.strokeText('N', W / 2 + Math.sin(r) * R2, W / 2 - Math.cos(r) * R2); rg.fillStyle = '#fff'; rg.fillText('N', W / 2 + Math.sin(r) * R2, W / 2 - Math.cos(r) * R2);
+  radarEdge(W, r, R2);
 };
 
 
@@ -6200,7 +6209,7 @@ function equip2(w) { if (w !== 'puno' && !S.weap[w]) return; S.eq = w; updWeapHU
 cycleWeap = function () { const o = W_ORDER.filter(w => w === 'puno' || S.weap[w]); equip2(o[(o.indexOf(S.eq) + 1) % o.length]); };
 cycleWeapDir = function (dir) { const o = W_ORDER.filter(w => w === 'puno' || S.weap[w]); if (o.length < 2) return; equip2(o[(o.indexOf(S.eq) + (dir > 0 ? 1 : o.length - 1)) % o.length]); };
 updWeapHUD = function () {
-  const W = WEAP[S.eq] || WEAP.puno; $('weap').textContent = W.n + (W.gun ? ' · ' + S.ammo : '');
+  const W = WEAP[S.eq] || WEAP.puno; $('weap').innerHTML = ico(W.ic) + '<span>' + W.n + '</span>' + (W.gun ? '<small>' + S.ammo + '</small>' : '');
   $('bPunch').textContent = W.gun ? 'DISPARAR' : S.eq === 'taser' ? 'TÁSER' : 'PEGAR';
 };
 updHandMesh = function () {
