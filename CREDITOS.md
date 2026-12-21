@@ -16,6 +16,10 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - `lib/three-r188.min.js`: Three.js r188 con GLTFLoader y SkeletonUtils (licencia MIT), empaquetado con `npm run vendor:three`.
 
+## Modelos de Said (propios)
+- `coches/said/`: Policía Local (europea y blanca y negra), deportivo negro, 4x4 de camuflaje, moto de campo, moto deportiva
+  y patinete eléctrico. Son de Said (los subió él al repo). Comprimidos con gltf-transform (texturas a 1024/512/256 px, malla al 60 %).
+
 ## Coches de la calle (Rally Cars Low Poly, CC0)
 - «Rally Cars Low Poly 3D Models» de Kayque Rotondo, licencia CC0 1.0 (ver `coches/calle/LICENSE-rally-cars.txt`).
   Son los 12 coches del tráfico (`coches/calle/street_*.glb`); el juego junta sus texturas en una sola al cargarlos.
