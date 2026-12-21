@@ -191,7 +191,7 @@ body.dying #hud::after{content:'';position:fixed;inset:0;background:radial-gradi
 <div id="ctl">
   <div id="joy"><div id="knob"><i></i></div></div>
   <div id="pedals"><button class="pd" id="bBrk">FRENO<br><small>atrás</small></button><button class="pd" id="bGas">ACELERAR</button></div>
-  <div id="dpad"><button data-d="u" aria-label="Arriba">▲</button><button data-d="l" aria-label="Izquierda">◀</button><button data-d="r" aria-label="Derecha">▶</button><button data-d="d" aria-label="Abajo">▼</button></div>
+  <div id="dpad"><button data-d="u" aria-label="Arriba" data-ico="chevron-up"></button><button data-d="l" aria-label="Izquierda" data-ico="chevron-left"></button><button data-d="r" aria-label="Derecha" data-ico="chevron-right"></button><button data-d="d" aria-label="Abajo" data-ico="chevron-down"></button></div>
   <div id="btns">
     <button class="cb" id="bAct">ENTRAR</button>
     <button class="cb" id="bPunch">PEGAR</button>
@@ -204,7 +204,7 @@ body.dying #hud::after{content:'';position:fixed;inset:0;background:radial-gradi
   </div>
 </div>
 <div id="menu">
-  <button id="mTog" aria-label="Menú">☰</button><button id="mPhone">Móvil</button><button id="mInv">Inventario</button><button id="mMap">Mapa</button><button id="mMis">Misiones</button><button id="mCam">Cámara</button><button id="mSnd">Sonido</button><button id="mGfx">Gráficos</button><button id="mCtl">Controles</button><button id="mDrv">Conducción</button><button id="mAcc">Cuenta (nube)</button><button id="mExp">Guardar partida (código)</button><button id="mImp">Cargar partida (código)</button><button id="mFull">Pantalla completa</button>
+  <button id="mTog" aria-label="Menú" data-ico="menu"></button><button id="mPhone">Móvil</button><button id="mInv">Inventario</button><button id="mMap">Mapa</button><button id="mMis">Misiones</button><button id="mCam">Cámara</button><button id="mSnd">Sonido</button><button id="mGfx">Gráficos</button><button id="mCtl">Controles</button><button id="mDrv">Conducción</button><button id="mAcc">Cuenta (nube)</button><button id="mFull">Pantalla completa</button>
 </div>
 
 <style>
@@ -223,7 +223,7 @@ body.dying #hud::after{content:'';position:fixed;inset:0;background:radial-gradi
 .close{margin-top:12px;background:var(--y);color:#000;border:0;border-radius:8px;padding:10px 18px;font-weight:700;font-size:18px;min-height:44px}
 </style>
 <div id="fx"></div><div id="fade"></div><div id="hurt"></div><div id="radioTxt"></div>
-<div id="cine"><div class="cbar top"></div><div class="cbar bot"><div id="cineWho"></div><div id="cineTxt"></div></div><button id="cineSkip">Saltar ▸▸</button></div>
+<div id="cine"><div class="cbar top"></div><div class="cbar bot"><div id="cineWho"></div><div id="cineTxt"></div></div><button id="cineSkip">Saltar</button></div>
 <style>
 #fx{position:fixed;inset:0;pointer-events:none;mix-blend-mode:screen;z-index:1}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}#fade.on{opacity:1}
@@ -259,13 +259,13 @@ body.phoneon #top,body.phoneon #feed,body.phoneon #ctl{visibility:hidden}
 #phLive{padding:8px}
 #phone.live .scr{background:transparent}#phone.live #liveView{box-shadow:none}#liveTop{background:#0008;border-radius:10px;padding:6px 10px}
 </style>
-<div id="phone"><div class="scr" id="phScr"><div class="bar"><span id="phClock">San Martín</span><span>5G ▮▮▮</span></div>
+<div id="phone"><div class="scr" id="phScr"><div class="bar"><span id="phClock">San Martín</span><span data-ico="signal"></span></div>
   <div class="phv" id="phHome"><div class="phh">Inicio</div><div class="apps">
     <button class="app" data-app="zamb"><i style="background:#e84393">PG</i>Pinchegram</button>
     <button class="app" data-app="jaki"><i style="background:#27ae60">GC</i>Goricar</button>
     <button class="app" data-app="curro"><i style="background:#2980b9">€</i>Curro</button>
-    <button class="app" data-app="radio"><i style="background:#e84393">♪</i>Radio</button>
-    <button class="app" data-app="cole"><i style="background:#e67e22">♥</i>Colegas</button>
+    <button class="app" data-app="radio"><i style="background:#e84393" data-ico="music"></i>Radio</button>
+    <button class="app" data-app="cole"><i style="background:#e67e22" data-ico="users"></i>Colegas</button>
   </div></div>
   <div class="phv" id="phZamb"><div class="phh">Pinchegram</div><div style="font-size:13px;color:#ddd">Directos del pueblo ahora mismo</div><div id="zList"></div><button class="sb" data-app="home">Inicio</button></div>
   <div class="phv" id="phLive"><div id="liveTop"><b id="liveN"></b><span id="liveV"></span></div><div id="liveView"></div><div id="liveChat"></div><button class="sb" id="liveBack">Salir del directo</button></div>
@@ -279,8 +279,8 @@ body.phoneon #top,body.phoneon #feed,body.phoneon #ctl{visibility:hidden}
 <div class="ov" id="ovInv"><div class="panel"><h2>Inventario</h2><p id="invStats"></p><ul class="ml" id="invL"></ul><button class="close" id="invClose">Cerrar</button></div></div>
 <div class="ov" id="ovMap"><canvas id="bigmap" width="1200" height="800"></canvas>
 <div class="mside" id="mside"><div class="mh">BUSCAR CALLES Y LUGARES</div><input id="mapQ" placeholder="Nombre o dirección" autocomplete="off"><div id="mapRes"></div></div>
-<div id="mapTools"><button id="mapClose" aria-label="Cerrar mapa">✕</button><button id="mzSearch" aria-label="Buscar">🔍</button><button id="mzIn" aria-label="Acercar">+</button><button id="mzOut" aria-label="Alejar">−</button><button id="mzMe" aria-label="Centrar en mí">◎</button></div>
-<div id="mapSel"><div id="mapDest"><b>Sin seleccionar</b><small>Toca el mapa para elegir un sitio.</small></div><div class="mrow"><button id="mapMark" class="mbtn" disabled>IR AQUÍ (GPS)</button><button id="mapFast" class="mbtn" disabled>VIAJE RÁPIDO →</button><button class="mbtn" id="mapClear">QUITAR</button></div><span id="mapInfo"></span></div>
+<div id="mapTools"><button id="mapClose" aria-label="Cerrar mapa" data-ico="x"></button><button id="mzSearch" aria-label="Buscar" data-ico="search"></button><button id="mzIn" aria-label="Acercar">+</button><button id="mzOut" aria-label="Alejar">−</button><button id="mzMe" aria-label="Centrar en mí" data-ico="locate-fixed"></button></div>
+<div id="mapSel"><div id="mapDest"><b>Sin seleccionar</b><small>Toca el mapa para elegir un sitio.</small></div><div class="mrow"><button id="mapMark" class="mbtn" disabled>IR AQUÍ (GPS)</button><button id="mapFast" class="mbtn" disabled>VIAJE RÁPIDO</button><button class="mbtn" id="mapClear">QUITAR</button></div><span id="mapInfo"></span></div>
 <div id="mapLeg"><span><i style="background:#ff3b3b"></i>Tú</span><span><i style="background:#ffd23f"></i>Misión</span><span><i style="background:#5ec8ff"></i>Locales</span><span><i style="background:#2ecc71;border-radius:2px"></i>Control</span><span><i style="background:#1d6b3a;border-radius:2px"></i>Bus</span><span><i style="background:#3cff6a"></i>Goricar</span></div>
 </div></div>
 <div class="ov" id="ovMis"><div class="panel"><h2>Misiones</h2><ul class="ml" id="mList"></ul><button class="close" id="mClose">Cerrar</button></div></div>
@@ -303,7 +303,7 @@ body.phoneon #top,body.phoneon #feed,body.phoneon #ctl{visibility:hidden}
       <label class="acc2">Repite la contraseña<input id="accP2" type="password" autocomplete="new-password" maxlength="64"></label>
       <button class="sb accgo" id="accGo" type="submit">Entrar</button>
     </form>
-    <p class="accnote">No hace falta correo. Si olvidas la contraseña no se puede recuperar, así que no uses la de otras cuentas y guarda también el código de partida de vez en cuando.</p>
+    <p class="accnote">No hace falta correo. Si olvidas la contraseña no se puede recuperar, así que no uses la de otras cuentas.</p>
   </div>
   <div id="accIn">
     <p class="accp">Conectado como <b id="accName"></b>. Tu partida se guarda sola en la nube.</p>
@@ -323,7 +323,7 @@ body.phoneon #top,body.phoneon #feed,body.phoneon #ctl{visibility:hidden}
   <div class="pgrid">
     <button class="pb" data-go="mMap">Mapa</button><button class="pb" data-go="mMis">Misiones</button><button class="pb" data-go="mInv">Inventario</button>
     <button class="pb" data-go="mPhone">Móvil</button><button class="pb" data-go="mCam">Cámara</button><button class="pb" data-go="mGfx">Gráficos</button>
-    <button class="pb" data-go="mAcc">Cuenta (nube)</button><button class="pb" data-go="mSnd">Sonido</button><button class="pb" data-go="mExp">Guardar (código)</button><button class="pb" data-go="mImp">Cargar (código)</button>
+    <button class="pb" data-go="mAcc">Cuenta (nube)</button><button class="pb" data-go="mSnd">Sonido</button>
   </div>
   <h3>Controles</h3>
   <div class="keys" id="pKeys"></div>
@@ -360,6 +360,7 @@ background:radial-gradient(ellipse at 50% 120%,#f6a04b 0%,#c5532f 35%,#3a1d33 75
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
 <script src="voz/map.js"></script>
+<script src="lib/iconos.js"></script>
 <script src="game.js"></script>
 
 <style>

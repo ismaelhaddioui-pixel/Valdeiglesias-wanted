@@ -20,7 +20,7 @@ const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window
 if (TOUCH) document.body.classList.add('touch');
 // ayuda de controles (portada y pausa)
 const KEYS_HELP = TOUCH
-  ? [['Joystick izquierdo', 'andar'], ['Arrastrar a la derecha', 'mirar'], ['ENTRAR / COCHE', 'robar un coche'], ['PEGAR', 'pelear'], ['ACELERAR / FRENO', 'conducir'], ['☰', 'menú y pausa']]
+  ? [['Joystick izquierdo', 'andar'], ['Arrastrar a la derecha', 'mirar'], ['ENTRAR / COCHE', 'robar un coche'], ['PEGAR', 'pelear'], ['ACELERAR / FRENO', 'conducir'], ['MENÚ', 'pausa y ajustes']]
   : [['WASD', 'moverse y conducir'], ['Ratón', 'mirar (haz clic en el juego)'], ['Shift', 'correr'], ['E', 'entrar / salir del coche'], ['Clic · Espacio', 'pegar'], ['Espacio', 'freno de mano'], ['Q · Tab', 'rueda de armas'], ['1-4 · R', 'cambiar de arma'], ['H · N', 'claxon · radio'], ['M · J', 'mapa · misiones'], ['I · P', 'inventario · móvil'], ['C', 'cámara'], ['Esc', 'pausa y menú']];
 function keysHelpHTML() { return KEYS_HELP.map(([k, v]) => `<span class="kh"><kbd>${k}</kbd>${v}</span>`).join(''); }
 $('keys').innerHTML = keysHelpHTML();
@@ -1851,7 +1851,7 @@ function buildChars() {
     lines: ['Lo que pasa en el pueblo, lo subo yo antes que nadie.', 'Ayer subí un vídeo y lo vio medio San Martín.', 'Si haces alguna locura, avísame que lo grabo.', 'Tengo exclusivas que ni te imaginas.'],
     extra: () => [['¿Qué se cuenta en el pueblo?', () => dlgText('Daperez', pickM(['Dicen que en el Lillo\'s este finde hay fiesta gorda.', 'Me han chivado que la Guardia Civil anda patrullando por La Marquesina.', 'Que si a Furti lo han visto otra vez con la moto por el monte.', 'La Lola sigue buscando a los Wisimis, la pobre.', `Tienes ${S.fame} seguidores gracias a mis vídeos. De nada.`]))]] });
   addChar({ id: 'papi', name: 'Papi', bench: 0, side: -1, dayOnly: true, look: ['#3a7d44', '#8d5a3b', '#2c3e50', '#111'],
-    lines: ['Aquí en la Bola, de tranquis con el Fonsi 😹😹', 'Como venga la poli otra vez a tocar los huevos, se lía 😹', 'Este banco es nuestro, que lo sepas 😹😹😹', 'Jajajaja, ¿has oído al Fonsi? 😹'] });
+    lines: ['Aquí en la Bola, de tranquis con el Fonsi', 'Como venga la poli otra vez a tocar los huevos, se lía', 'Este banco es nuestro, que lo sepas', 'Jajajaja, ¿has oído al Fonsi?'] });
   addChar({ id: 'fonsi', name: 'Fonsi', bench: 0, side: 1, dayOnly: true, look: ['#c0392b', '#f1c9a5', '#2c3e50', '#5a3a22'],
     lines: ['¡TÚ, Papi está to\' quedao!', '¿Qué pasa? ¿Te sientas un rato?', '¡TÚ, Papi está to\' quedao!', 'El Papi y yo llevamos aquí desde las cinco.', '¡TÚ, Papi está to\' quedao!', 'Si viene la poli, tú nos cubres, ¿eh?'] });
   addChar({ id: 'mori', name: 'Mori', room: 'gym', x: ROOMS.gym.ox + 2, z: ROOMS.gym.oz, look: ['#111', '#c68a5e', '#333', '#111'],
@@ -3128,7 +3128,7 @@ function buildOficina() {
   finishRoom(R2);
   for (const [xx, zz] of [[-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5]]) glow(ox + xx, y + 3.38, oz + zz, 1.2, .3);
   wallSign('LA OFICINA\nHorario: cuando yo diga', ox - 1.9, y + 1.9, oz - 3.47, 0, 2.2, .9, '#1a1a1a', '#f7f7f2');
-  wallSign('OBJETIVOS DEL MES\n✔ Facturar\n✔ No hacer ruido\n✘ Preguntas', ox + 1.9, y + 1.8, oz - 3.47, 0, 1.6, 1.1, '#1f3a93', '#ffffff');
+  wallSign('OBJETIVOS DEL MES\n✓ Facturar\n✓ No hacer ruido\n✗ Preguntas', ox + 1.9, y + 1.8, oz - 3.47, 0, 1.6, 1.1, '#1f3a93', '#ffffff');
   wallSign('Se ruega\nNO GRABAR', ox + 4.47, y + 1.7, oz - 1, -Math.PI / 2, 1, .6, '#fff', '#b03030');
   wallSign('12:00', ox - 4.47, y + 2.4, oz - .5, Math.PI / 2, .5, .3, '#111', '#eee');
 }
@@ -3571,7 +3571,7 @@ const STORY = [
       orbitShot(POI.iglesia, 45, 20, 2.4, 3.1, 4, null, 'Vuelves sin coche, sin casa y sin un duro. Pero aquí todo el mundo se conoce.'),
       orbitShot({ x: player.x, z: player.z }, 7, 3, camS.yaw + Math.PI - .4, camS.yaw + Math.PI + .3, 3.5, 'Tú', 'A ver si Papi y Fonsi siguen en el banco de la Bola…')],
     m: { steps: [{ to: 'bola2', txt: 'Ve al Parque de la Bola a buscar a Papi y Fonsi', k: 2.5 }] },
-    outro: () => { const p = chr('papi'), f = chr('fonsi'); return [twoShot(p, f, 3, 'Fonsi', '¡TÚ, Papi está to\' quedao! ¡Mira quién ha vuelto!'), faceShot(p, 3, 'Papi', 'Jajajaja, si es el hijo pródigo 😹😹'), faceShot(f, 3.5, 'Fonsi', 'Aquí las cosas han cambiao, primo. Los de Pelayos se creen los dueños del pueblo.'), faceShot(p, 3.5, 'Papi', 'Pásate por la Plaza de Toros, que el Arevalillo tiene curro pa\' ti 😹')]; } },
+    outro: () => { const p = chr('papi'), f = chr('fonsi'); return [twoShot(p, f, 3, 'Fonsi', '¡TÚ, Papi está to\' quedao! ¡Mira quién ha vuelto!'), faceShot(p, 3, 'Papi', 'Jajajaja, si es el hijo pródigo'), faceShot(f, 3.5, 'Fonsi', 'Aquí las cosas han cambiao, primo. Los de Pelayos se creen los dueños del pueblo.'), faceShot(p, 3.5, 'Papi', 'Pásate por la Plaza de Toros, que el Arevalillo tiene curro pa\' ti')]; } },
   { id: 'h2', title: 'Ruedas', pay: 300, day: true, at: () => { const c = chr('arevalillo'); return roadPointNear({ x: c.hx + 3, z: c.hz + 3 }); },
     intro: () => { const a = chr('arevalillo'); return [orbitShot(POI.toros, 40, 18, 0, .8, 4, null, 'Plaza de Toros. Arevalillo lleva media vida aquí y conoce a todo el que mueve algo en el pueblo.'), faceShot(a, 3.5, 'Arevalillo', '¿Tú eres el que ha vuelto? Aquí el respeto se gana al volante, chaval.'), faceShot(a, 4, 'Arevalillo', 'Pilla un coche y llévale este sobre al de la Ermita del Cristo. Rápido, que cierra.')]; },
     m: { steps: [{ to: 'cristo', txt: 'Coge un coche y lleva el sobre de Arevalillo a la Ermita del Cristo', k: 1.2 }] },
@@ -3587,11 +3587,11 @@ const STORY = [
   { id: 'h5', title: 'Noche en el Lillo\'s', pay: 1500, night: true, at: () => DOORS_POS.lillos,
     intro: () => { const f = chr('fabiola'), m = chr('maria'), c = chr('cacharra'); return [orbitShot(DOORS_POS.lillos, 25, 8, 0, .9, 4, null, 'Sábado noche. El Lillo\'s está a reventar.'), faceShot(f, 3.5, 'La Fabiola', '¡Esta noche hay fiestón! Pero dicen que los de Pelayos vienen a reventarla.', .3, 2.6), faceShot(m, 3, 'María Lastras', '¡Como me quiten «Mueve ese mmmm» por culpa de esos, me muero!', .3, 2.4), orbitShot(DOORS_POS.lillos, 12, 3, 3, 3.6, 3.5, 'Cacharra', 'Yo que tú tendría el coche cerquita… por si acaso.')]; },
     m: { steps: [{ gang: 1, at: 'd_lillos', n: 6, txt: '¡Los Pelayeros han venido a reventar el Lillo\'s! Defiende la puerta' }, { wanted: 3, txt: 'Se ha liado gorda y viene la Guardia Civil. ¡Desaparece!' }] },
-    outro: () => [orbitShot(DOORS_POS.lillos, 20, 7, 2, 2.8, 4, 'Fonsi (por teléfono)', '¡TÚ, que has salvado el Lillo\'s! Papi está to\' quedao 😹'), orbitShot(POI.castillo, 90, 50, 5, 5.5, 3.5, null, 'Esa noche, en San Martín, ya nadie preguntaba quién eras. Preguntaban qué ibas a hacer después.')] },
+    outro: () => [orbitShot(DOORS_POS.lillos, 20, 7, 2, 2.8, 4, 'Fonsi (por teléfono)', '¡TÚ, que has salvado el Lillo\'s! Papi está to\' quedao'), orbitShot(POI.castillo, 90, 50, 5, 5.5, 3.5, null, 'Esa noche, en San Martín, ya nadie preguntaba quién eras. Preguntaban qué ibas a hacer después.')] },
   { id: 'h6', title: 'La recaudación de las fiestas', pay: 5000, day: true, at: () => roadPointNear({ x: POI.ayto.x - 16, z: POI.ayto.z + 16 }),
     intro: () => { const l = chr('lola'); return [orbitShot(POI.ayto, 30, 12, 1, 1.7, 3.5, null, 'Ayuntamiento. Mañana empiezan las fiestas… o deberían.'), faceShot(l, 4, 'La Lola', '¡Hijo! ¡Los de Pelayos se han llevado la recaudación de las fiestas del Ayuntamiento! ¡Y mis rascas!', .3, 2.6), faceShot(l, 3, 'La Lola', 'Yo estoy loca, pero no tonta. ¡Tráela, que sin fiestas este pueblo se muere!', -.3, 2.4)]; },
     m: { steps: [{ to: 'pelayos', txt: 'Ve a Pelayos de la Presa a por la recaudación', k: 1.4 }, { gang: 1, at: 'pelayos', n: 7, txt: 'Recupera la recaudación: tumba a los Pelayeros' }, { to: 'ayto', txt: 'Devuelve la recaudación al Ayuntamiento antes de que empiecen las fiestas', k: 1.3 }] },
-    outro: () => { const p = chr('papi'), f = chr('fonsi'); return [orbitShot(POI.ayto, 26, 10, 3, 3.8, 3.5, null, 'La recaudación vuelve a su sitio. Las fiestas de San Martín se salvan.'), twoShot(p, f, 3.5, 'Fonsi', 'TÚ, que ahora el que manda en San Martín eres tú.'), faceShot(p, 3, 'Papi', 'To\' quedao me tienes 😹😹😹'), orbitShot(POI.castillo, 160, 90, 0, 1.2, 6, null, 'VALDEIGLESIAS WANTED · FIN DE LA HISTORIA. El pueblo es tuyo: sigue jugando, compra, haz encargos y secundarias.')]; } },
+    outro: () => { const p = chr('papi'), f = chr('fonsi'); return [orbitShot(POI.ayto, 26, 10, 3, 3.8, 3.5, null, 'La recaudación vuelve a su sitio. Las fiestas de San Martín se salvan.'), twoShot(p, f, 3.5, 'Fonsi', 'TÚ, que ahora el que manda en San Martín eres tú.'), faceShot(p, 3, 'Papi', 'To\' quedao me tienes'), orbitShot(POI.castillo, 160, 90, 0, 1.2, 6, null, 'VALDEIGLESIAS WANTED · FIN DE LA HISTORIA. El pueblo es tuyo: sigue jugando, compra, haz encargos y secundarias.')]; } },
 ];
 for (const ch of STORY) { ch.m.id = ch.id; ch.m.name = 'Historia · ' + ch.title; ch.m.pay = ch.pay; ch.m.hidden = 1; ch.m.story = ch; MISSIONS.push(ch.m); }
 let storyMk = null;
@@ -3687,7 +3687,7 @@ function refreshProp(pr) {
 function buy(price) { if (S.money < price) { $('dlgT').textContent = 'No te llega: te faltan ' + Math.ceil(price - S.money).toLocaleString('es-ES') + ' €.'; beep(120, .2, 'square', .15); return false; } S.money -= price; updMoney(); beep(880, .1, 'triangle', .2); setTimeout(() => beep(1320, .15, 'triangle', .2), 120); return true; }
 function propDlg(pr) {
   const own = S.props[pr.id];
-  if (!own) return openDlg({ name: pr.name, text: (pr.kind === 'casa' ? ((HOUSES.find(h => h.id === pr.id) || {}).desc || 'Casa con cama, ducha y sofá.') + ' También la puedes comprar en Hogares, junto a la La Marquesina.' : pr.kind === 'garaje' ? 'Garaje para guardar los coches que compres o robes. Aparca dentro del círculo verde para guardarlo.' : `Negocio que te deja unos ${pr.income} € por cada día del juego. Pásate a cobrar la caja.`) + ` Precio: ${pr.price.toLocaleString('es-ES')} €.`,
+  if (!own) return openDlg({ name: pr.name, text: (pr.kind === 'casa' ? ((HOUSES.find(h => h.id === pr.id) || {}).desc || 'Casa con cama, ducha y sofá.') + ' También la puedes comprar en Hogares, junto a la La Marquesina.' : pr.kind === 'garaje' ? 'Garaje para guardar los coches que compres o robes. Aparca dentro del círculo verde para guardarlo.' : `Negocio que te deja unos ${pr.income} € por cada día del juego. Pásate a cobrar la caja.`) + `Precio: ${pr.price.toLocaleString('es-ES')} €.`,
     opts: [['Comprar (' + pr.price.toLocaleString('es-ES') + ' €)', () => { if (!buy(pr.price)) return; S.props[pr.id] = 1; if (pr.kind === 'negocio') S.biz[pr.id] = 0; save(); refreshProp(pr); closeDlg(); banner('¡COMPRADO!', pr.name, 2.6); gangAdd(pr.kind === 'negocio' ? 4 : 1); }], ['Ahora no', closeDlg]] });
   if (pr.kind === 'casa' && pr.room && ROOMS[pr.room]) return enterRoom(pr.room);
   if (pr.kind === 'casa') return openDlg({ name: pr.name, text: 'Tu casa. Huele a ti.', opts: [['Dormir hasta la mañana', () => sleepTo(.3)], ['Dormir hasta la noche', () => sleepTo(.86)], ['Guardar la partida', () => { save(); $('dlgT').textContent = 'Partida guardada.'; }], ['Salir', closeDlg]] });
@@ -3898,7 +3898,7 @@ function marcosKO(b) {
   banner('¡MARCOS DURANTE, K.O.!', 'Lo sabrá toda la comarca', 3); gangAdd(8); S.fame += 300; daperezPost(3);
   setTimeout(() => hint('Marcos Durante: «Me he resbalado. La próxima no te salvas… la próxima»', 4), 2500);
   setTimeout(() => { const i = brawlers.indexOf(b); if (i >= 0) { scene.remove(b.g); brawlers.splice(i, 1); } const c = chr('marcos'); if (c) { c.hidden = false; c.g.visible = true; } }, 9000);
-  const feed = $('feed'); feed.textContent = `Daperez: «MARCOS DURANTE DICE QUE SE RESBALÓ 😂😂 ${NM()} le ha dejado KO» · ${S.fame} seguidores`; feed.classList.add('on'); setTimeout(() => feed.classList.remove('on'), 5000);
+  const feed = $('feed'); feed.textContent = `Daperez: «MARCOS DURANTE DICE QUE SE RESBALÓ ${NM()} le ha dejado KO» · ${S.fame} seguidores`; feed.classList.add('on'); setTimeout(() => feed.classList.remove('on'), 5000);
 }
 const DUEL = { id: 'duelo_marcos', name: 'Duelo con Marcos Durante', pay: 300, hidden: 1, steps: [bossStep()] };
 
@@ -3920,7 +3920,7 @@ function addAlly(c) {
   hint(c.name + ': «¡Voy contigo!»', 2.2);
 }
 function dropAlly(a) { scene.remove(a.g); allies.splice(allies.indexOf(a), 1); a.c.hidden = false; a.c.g.visible = true; a.c.x = a.c.hx; a.c.z = a.c.hz; }
-const ALLY_SHOUT = { papi: '¡Dale, dale! 😹', fonsi: '¡TÚ, que nos pegan!', joni: '¡Esto lo subo!', buca: '¡A por ellos!', otmane: '¡Hermano, yo te cubro!', barrilete: '¡Que corra la cerveza… y las tortas!', cacharra: '¡Uy, uy, uy!', topo: 'Por San Martín… digo, ¡por ti!', virao: '¡Lo controlo, lo controlo!', piolin: '¡Bueno, bueno, eh, primo!' };
+const ALLY_SHOUT = { papi: '¡Dale, dale!', fonsi: '¡TÚ, que nos pegan!', joni: '¡Esto lo subo!', buca: '¡A por ellos!', otmane: '¡Hermano, yo te cubro!', barrilete: '¡Que corra la cerveza… y las tortas!', cacharra: '¡Uy, uy, uy!', topo: 'Por San Martín… digo, ¡por ti!', virao: '¡Lo controlo, lo controlo!', piolin: '¡Bueno, bueno, eh, primo!' };
 function enemiesNear(x, z, r) { let best = null, bd = r; for (const b of brawlers) { if (b.st === 'down' || (b.room || null) !== (S.inside || null)) continue; if (b.cop && !(b.st === 'fight' && S.wanted > 0)) continue; if (!(b.st === 'fight' || b.evt || b.mission)) continue; const d = Math.hypot(b.x - x, b.z - z); if (d < bd) { bd = d; best = b; } } return best; }
 function updAllies(dt) {
   for (const a of allies) {
@@ -3959,7 +3959,7 @@ function renderCole() {
   if (!known.length) { const d = document.createElement('div'); d.className = 'jrow'; d.textContent = 'Aún no tienes colegas. Habla con la gente e invítales a algo.'; L.append(d); }
   for (const id of known) {
     const c = chr(id), d = document.createElement('div'); d.className = 'jrow';
-    d.innerHTML = `<b></b><br><small></small>`; d.querySelector('b').textContent = c.name + (SECRET.includes(id) ? ' 🤫' : ''); d.querySelector('small').textContent = frLevel(id) + ' · ' + '♥'.repeat(Math.min(5, Math.ceil(fr(id) / 2))) + (SECRET.includes(id) ? ' · en secreto, que no se entere Pelayos' : '');
+    d.innerHTML = `<b></b><br><small></small>`; d.querySelector('b').textContent = c.name + (SECRET.includes(id) ? ' (secreto)' : ''); d.querySelector('small').textContent = frLevel(id) + ' · ' + '♥'.repeat(Math.min(5, Math.ceil(fr(id) / 2))) + (SECRET.includes(id) ? ' · en secreto, que no se entere Pelayos' : '');
     L.append(d);
     if (fr(id) >= 3 && !allies.find(a => a.c === c) && !c.room) { const b = document.createElement('button'); b.className = 'sb'; b.textContent = 'Llamar a ' + c.name; b.onclick = () => { closePhone(); addAlly(c); }; L.append(b); }
   }
@@ -4003,9 +4003,9 @@ function buildPelayos2() {
   // pintadas para la secundaria de Fonsi
   [[40, -30], [-60, 40], [70, 55]].forEach(([dx, dz], i) => { const p = roadPointNear({ x: PEL.x + dx, z: PEL.z + dz }); POI['q_pin' + i] = { id: 'q_pin' + i, name: 'Pared de Pelayos', x: p.x, z: p.z, kind: 'q', rp: p }; });
   // San Martín se ríe de Marcos Durante
-  const meme = { daperez: 'Marcos Durante ha dicho otra vez que viene a conquistar San Martín. Van 47 veces 😂', papi: 'Marcos Durante dice que es el más fuerte de Pelayos. Jajajaja 😹😹😹', fonsi: '¡TÚ! ¿Sabes lo último de Marcos Durante? Que dice que levanta 200 kilos. Papi está to\' quedao.', gorito: 'Marcos Durante dice que liga más que yo. Eso no se lo cree ni él.', cacharra: 'Marcos Durante me debe 20 euros desde 2019. Habla mucho, paga poco.', joni: 'Lo de Marcos Durante es un meme, tío. Lo pongo en directo y se parten.' };
+  const meme = { daperez: 'Marcos Durante ha dicho otra vez que viene a conquistar San Martín. Van 47 veces', papi: 'Marcos Durante dice que es el más fuerte de Pelayos. Jajajaja', fonsi: '¡TÚ! ¿Sabes lo último de Marcos Durante? Que dice que levanta 200 kilos. Papi está to\' quedao.', gorito: 'Marcos Durante dice que liga más que yo. Eso no se lo cree ni él.', cacharra: 'Marcos Durante me debe 20 euros desde 2019. Habla mucho, paga poco.', joni: 'Lo de Marcos Durante es un meme, tío. Lo pongo en directo y se parten.' };
   for (const id in meme) { const c = chr(id); if (c && c.lines) c.lines.push(meme[id]); if (c && c.nightLines) c.nightLines.push(meme[id]); }
-  for (const [id, l] of [['papi', '¡{n}! Mira quién viene por ahí 😹'], ['lola', '{n}, hijo, ¿tú no habrás visto a los Wisimis?'], ['gorito', '{n}, ¿tú cómo ligas? Dímelo, que yo me sé todas las calles pero ninguna mujer.']]) { const c = chr(id); if (c) c.lines.push(l); }
+  for (const [id, l] of [['papi', '¡{n}! Mira quién viene por ahí'], ['lola', '{n}, hijo, ¿tú no habrás visto a los Wisimis?'], ['gorito', '{n}, ¿tú cómo ligas? Dímelo, que yo me sé todas las calles pero ninguna mujer.']]) { const c = chr(id); if (c) c.lines.push(l); }
 }
 for (const m of [
   { id: 'pintadas', giver: 'fonsi', name: 'Pintadas en Pelayos', pay: 350, offer: '¡TÚ! Los de Pelayos nos pintaron el castillo. Toca devolvérsela: tres pintadas de «SAN MARTÍN MANDA» en Pelayos. Papi está to\' quedao solo de pensarlo.', steps: [{ to: 'q_pin0', txt: 'Haz la primera pintada en Pelayos', k: 1.8, done: 'Pintada: SAN MARTÍN MANDA' }, { to: 'q_pin1', txt: 'Segunda pintada', k: 1.4, done: 'Pintada: SAN MARTÍN MANDA (y una caca dibujada)' }, { to: 'q_pin2', txt: 'Tercera pintada, la más grande', k: 1.4, heat: .6 }], after: () => { gangAdd(4); S.fame += 150; } },
@@ -4251,7 +4251,7 @@ let radioI = 0, radioT = null, radioStep = 0, radioDj = 0, radioNow = '', radioW
 const radioAudio = new Audio(); radioAudio.preload = 'none'; radioAudio.volume = .6;
 radioAudio.addEventListener('ended', () => nextTrack());
 radioAudio.addEventListener('error', () => { if (radioI && RADIO[radioI].files) setTimeout(nextTrack, 800); });
-function nowPlaying(t) { radioNow = t; const e = $('radioTxt'); e.textContent = '📻 ' + RADIO[radioI].n.split(' · ')[0] + ' · ' + t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 4500); const np = $('radioNow'); if (np) np.textContent = '▶ ' + t; }
+function nowPlaying(t) { radioNow = t; const e = $('radioTxt'); e.textContent = RADIO[radioI].n.split(' · ')[0] + ' · ' + t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 4500); const np = $('radioNow'); if (np) np.textContent = '► ' + t; }
 function nextTrack() {
   const st = RADIO[radioI]; if (!st) return;
   if (st.files) { st.k = ((st.k ?? Math.floor(Math.random() * st.files.length)) + 1) % st.files.length; const f = st.files[st.k]; radioAudio.src = 'music/' + f + '.mp3'; nowPlaying(TRACKS[f] + ' — Tanner Helland'); }
@@ -4261,7 +4261,7 @@ function nextTrack() {
 }
 function setRadio(i) {
   radioI = i; if (radioT) { clearInterval(radioT); radioT = null; } radioStep = 0; radioAudio.pause(); radioNow = '';
-  const st = RADIO[i]; hint('📻 ' + st.n, 2.2); $('bRadio').classList.toggle('on', i > 0); radioWant = i > 0;
+  const st = RADIO[i]; hint(st.n, 2.2); $('bRadio').classList.toggle('on', i > 0); radioWant = i > 0;
   if (!i) { renderRadioApp && renderRadioApp(); return; }
   if (st.files || st.mine) { nextTrack(); renderRadioApp && renderRadioApp(); return; }
   if (!AC) return; radioDj = 6;
@@ -4279,7 +4279,7 @@ function updRadio(dt) {
   const st = RADIO[radioI], audible = !!radioI && !!player.car && !S.inside && !cine && !mini && !mg && S.snd;
   if ((st.files || st.mine) && radioAudio.src) { if (audible && radioAudio.paused) radioAudio.play().catch(() => { }); if (!audible && !radioAudio.paused) radioAudio.pause(); }
   if (!audible) return; radioDj -= dt;
-  if (radioDj <= 0 && st.dj && st.dj.length) { radioDj = st.kind === 'talk' ? 9 : mr(40, 70); const t = $('radioTxt'); t.textContent = '📻 ' + st.n.split(' · ')[0] + ': «' + pickM(st.dj) + '»'; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 6000); }
+  if (radioDj <= 0 && st.dj && st.dj.length) { radioDj = st.kind === 'talk' ? 9 : mr(40, 70); const t = $('radioTxt'); t.textContent = st.n.split(' · ')[0] + ': «' + pickM(st.dj) + '»'; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 6000); }
 }
 // ---------- tiempo: lluvia y niebla ----------
 let weather = 'sol', weatherT = 240, rain = null;
@@ -4291,7 +4291,7 @@ function buildRain() {
 }
 function setWeather(w) {
   weather = w; S.rain = w === 'lluvia'; rain.visible = S.rain;
-  hint(w === 'lluvia' ? '🌧️ Empieza a llover: el asfalto resbala' : w === 'niebla' ? '🌫️ Baja la niebla desde la sierra' : '☀️ Se despeja el cielo', 3);
+  hint(w === 'lluvia' ? 'Empieza a llover: el asfalto resbala' : w === 'niebla' ? 'Baja la niebla desde la sierra' : 'Se despeja el cielo', 3);
 }
 function updWeather(dt) {
   if (!rain) return; weatherT -= dt;
@@ -4313,7 +4313,7 @@ function buildHeli() {
 function updPolice2(dt) {
   if (!heli) return;
   const want = S.wanted >= 4 && !S.inside;
-  if (want && !heli.on) { heli.on = true; heli.x = player.x - 150; heli.z = player.z - 150; heli.g.visible = true; banner('', '🚁 ¡Helicóptero de la Guardia Civil!', 2); }
+  if (want && !heli.on) { heli.on = true; heli.x = player.x - 150; heli.z = player.z - 150; heli.g.visible = true; banner('', '¡Helicóptero de la Guardia Civil!', 2); }
   if (!want && heli.on) { heli.on = false; }
   if (heli.g.visible) {
     const tx = heli.on ? player.x : heli.x + 200, tz = heli.on ? player.z : heli.z + 200, k = 1 - Math.exp(-.7 * dt);
@@ -4334,7 +4334,7 @@ function spawnRoadblock() {
     const s = r.s, x = s.ax + s.dx * r.t, z = s.az + s.dz * r.t; const rb = { t: 45, cars: [], cops: [] };
     for (const side of [-1, 1]) { const c = makeCar('gc'); c.x = x - s.dz * side * 1.6; c.z = z + s.dx * side * 1.6; c.yaw = Math.atan2(-s.dz, s.dx) + (side > 0 ? Math.PI : 0); c.mode = 'parked'; c.keep = true; c.checkCar = true; placeCar(c); rb.cars.push(c); }
     for (let i = 0; i < 2; i++) { const b = newCop(x + s.dx * 5 + mr(-2, 2), z + s.dz * 5 + mr(-2, 2), true); b.st = 'fight'; b.temp = true; rb.cops.push(b); }
-    roadblocks.push(rb); hint('🚧 ¡Control de carretera más adelante!', 2.5); return;
+    roadblocks.push(rb); hint('¡Control de carretera más adelante!', 2.5); return;
   }
 }
 // ---------- salud que se recupera y aviso de daño ----------
@@ -4633,7 +4633,7 @@ function renderMapSearch() {
 }
 function selectPlace(p) {
   mapSel = p; $('mapDest').innerHTML = '<b></b><small></small>'; $('mapDest').querySelector('b').textContent = p.n; $('mapDest').querySelector('small').textContent = p.t + ' · ' + (Math.hypot(p.x - player.x, p.z - player.z) / 1000).toFixed(1).replace('.', ',') + ' km en línea recta';
-  $('mapMark').disabled = $('mapFast').disabled = false; const cost = Math.max(5, Math.round(Math.hypot(p.x - player.x, p.z - player.z) / 60)); $('mapFast').textContent = 'VIAJE RÁPIDO (taxi ' + cost + ' €) →'; mapSel.cost = cost;
+  $('mapMark').disabled = $('mapFast').disabled = false; const cost = Math.max(5, Math.round(Math.hypot(p.x - player.x, p.z - player.z) / 60)); $('mapFast').textContent = 'VIAJE RÁPIDO (taxi ' + cost + ' €)'; mapSel.cost = cost;
 }
 function wireMapSearch() {
   $('mapQ').addEventListener('input', renderMapSearch); $('mapQ').addEventListener('keydown', e => e.stopPropagation());
@@ -4688,12 +4688,12 @@ async function addMyMusic(files) {
 async function clearMyMusic() { myTracks.length = 0; try { const db = await idb(); db.transaction('t', 'readwrite').objectStore('t').clear(); } catch (e) { } renderRadioApp(); }
 function renderRadioApp() {
   const L = $('radioL'); if (!L) return; L.innerHTML = '';
-  RADIO.forEach((st, i) => { const b = document.createElement('button'); b.className = 'sb' + (i === radioI ? ' sel' : ''); b.textContent = (i === radioI ? '▶ ' : '') + st.n; b.onclick = () => { setRadio(i); renderRadioApp(); }; L.append(b); });
+  RADIO.forEach((st, i) => { const b = document.createElement('button'); b.className = 'sb' + (i === radioI ? ' sel' : ''); b.textContent = (i === radioI ? '► ' : '') + st.n; b.onclick = () => { setRadio(i); renderRadioApp(); }; L.append(b); });
   const d = document.createElement('div'); d.className = 'jrow'; d.innerHTML = '<b>Mi música</b><br><small></small>'; d.querySelector('small').textContent = myTracks.length ? myTracks.length + ' canciones tuyas guardadas en este navegador' : 'Añade canciones de tu móvil u ordenador (MP3). Solo suenan aquí, no se suben a ningún sitio.'; L.append(d);
   const lab = document.createElement('label'); lab.className = 'sb'; lab.textContent = 'Añadir mis canciones'; const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true; inp.style.display = 'none'; inp.onchange = () => addMyMusic([...inp.files]); lab.append(inp); L.append(lab);
   if (myTracks.length) { const c = document.createElement('button'); c.className = 'sb'; c.textContent = 'Borrar mis canciones'; c.onclick = clearMyMusic; L.append(c); }
   const cr = document.createElement('div'); cr.className = 'jrow'; cr.innerHTML = '<small>Música de Sierra Oeste FM y Radio Pantano: Tanner Helland, licencia CC BY 4.0 (tannerhelland.com/music). Las demás emisoras son música generada por el juego.</small>'; L.append(cr);
-  const np = $('radioNow'); if (np) np.textContent = radioI ? '▶ ' + (radioNow || RADIO[radioI].n) : 'Radio apagada';
+  const np = $('radioNow'); if (np) np.textContent = radioI ? '► ' + (radioNow || RADIO[radioI].n) : 'Radio apagada';
 }
 // ---------- menú arriba con atajos ----------
 function wireMenu2() {
@@ -4763,7 +4763,7 @@ function arcStep(dt) {
 function arcLaunch() { const b = mg.ball; if (mg.over) return; if (b.stuck) { b.stuck = false; const sp = 330 + mg.level * 40; b.vx = sp * .5; b.vy = -sp * .86; mg.msg = ''; } }
 function arcDraw() {
   const g = mg.ctx; g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, 480, 640);
-  g.fillStyle = '#ff6ad5'; g.font = 'bold 20px "Barlow Condensed", sans-serif'; g.textAlign = 'left'; g.fillText('PUNTOS ' + mg.score, 14, 34); g.textAlign = 'right'; g.fillText('VIDAS ' + '♥'.repeat(mg.lives) + '  RÉCORD ' + Math.max(mg.score, +(localStorage.getItem('vw-arc') || 0)), 466, 34);
+  g.fillStyle = '#ff6ad5'; g.font = 'bold 20px "Barlow Condensed", sans-serif'; g.textAlign = 'left'; g.fillText('PUNTOS ' + mg.score, 14, 34); g.textAlign = 'right'; g.fillText('VIDAS ' + '♥'.repeat(mg.lives) + 'RÉCORD ' + Math.max(mg.score, +(localStorage.getItem('vw-arc') || 0)), 466, 34);
   for (const br of mg.bricks) if (br.hp > 0) { g.fillStyle = br.c; g.fillRect(br.x, br.y, br.w, br.h); if (br.hp > 1) { g.strokeStyle = '#fff'; g.strokeRect(br.x + 2, br.y + 2, br.w - 4, br.h - 4); } }
   g.fillStyle = '#5ec8ff'; g.fillRect(mg.px - 44, 592, 88, 10); g.fillStyle = '#fff'; g.beginPath(); g.arc(mg.ball.x, mg.ball.y, 7, 0, 7); g.fill();
   if (mg.msg) { g.fillStyle = '#fff'; g.font = 'bold 22px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.fillText(mg.msg, 240, 380); }
@@ -5610,7 +5610,7 @@ function aaronNewOffer() {
 }
 function aaronExtra() {
   const o = []; if (!aaronOffer) aaronNewOffer();
-  if (!S.mission && aaronOffer) o.unshift(['★ Misión de Aarón: ' + aaronOffer.name, () => { const m = aaronOffer; dlgText('Aarón', m.offer + ' Te doy ' + m.pay + ' € si me traes pruebas.'); setOpts([['Vale, loco', () => { closeDlg(); aaronOffer = null; startSide(m); }], ['Paso', closeDlg]]); }]);
+  if (!S.mission && aaronOffer) o.unshift(['★ Misión de Aarón: ' + aaronOffer.name, () => { const m = aaronOffer; dlgText('Aarón', m.offer + 'Te doy ' + m.pay + ' € si me traes pruebas.'); setOpts([['Vale, loco', () => { closeDlg(); aaronOffer = null; startSide(m); }], ['Paso', closeDlg]]); }]);
   return o;
 }
 function updAaron(dt) {
@@ -6028,7 +6028,7 @@ if (!S.party) S.party = { v: 0, max: 0, legend: 0, night: -1, done: {} };
 let partyTalkCd = 0, lastStage = 0;
 function addParty(n, why) {
   const h = gHour(); if (!(h >= 17 || h < 7)) return; const P = S.party, was = P.v; P.v = clamp(P.v + n, 0, 100); P.max = Math.max(P.max, P.v);
-  if (why && n >= 3) hint('🎉 +' + Math.round(n) + ' fiesta · ' + why, 1.8);
+  if (why && n >= 3) hint(' +' + Math.round(n) + ' fiesta · ' + why, 1.8);
   for (const [lv, t, s] of [[30, 'SE ANIMA LA COSA', 'Ya vas entonado'], [60, '¡ESTÁS QUE LO TIRAS!', 'La noche es tuya'], [100, '¡LEYENDA DE LA NOCHE!', '+100 € y todo el pueblo hablará de ti']]) if (was < lv && P.v >= lv && !P.done[lv]) {
     P.done[lv] = 1; banner(t, s, 3); uiSnd('success');
     if (lv === 100) { S.money += 100; updMoney(); S.fame = (S.fame || 0) + 60; P.legend++; if (Math.random() < .7) daperezPost(2); }
@@ -6055,7 +6055,7 @@ function newPartyMission(v) {
   if (k === 'ronda') PM = { k, v, txt: 'Te toca pagar la ronda a los colegas (15 €): ve a la barra', spot: at('bar'), room: v };
   if (k === 'foto') PM = { k, v, txt: 'Daperez quiere una foto contigo en mitad de la pista', spot: at('floor'), room: v };
   if (k === 'chupitos') PM = { k, v, txt: 'Reto: tres chupitos seguidos en la barra (9 €)', spot: at('bar'), room: v };
-  banner('🎉 MISIÓN DE FIESTA', PM.txt, 3); uiSnd('notif');
+  banner('MISIÓN DE FIESTA', PM.txt, 3); uiSnd('notif');
 }
 function pmDone(n, msg, money = 0) { if (money) { S.money += money; updMoney(); } addParty(n, msg); PM = null; pmT = mr(70, 130); save(); }
 function updPartyMission(dt) {
@@ -6079,7 +6079,7 @@ function partyHud() {
   const el = $('party'), h = gHour(), night = h >= 17 || h < 7, p = planFor();
   if (!night || player.car || cine) { el.style.display = 'none'; return; }
   el.style.display = ''; const P = S.party;
-  let html = `<div class="pt">🎉 <b>${p.t}</b>${eventOn(p) ? ' <span class="live">EN MARCHA</span>' : ''}</div><div class="pb"><i style="width:${P.v}%"></i><span>Fiesta ${Math.round(P.v)}%</span></div>`;
+  let html = `<div class="pt"><b>${p.t}</b>${eventOn(p) ? ' <span class="live">EN MARCHA</span>' : ''}</div><div class="pb"><i style="width:${P.v}%"></i><span>Fiesta ${Math.round(P.v)}%</span></div>`;
   if (p.k === 'batalla' && eventOn(p)) { const [a, b] = p.djs, ha = BAT.hype[a] || 0, hb = BAT.hype[b] || 0, t = ha + hb || 1;
     html += `<div class="bt"><span>${DJS[a].n}</span><div class="bb"><i style="width:${ha / t * 100}%"></i></div><span>${DJS[b].n}</span></div>`; }
   if (PM) html += `<div class="pm">★ ${PM.txt}${PM.t !== undefined && !PM.foes ? ' · ' + Math.ceil(PM.t) + ' s' : ''}</div>`;
@@ -6090,8 +6090,8 @@ function updParty(dt) {
   const p = planFor(), h = gHour(), key = p.dayN + p.k, on = eventOn(p);
   // nueva noche: resumen de la anterior y reinicio
   if (S.party.night !== p.dayN && h >= 8 && h < 17) { if (S.party.night >= 0 && S.party.max > 10) hint('Resumen de anoche: llegaste al ' + Math.round(S.party.max) + '% de fiesta' + (S.party.max >= 100 ? '. ¡Leyenda!' : ''), 4); S.party = { v: 0, max: 0, legend: S.party.legend || 0, night: p.dayN, done: {} }; save(); }
-  if (key !== lastPlanKey) { lastPlanKey = key; POI.fiesta = p.venue ? { name: '🎉 ' + p.t, x: DOORS.find(d => d.id === VENUES[p.venue].door).x, z: DOORS.find(d => d.id === VENUES[p.venue].door).z } : undefined; if (!POI.fiesta) delete POI.fiesta; }
-  if (on && !PARTY.announced) { PARTY.announced = key; banner('🎉 ' + p.t, p.sub, 3.5); }
+  if (key !== lastPlanKey) { lastPlanKey = key; POI.fiesta = p.venue ? { name: p.t, x: DOORS.find(d => d.id === VENUES[p.venue].door).x, z: DOORS.find(d => d.id === VENUES[p.venue].door).z } : undefined; if (!POI.fiesta) delete POI.fiesta; }
+  if (on && !PARTY.announced) { PARTY.announced = key; banner(p.t, p.sub, 3.5); }
   if (!on && PARTY.announced === key && p.venue) { PARTY.announced = null; }
   if (h >= 12 && h < 12.2 && PARTY.told !== key) { PARTY.told = key; hint('Esta noche en San Martín: ' + p.t + '. ' + p.sub, 4.5); }
   // DJs en su cabina
@@ -6137,11 +6137,11 @@ SHOPS.camello.items = ['maria', 'polen', 'dry', 'coca', 'speed', 'keta', 'setas'
 
 // ---------- armas nuevas ----------
 Object.assign(WEAP, {
-  navaja: { n: 'Navaja', mult: 1.6, reach: 2.2, ic: '🔪' }, bate: { n: 'Bate', mult: 2.2, reach: 2.9, ic: '🏏' }, machete: { n: 'Machete', mult: 2.7, reach: 2.7, ic: '🗡️' },
-  revolver: { n: 'Revólver', gun: 1, dmg: 95, ammo: 1, cd: .6, range: 45, ic: '🔫' }, escopeta: { n: 'Escopeta', gun: 1, dmg: 38, pellets: 5, ammo: 2, cd: .9, range: 18, cone: .32, ic: '💥' },
-  subfusil: { n: 'Subfusil', gun: 1, dmg: 32, ammo: 1, cd: .1, range: 38, ic: '🔫' },
+  navaja: { n: 'Navaja', mult: 1.6, reach: 2.2, ic: 'slice' }, bate: { n: 'Bate', mult: 2.2, reach: 2.9, ic: 'gavel' }, machete: { n: 'Machete', mult: 2.7, reach: 2.7, ic: 'sword' },
+  revolver: { n: 'Revólver', gun: 1, dmg: 95, ammo: 1, cd: .6, range: 45, ic: 'crosshair' }, escopeta: { n: 'Escopeta', gun: 1, dmg: 38, pellets: 5, ammo: 2, cd: .9, range: 18, cone: .32, ic: 'bomb' },
+  subfusil: { n: 'Subfusil', gun: 1, dmg: 32, ammo: 1, cd: .1, range: 38, ic: 'crosshair' },
 });
-Object.assign(WEAP.puno, { ic: '👊' }); Object.assign(WEAP.porra, { ic: '🏒', reach: 2.4 }); Object.assign(WEAP.taser, { ic: '⚡' }); Object.assign(WEAP.pistola, { gun: 1, dmg: 60, ammo: 1, cd: .28, range: 40, ic: '🔫' });
+Object.assign(WEAP.puno, { ic: 'hand-fist' }); Object.assign(WEAP.porra, { ic: 'gavel', reach: 2.4 }); Object.assign(WEAP.taser, { ic: 'zap' }); Object.assign(WEAP.pistola, { gun: 1, dmg: 60, ammo: 1, cd: .28, range: 40, ic: 'crosshair' });
 const W_ORDER = ['puno', 'navaja', 'porra', 'bate', 'machete', 'taser', 'pistola', 'revolver', 'escopeta', 'subfusil'];
 for (const [k, p] of [['navaja', 40], ['bate', 60], ['machete', 90], ['revolver', 450], ['escopeta', 700], ['subfusil', 1200]]) ITEMS['w_' + k] = { n: WEAP[k].n + ' (arma)', p, k: 'arma' };
 const ILLEGAL_W2 = ['pistola', 'taser', 'porra', 'navaja', 'machete', 'revolver', 'escopeta', 'subfusil'];
@@ -6285,16 +6285,16 @@ function biggerBikes() { for (const c of cars) if (c.bike && !c.big) { c.big = 1
 // ---------- inventario tipo GTA: rueda de armas y pestañas ----------
 let invTab = 'armas';
 const CAT = { armas: 'Armas', droga: 'Drogas', comida: 'Comida', bebida: 'Bebida', otro: 'Otros' };
-const ICON = { maria: '🌿', polen: '🟫', dry: '🍃', coca: '❄️', globos: '🎈', popper: '🧪', pastis: '💊', cristal: '💎', speed: '⚡', keta: '🐴', setas: '🍄', hachis: '🍫', cerveza: '🍺', cana: '🍺', litrona: '🍾', cubata: '🍹', chupito: '🥃', agua: '💧', refresco: '🥤', bebidaE: '🥫', kebab: '🥙', durum: '🌯', bocata: '🥖', patatas: '🍟', pizza: '🍕', tacos: '🌮', churros: '🥨', burger: '🍔', botiquin: '🩹', tabaco: '🚬', rasca: '🎟️', municion: '🔹' };
+const ICON = {'maria': 'leaf', 'polen': 'square', 'dry': 'sprout', 'coca': 'snowflake', 'globos': 'flask-conical', 'popper': 'flask-conical', 'pastis': 'pill', 'cristal': 'gem', 'speed': 'zap', 'keta': 'pill', 'setas': 'sprout', 'hachis': 'square', 'cerveza': 'beer', 'cana': 'beer', 'litrona': 'beer', 'cubata': 'martini', 'chupito': 'wine', 'agua': 'glass-water', 'refresco': 'cup-soda', 'bebidaE': 'cup-soda', 'kebab': 'sandwich', 'durum': 'sandwich', 'bocata': 'sandwich', 'patatas': 'cookie', 'pizza': 'pizza', 'tacos': 'beef', 'churros': 'croissant', 'burger': 'hamburger', 'botiquin': 'heart-pulse', 'tabaco': 'cigarette', 'rasca': 'ticket', 'municion': 'target'}; // nombres de iconos Lucide (lib/iconos.js)
 renderInv = function () {
   const L = $('invL'); if (!L) return;
   const tabs = Object.keys(CAT).map(k => `<button class="itab${invTab === k ? ' on' : ''}" data-tab="${k}">${CAT[k]}</button>`).join('');
   let cards = '';
   if (invTab === 'armas') {
     for (const w of W_ORDER) { if (w !== 'puno' && !S.weap[w]) continue; const W = WEAP[w];
-      cards += `<li class="icard${S.eq === w ? ' on' : ''}" data-eq="${w}"><i>${W.ic || '•'}</i><b>${W.n}</b><small>${W.gun ? S.ammo + ' balas' : W.mult ? 'Cuerpo a cuerpo ×' + W.mult : w === 'taser' ? 'Aturde' : 'Lo de toda la vida'}</small></li>`; }
+      cards += `<li class="icard${S.eq === w ? ' on' : ''}" data-eq="${w}"><i>${ico(W.ic)}</i><b>${W.n}</b><small>${W.gun ? S.ammo + ' balas' : W.mult ? 'Cuerpo a cuerpo ×' + W.mult : w === 'taser' ? 'Aturde' : 'Lo de toda la vida'}</small></li>`; }
   } else for (const id of Object.keys(S.inv)) { const it = ITEMS[id]; if (!it || (it.k || 'otro') !== invTab && !(invTab === 'otro' && !CAT[it.k])) continue;
-    cards += `<li class="icard" data-use="${id}"><i>${ICON[id] || '📦'}</i><b>${esc(it.n)}</b><small>×${S.inv[id]} · toca para usar</small></li>`; }
+    cards += `<li class="icard" data-use="${id}"><i>${ico(ICON[id] || 'package')}</i><b>${esc(it.n)}</b><small>×${S.inv[id]} · toca para usar</small></li>`; }
   L.innerHTML = `<li class="itabs">${tabs}</li>` + (cards || `<li class="iempty">No llevas nada de esto.</li>`);
   L.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { invTab = b.dataset.tab; renderInv(); });
   L.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => { equip2(b.dataset.eq); renderInv(); });
@@ -6304,7 +6304,7 @@ renderInv = function () {
 function openWheel() {
   if (document.pointerLockElement) document.exitPointerLock();
   if (uiOpen() || cine) return; const el = $('wheel'), own = W_ORDER.filter(w => w === 'puno' || S.weap[w]), N = own.length;
-  el.innerHTML = own.map((w, i) => { const a = i / N * 6.283 - Math.PI / 2, x = Math.cos(a) * 112, y = Math.sin(a) * 112; return `<button class="wsl${S.eq === w ? ' on' : ''}" data-w="${w}" style="transform:translate(${x}px,${y}px)"><i>${WEAP[w].ic}</i><span>${WEAP[w].n}</span></button>`; }).join('') + `<div class="wc">${WEAP[S.eq].n}<small>${WEAP[S.eq].gun ? S.ammo + ' balas' : ''}</small></div>`;
+  el.innerHTML = own.map((w, i) => { const a = i / N * 6.283 - Math.PI / 2, x = Math.cos(a) * 112, y = Math.sin(a) * 112; return `<button class="wsl${S.eq === w ? ' on' : ''}" data-w="${w}" style="transform:translate(${x}px,${y}px)"><i>${ico(WEAP[w].ic)}</i><span>${WEAP[w].n}</span></button>`; }).join('') + `<div class="wc">${WEAP[S.eq].n}<small>${WEAP[S.eq].gun ? S.ammo + ' balas' : ''}</small></div>`;
   el.querySelectorAll('[data-w]').forEach(b => b.onclick = e => { e.stopPropagation(); equip2(b.dataset.w); closeWheel(); });
   el.classList.add('on'); fxS.wheel = 1;
 }
@@ -6549,10 +6549,10 @@ function buildVegasInterior() {
 let vegasJack = 0;
 function vegasSlot() {
   if (S.money < 1) return hint('Ni un euro para la máquina. Así no se hace uno rico.', 2.5);
-  S.money -= 1; uiSnd('click'); const sym = ['🍒', '🍋', '🔔', '⭐', '7️⃣', '🍀'], r = [0, 1, 2].map(() => pickM(sym)); let win = 0;
-  if (r[0] === r[1] && r[1] === r[2]) win = r[0] === '7️⃣' ? 100 : 25; else if (r[0] === r[1] || r[1] === r[2]) win = 2;
+  S.money -= 1; uiSnd('click'); const sym = ['CEREZA', 'LIMÓN', 'CAMPANA', 'ESTRELLA', '7', 'TRÉBOL'], r = [0, 1, 2].map(() => pickM(sym)); let win = 0;
+  if (r[0] === r[1] && r[1] === r[2]) win = r[0] === '7' ? 100 : 25; else if (r[0] === r[1] || r[1] === r[2]) win = 2;
   vegasJack++; S.money += win; updMoney(); save(); if (win) uiSnd('cash');
-  banner(r.join(' '), win ? (win >= 25 ? '¡PREMIO! +' + win + ' €' : '+' + win + ' €') : 'Nada. Otra, que ya cae.', 1.6);
+  banner(r.join(' · '), win ? (win >= 25 ? '¡PREMIO! +' + win + ' €' : '+' + win + ' €') : 'Nada. Otra, que ya cae.', 1.6);
 }
 function buildHaciendaInterior() {
   const R = roomShell('hacienda', 24, 14, 10, '#efe4cf', '#7a4a2a', '#3e2716'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
@@ -6669,7 +6669,7 @@ async function cloudInit() {
     if (!window.claude || !window.claude.use) return; const db = await window.claude.use('db'), user = await window.claude.use('user'); if (!db || !user) return;
     const id = await user.id(); if (!id) return; const ref = db.doc('data/users/' + id + '/valdeiglesias');
     const snap = await ref.get(); let local = {}; try { local = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); } catch (e) { }
-    if (snap.exists) { const c = snap.data(); if ((c.ts || 0) > (local.ts || 0) && c.json) { applySave(JSON.parse(c.json)); hint('Partida recuperada de la nube ☁', 3); } }
+    if (snap.exists) { const c = snap.data(); if ((c.ts || 0) > (local.ts || 0) && c.json) { applySave(JSON.parse(c.json)); hint('Partida recuperada de la nube', 3); } }
     CLOUD = ref; cloudDirty = true;
   } catch (e) { }
 }
@@ -6690,7 +6690,7 @@ function importSave() { const code = prompt('Pega aquí tu código de partida:')
 // ---------- arranque y bucle ----------
 function buildBlock17() {
   hookCombat(); hookExplosions(); hookDeath(); wireInv17(); buildRealPlaces(); buildDealerHouses(); buildIgli(); buildLasVegas(); buildVegasInterior(); buildHaciendaInterior(); buildQuevedo(); buildSports2(); betterTextures(); hookSave();
-  $('mExp').onclick = exportSave; $('mImp').onclick = importSave; wrapDoorHours();
+  wrapDoorHours();
   if (window.__game) Object.assign(window.__game, { exitRoom: () => exitRoom(), openWheel, damageCar, quevedoToday, applySave, exportSave, SPORT, get CLOUD() { return CLOUD; } });
 }
 function updBlock17(dt) {
@@ -6745,7 +6745,6 @@ function openSaveBox(load) {
 }
 function wireSaveBox() {
   const t = $('svCode'), m = $('svM');
-  $('mExp').onclick = () => openSaveBox(false); $('mImp').onclick = () => openSaveBox(true);
   $('svClose').onclick = () => { $('ovSave').classList.remove('on'); relockSoon(); };
   $('ovSave').addEventListener('click', e => { if (e.target.id === 'ovSave') $('ovSave').classList.remove('on'); });
   $('svCopy').onclick = async () => {
@@ -6805,7 +6804,7 @@ addEventListener('beforeinstallprompt', e => {
 });
 addEventListener('appinstalled', () => { const b = $('install'); if (b) b.classList.remove('on'); });
 // iPhone y iPad: Safari no tiene botón de instalar, hay que hacerlo desde Compartir
-if (IOS && !STANDALONE) showInstall('<b>Juega a pantalla completa:</b> pulsa <b>Compartir</b> <span aria-hidden="true">⬆︎</span> y luego <b>«Añadir a pantalla de inicio»</b>. Así tampoco se borra tu partida.');
+if (IOS && !STANDALONE) showInstall('<b>Juega a pantalla completa:</b> pulsa <b>Compartir</b> ' + ico('share') + ' y luego <b>«Añadir a pantalla de inicio»</b>. Así tampoco se borra tu partida.');
 // en iPhone el sonido se corta al salir de la app o con una llamada: vuelve con el siguiente toque
 {
   const wake = () => { try { if (AC && AC.state !== 'running') AC.resume().catch(() => { }); } catch (e) { } };
@@ -6903,8 +6902,8 @@ function accRender() {
   $('accSync').textContent = ACC.last ? 'Último guardado en la nube: ' + new Date(ACC.last).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
   const bar = $('accBar'); bar.innerHTML = ''; bar.classList.add('on');
   const s = document.createElement('span'), b = document.createElement('button');
-  if (on) { s.innerHTML = '☁ Partida en la nube: <b></b>'; s.querySelector('b').textContent = ACC.user; b.textContent = 'Cuenta'; }
-  else { s.textContent = '☁ Guarda tu partida en la nube y juega en el móvil y el PC'; b.textContent = 'Entrar / crear cuenta'; }
+  if (on) { s.innerHTML = ico('cloud') + ' Partida en la nube: <b></b>'; s.querySelector('b').textContent = ACC.user; b.textContent = 'Cuenta'; }
+  else { s.textContent = 'Guarda tu partida en la nube y juega en el móvil y el PC'; b.textContent = 'Entrar / crear cuenta'; }
   b.onclick = () => openAcc(); bar.append(s, b);
   $('mAcc').textContent = on ? 'Cuenta: ' + ACC.user : 'Cuenta (nube)';
 }
@@ -7326,7 +7325,7 @@ function payWin(n) { S.money += n; updMoney(); save(); uiSnd('cash'); }
 const ROJOS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 function ruletaDlg() {
   const bet = (k, pay, test) => () => { if (!canBet()) return; closeDlg(); const n = Math.floor(Math.random() * 37), c = n === 0 ? 'verde' : ROJOS.has(n) ? 'rojo' : 'negro'; uiSnd('click');
-    banner('🎡 …', 'No va más', 1.4); setTimeout(() => { const w = test(n); banner(`${n} ${c.toUpperCase()}`, w ? `¡Ganas ${betAmt * pay} €!` : 'La banca gana', 2.4); if (w) payWin(betAmt * pay); else save(); setTimeout(ruletaDlg, 2500); }, 1500); };
+    banner(' …', 'No va más', 1.4); setTimeout(() => { const w = test(n); banner(`${n} ${c.toUpperCase()}`, w ? `¡Ganas ${betAmt * pay} €!` : 'La banca gana', 2.4); if (w) payWin(betAmt * pay); else save(); setTimeout(ruletaDlg, 2500); }, 1500); };
   openDlg({ name: 'Ruleta · BET SMV', text: `Hagan sus apuestas. Ficha de ${betAmt} €. Llevas ${Math.floor(S.money)} €.`, opts: [
     ['Rojo (x2)', bet('rojo', 2, n => ROJOS.has(n))], ['Negro (x2)', bet('negro', 2, n => n && !ROJOS.has(n))], ['Par (x2)', bet('par', 2, n => n && n % 2 === 0)],
     ['Pleno al 7 (x36)', bet('7', 36, n => n === 7)], ['Pleno al 17 (x36)', bet('17', 36, n => n === 17)], ['Al 0 (x36)', bet('0', 36, n => n === 0)], chipOpt(ruletaDlg), ['Levantarse', closeDlg]] });
@@ -7342,7 +7341,7 @@ function caballosDlg() {
 function runRace(pick) {
   if (!raceUI) { raceUI = document.createElement('div'); raceUI.id = 'raceUI'; document.body.appendChild(raceUI);
     const st = document.createElement('style'); st.textContent = `#raceUI{position:fixed;inset:auto 8px 16px 8px;max-width:560px;margin:auto;z-index:36;background:#0d3b1e;border:3px solid #c9a227;border-radius:12px;padding:10px;color:#fff;font-weight:700;display:none}#raceUI.on{display:block}#raceUI .ln{position:relative;height:26px;border-bottom:1px dashed #ffffff33;font-size:12px}#raceUI .ln span{position:absolute;left:0;top:5px;white-space:nowrap}#raceUI .ln.me span{color:#ffd23f}#raceUI .h{position:absolute;top:0;font-size:22px;transform:scaleX(-1)}#raceUI .fin{position:absolute;right:6px;top:0;bottom:0;width:4px;background:repeating-linear-gradient(#fff 0 4px,#000 4px 8px)}`; document.head.appendChild(st); }
-  raceUI.innerHTML = '<div style="text-align:center;margin-bottom:4px">🏇 Hipódromo BET SMV</div>' + HORSES.map(([n], i) => `<div class="ln${i === pick ? ' me' : ''}"><span>${n}</span><i class="h" id="hz${i}" style="left:0">🐎</i><div class="fin"></div></div>`).join('');
+  raceUI.innerHTML = '<div style="text-align:center;margin-bottom:4px">Hipódromo BET SMV</div>' + HORSES.map(([n], i) => `<div class="ln${i === pick ? ' me' : ''}"><span>${n}</span><i class="h" id="hz${i}" style="left:0">${i + 1}</i><div class="fin"></div></div>`).join('');
   raceUI.classList.add('on');
   const pos = HORSES.map(() => 0), sp = HORSES.map(([, o]) => 1 / Math.sqrt(o)); let winner = -1, last = performance.now();
   const tick = now => { const dt = Math.min(.05, (now - last) / 1000); last = now;
@@ -7392,7 +7391,7 @@ function sportsBets() {
   S.bets = S.bets || []; const day = S.dayN || 0, list = matchesFor(day);
   const opts = [];
   for (const m of list) {
-    const lab = (m.super ? '🔥 SUPERCUOTA · ' : '') + `${m.a} – ${m.b}`;
+    const lab = (m.super ? 'SUPERCUOTA · ' : '') + `${m.a} – ${m.b}`;
     opts.push([lab + `  (1: ${m.o[0]} · X: ${m.o[1]} · 2: ${m.o[2]})`, () => {
       dlgText('BET SMV', `${m.a} – ${m.b}. Se juega esta tarde y se cobra mañana. Ficha: ${betAmt} €.${m.super ? ' Supercuota solo para el partido de El Valde.' : ''}`);
       setOpts([[`Gana ${m.a} (${m.o[0]})`, () => placeBet(m, 0)], [`Empate (${m.o[1]})`, () => placeBet(m, 1)], [`Gana ${m.b} (${m.o[2]})`, () => placeBet(m, 2)], chipOpt(sportsBets), ['Atrás', sportsBets]]);
@@ -7427,9 +7426,9 @@ function buildBetSMV() {
   const pk = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, .08, 24), new THREE.MeshLambertMaterial({ color: 0x0b6e3a })); pk.position.set(ox + 3.6, y + .78, oz + 1.2); scene.add(pk);
   G.box(ox + 3.6, y, oz + 1.2, .25, .74, .25, 1, 0, col('#3e2716'));
   // pantallas de caballos y de deportes
-  wallSign('🏇 CARRERAS EN DIRECTO\nRelámpago de Gredos 2.2 · El Muro 3.5 · Torito Bravo 4.0', ox - 3, y + 2.3, oz - 4.96, 0, 4.4, 1.3, '#fff', '#0d3b1e');
-  const ms = matchesFor(S.dayN || 0).slice(0, 3).map(m => `${m.super ? '🔥 ' : ''}${m.a} – ${m.b}  ${m.o.join(' / ')}`).join('\n');
-  wallSign('⚽ APUESTAS DEPORTIVAS\n' + ms, ox + 3, y + 2.3, oz - 4.96, 0, 4.6, 1.5, '#ffe066', '#111');
+  wallSign('CARRERAS EN DIRECTO\nRelámpago de Gredos 2.2 · El Muro 3.5 · Torito Bravo 4.0', ox - 3, y + 2.3, oz - 4.96, 0, 4.4, 1.3, '#fff', '#0d3b1e');
+  const ms = matchesFor(S.dayN || 0).slice(0, 3).map(m => `${m.super ? '' : ''}${m.a} – ${m.b}  ${m.o.join(' / ')}`).join('\n');
+  wallSign('APUESTAS DEPORTIVAS\n' + ms, ox + 3, y + 2.3, oz - 4.96, 0, 4.6, 1.5, '#ffe066', '#111');
   wallSign('BET SMV', ox, y + 3.05, oz - 4.96, 0, 2.4, .5, '#111', '#ffd23f');
   for (let i = 0; i < 3; i++) G.box(ox + 5.6, y, oz - 3 + i * 1.3, .35, 1.4, .45, 1, 0, col('#222'), col('#ffd23f')); // terminales
   finishRoom(R); for (const x of [-4, 0, 4]) glow(ox + x, y + 3.38, oz, 2, .25, 0xfff2c0);
@@ -7627,7 +7626,7 @@ function buildBiblio() {
 }
 
 // ---------- rasca de verdad ----------
-const RASCA_SYM = [['🍒', 2], ['🔔', 5], ['⭐', 20], ['💰', 100], ['👑', 500]];
+const RASCA_SYM = [['cherry', 2], ['bell', 5], ['star', 20], ['coins', 100], ['crown', 500]];
 let rascaUI = null;
 function openRasca() {
   if (!rascaUI) {
@@ -7651,7 +7650,7 @@ function openRasca() {
   while (cells.length < 9) { const s = Math.floor(Math.random() * 5); if (cells.filter(c => c === s).length < 2) cells.push(s); }
   for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
   rascaUI.prize = win >= 0 ? RASCA_SYM[win][1] : 0; rascaUI.done = false; rascaUI.n = 0;
-  $('rGrid').innerHTML = cells.map(c => `<span>${RASCA_SYM[c][0]}</span>`).join(''); $('rMsg').textContent = 'Rasca con el dedo o con el ratón';
+  $('rGrid').innerHTML = cells.map(c => `<span>${ico(RASCA_SYM[c][0])}</span>`).join(''); $('rMsg').textContent = 'Rasca con el dedo o con el ratón';
   const g = $('rCan').getContext('2d'); g.globalCompositeOperation = 'source-over'; const gr = g.createLinearGradient(0, 0, 300, 300); gr.addColorStop(0, '#b0b6bb'); gr.addColorStop(.5, '#e6e9eb'); gr.addColorStop(1, '#9aa1a6');
   g.fillStyle = gr; g.fillRect(0, 0, 300, 300); g.fillStyle = '#7b8287'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText('RASCA AQUÍ', 150, 158);
   rascaUI.classList.add('on'); if (document.pointerLockElement) document.exitPointerLock();
@@ -7667,13 +7666,18 @@ useItem = (function (orig) { return function (id) { if (id === 'rasca' && S.inv.
 
 // ---------- menú e inventario más sencillos ----------
 function simpleMenu() {
+  document.querySelectorAll('[data-ico]').forEach(e => { e.innerHTML = ico(e.dataset.ico) + e.innerHTML; });
   const M = $('menu'); if (!M) return;
-  const main = [['mMap', '🗺️', 'Mapa'], ['mMis', '⭐', 'Misiones'], ['mInv', '🎒', 'Mochila'], ['mPhone', '📱', 'Móvil']];
-  for (const [id, ic, t] of main) { const b = $(id); if (b) { b.innerHTML = `<i>${ic}</i><span>${t}</span>`; b.classList.add('mMain'); } }
+  const main = [['mMap', 'map', 'Mapa'], ['mMis', 'star', 'Misiones'], ['mInv', 'backpack', 'Mochila'], ['mPhone', 'smartphone', 'Móvil']];
+  for (const [id, ic, t] of main) { const b = $(id); if (b) { b.innerHTML = `<i>${ico(ic)}</i><span>${t}</span>`; b.classList.add('mMain'); } }
   const more = document.createElement('div'); more.id = 'mMore';
   for (const b of [...M.querySelectorAll('button')]) if (b.id !== 'mTog' && !b.classList.contains('mMain')) more.appendChild(b);
-  const tog = document.createElement('button'); tog.id = 'mSet'; tog.className = 'mMain'; tog.innerHTML = '<i>⚙️</i><span>Ajustes</span>'; tog.onclick = e => { e.stopPropagation(); M.classList.toggle('more'); };
+  const tog = document.createElement('button'); tog.id = 'mSet'; tog.className = 'mMain'; tog.innerHTML = '<i>' + ico('settings') + '</i><span>Ajustes</span>'; tog.onclick = e => { e.stopPropagation(); M.classList.toggle('more'); };
   M.appendChild(tog); M.appendChild(more);
+  // el panel de ajustes se cierra al elegir algo, al tocar fuera o con Escape
+  more.addEventListener('click', () => M.classList.remove('more'));
+  document.addEventListener('pointerdown', e => { if (M.classList.contains('more') && !M.contains(e.target)) M.classList.remove('more'); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && M.classList.contains('more')) { M.classList.remove('more'); e.stopPropagation(); } }, true);
   const st = document.createElement('style'); st.textContent = `
 #menu .mMain{display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:56px;font-size:12px}
 #menu .mMain i{font-style:normal;font-size:22px;line-height:1}
@@ -7693,7 +7697,26 @@ body:not(.touch) #menu.more #mMore{width:100%;max-width:none;justify-content:cen
 .touch.menuopen #menu #mMore{grid-column:1/-1}
 @media (max-width:420px){.touch.menuopen #menu{grid-template-columns:repeat(3,auto)}}
 #invL .icard{min-height:96px;justify-content:center}#invL .icard i{font-size:34px}#invL .icard b{font-size:15px}
-#invL .itab{font-size:16px;padding:12px 6px}`;
+#invL .itab{font-size:16px;padding:12px 6px}
+.ico{width:1em;height:1em;vertical-align:-.15em;flex:none}
+#menu .mMain i .ico{width:24px;height:24px}
+#invL .icard i .ico{width:34px;height:34px;stroke-width:1.75}
+#wheel .wsl i .ico{width:26px;height:26px}
+#rGrid span .ico{width:56%;height:56%}
+[data-ico] > .ico{width:1.25em;height:1.25em}
+/* barra de menú: arriba en el centro en PC, con el panel de ajustes debajo */
+body:not(.touch) #menu{left:50%!important;transform:translateX(-50%)!important;top:max(8px,env(safe-area-inset-top))!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:6px!important;background:none!important;padding:0!important;max-width:none!important;overflow:visible!important}
+#menu .mMain{background:linear-gradient(#1b1e26f0,#101218f0)!important;border:1px solid #ffffff2e!important;border-radius:12px!important;color:#f3f3f3;width:68px!important;min-width:0!important;min-height:58px!important;box-shadow:0 4px 14px #0007;transition:transform .12s,border-color .12s,background .12s}
+#menu .mMain span{font-size:12px;font-weight:700;letter-spacing:.02em}
+#menu .mMain:hover{border-color:#ffd23f!important;transform:translateY(-1px)}
+#menu .mMain:active{transform:scale(.96)}
+#menu.more #mSet{border-color:#ffd23f!important;color:#ffd23f}
+body:not(.touch) #mMore{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:340px;max-width:92vw;display:none;grid-template-columns:1fr 1fr;gap:6px!important;padding:10px;background:#101218f5;border:1px solid #ffffff2e;border-radius:14px;box-shadow:0 12px 32px #000a;flex-basis:auto!important}
+body:not(.touch) #menu.more #mMore{display:grid!important;width:340px!important}
+#mMore button{display:flex!important;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 12px!important;background:#ffffff0d!important;border:1px solid #ffffff1f!important;border-radius:10px!important;font-size:14px!important;text-align:left;color:#eee}
+#mMore button:hover{background:#ffffff1f!important;border-color:#ffd23f99!important}
+#mMore button:last-child:nth-child(odd){grid-column:1/-1}
+.touch.menuopen #menu{background:#101218f7!important;border:1px solid #ffffff24;box-shadow:0 12px 32px #000a}`;
   document.head.appendChild(st);
 }
 function simpleInv() {
@@ -7852,7 +7875,7 @@ function addCope() {
     const st = RADIO[k];
     if (st && st.live) {
       radioI = k; if (radioT) { clearInterval(radioT); radioT = null; } radioAudio.pause(); radioWant = true; $('bRadio').classList.add('on');
-      if (/claude|anthropic|usercontent/.test(location.hostname)) { hint('📻 COPE Pinares solo suena en la web del juego (github.io). Aquí no se puede conectar a emisoras de fuera.', 4); return; }
+      if (/claude|anthropic|usercontent/.test(location.hostname)) { hint('COPE Pinares solo suena en la web del juego (github.io). Aquí no se puede conectar a emisoras de fuera.', 4); return; }
       radioAudio.src = COPE_URL; nowPlaying('La radio de San Martín, en directo'); if (S.snd && (player.car || S.radioFoot) && !S.inside) radioAudio.play().catch(() => hint('No se ha podido conectar con COPE Pinares', 3));
       try { renderRadioApp && renderRadioApp(); } catch (e) { } return;
     }
@@ -7879,7 +7902,7 @@ function djSet(where, onEnd) {
   }
   if (document.pointerLockElement) document.exitPointerLock();
   Object.assign(DJ, { on: true, where, onEnd, t: 0, len: 45, bpm: 124, notes: [], next: 1.2, hype: 30, combo: 0, hits: 0, miss: 0, deck: 0, swapOk: 0 });
-  $('djWhere').textContent = '🎧 Pinchando en ' + where; djUI.classList.add('on'); $('djNotes').innerHTML = ''; djTrack(); DJ.on = true;
+  $('djWhere').textContent = 'Pinchando en ' + where; djUI.classList.add('on'); $('djNotes').innerHTML = ''; djTrack(); DJ.on = true;
 }
 const DJ = { on: false };
 const djAudio = new Audio(); djAudio.loop = true; djAudio.volume = .55;
@@ -7972,7 +7995,7 @@ function updNave(dt) {
   if (h >= 1.5 && h < 2 && naveChk !== key) {
     naveChk = key; const cands = CHARS.filter(c => fr(c.id) >= 3); if (!cands.length) return;
     const c = cands.sort((a, b) => fr(b.id) - fr(a.id))[0], chance = Math.min(.9, .25 + fr(c.id) * .08 + ((S.party || 0) > 40 ? .2 : 0));
-    if (Math.random() < chance) { NAVE.inv = ah; banner('📱 ' + c.name, pickM(['Vente a La Nave, que esto sigue', 'Estamos en La Nave. Di que vienes conmigo', 'La Nave está reventada. Te meto yo']), 4); uiSnd('notif'); }
+    if (Math.random() < chance) { NAVE.inv = ah; banner(c.name, pickM(['Vente a La Nave, que esto sigue', 'Estamos en La Nave. Di que vienes conmigo', 'La Nave está reventada. Te meto yo']), 4); uiSnd('notif'); }
   }
 }
 function danceMini(where) {
@@ -8034,7 +8057,7 @@ function startBattle() {
 function battle(a, b) {
   const A = MCS[a], B = MCS[b], la = [...A.lines].sort(() => Math.random() - .5).slice(0, 2), lb = [...B.lines].sort(() => Math.random() - .5).slice(0, 2);
   const sa = la.reduce((s, l) => s + l[1], 0) + mr(-1.5, 1.5), sb = lb.reduce((s, l) => s + l[1], 0) + mr(-1.5, 1.5);
-  const txt = `🎤 ${A.n}: «${la[0][0]}»\n«${la[1][0]}»\n\n🎤 ${B.n}: «${lb[0][0]}»\n«${lb[1][0]}»\n\nEl público: ${sa > sb + 1 ? 'más ruido para ' + A.n : sb > sa + 1 ? 'más ruido para ' + B.n : 'dividido'}.`;
+  const txt = `${A.n}: «${la[0][0]}»\n«${la[1][0]}»\n\n ${B.n}: «${lb[0][0]}»\n«${lb[1][0]}»\n\nEl público: ${sa > sb + 1 ? 'más ruido para ' + A.n : sb > sa + 1 ? 'más ruido para ' + B.n : 'dividido'}.`;
   const vote = w => () => {
     const crowd = sa >= sb ? a : b, agree = w === crowd || Math.abs(sa - sb) < 1; BATTLE.agree += agree ? 1 : 0;
     S.fame = Math.max(0, (S.fame || 0) + (agree ? 4 : -3)); if (w === 'cacharra' || w === 'quevedo') frAdd(w, .5);
@@ -8048,7 +8071,7 @@ function nextBattleRound() {
   if (BATTLE.round === 1) return battle(BATTLE.bracket[1][0], BATTLE.bracket[1][1]);
   if (BATTLE.round === 2) { banner('¡LA FINAL!', MCS[BATTLE.winners[0]].n + ' contra ' + MCS[BATTLE.winners[1]].n, 2.5); return setTimeout(() => battle(BATTLE.winners[0], BATTLE.winners[1]), 2600); }
   const champ = BATTLE.winners[2]; BATTLE.on = false; S.battleDone = S.dayN; S.money += 50; updMoney(); save();
-  banner('🏆 ' + MCS[champ].n.toUpperCase(), 'Campeón de la batalla de gallos · +50 € por hacer de jurado', 4);
+  banner(MCS[champ].n.toUpperCase(), 'Campeón de la batalla de gallos · +50 € por hacer de jurado', 4);
 }
 
 // ---------------------------------------------------------------------
@@ -8248,7 +8271,7 @@ function buildYisus() {
   qPOI('q_deposito', 'Depósito de agua', 260, -330); POI.q_yisus = { id: 'q_yisus', name: 'Yisus', x: sp.x, z: sp.z, kind: 'q', rp: { x: sp.x, z: sp.z } };
   for (const m of YM) addSideQ21(Object.assign({ giver: 'yisus', pay: 200, after: () => { frAdd('yisus', 1); } }, m));
   // Fonsi y Papi también se hacen colegas si los invitas
-  for (const [id, items, name, rep] of [['fonsi', ['maria', 'polen', 'dry', 'hachis'], 'Fonsi', ['¡Este es de los míos!', 'Hombre, así sí. Siéntate, siéntate.']], ['papi', ['tussi'], 'Papi', ['😹 ¡¡Eso es, eso es!!', '😹 Tú sí que sabes, chaval.']]]) {
+  for (const [id, items, name, rep] of [['fonsi', ['maria', 'polen', 'dry', 'hachis'], 'Fonsi', ['¡Este es de los míos!', 'Hombre, así sí. Siéntate, siéntate.']], ['papi', ['tussi'], 'Papi', ['¡¡Eso es, eso es!!', 'Tú sí que sabes, chaval.']]]) {
     const c = chr(id); if (!c) continue; const old = c.extra; c.extra = cc => { const o = old ? old(cc) : []; o.push(smokeOpt(id, items, name, rep)); return o; };
   }
 }
@@ -8596,7 +8619,7 @@ const LOVERS = [
 function L26(id) { S.love = S.love || {}; return S.love[id] = S.love[id] || { v: 0, st: 'nada', last: -9, talk: -1 }; }
 function loveNovia() { const id = Object.keys(S.love || {}).find(k => S.love[k].st === 'novia'); return id ? LOVERS.find(l => l.id === id) : null; }
 function loveStatus(v) { return v >= 75 ? 'enamorada' : v >= 50 ? 'le gustas mucho' : v >= 25 ? 'le caes bien' : v >= 10 ? 'te conoce' : 'ni te conoce'; }
-function loveAdd(id, n, why) { const o = L26(id); o.v = clamp(o.v + n, 0, 100); save(); if (why) hint(`${LOVERS.find(l => l.id === id).n}: ${why} (${n > 0 ? '+' : ''}${n} ❤️)`, 2.5); }
+function loveAdd(id, n, why) { const o = L26(id); o.v = clamp(o.v + n, 0, 100); save(); if (why) hint(`${LOVERS.find(l => l.id === id).n}: ${why} (${n > 0 ? '+' : ''}${n} ♥)`, 2.5); }
 function lookBonus() { return (S.lookT !== undefined && S.dayN - S.lookT < 3 ? .1 : 0) + (S.perfumeT && performance.now() < S.perfumeT ? .12 : 0) + (S.cleanDay === S.dayN ? .05 : 0) + (S.cadenaOn ? .05 : 0); }
 function buildLovers() {
   for (const l of LOVERS) {
@@ -8627,7 +8650,7 @@ function loveOpts(l) {
   }]);
   if (o.v >= 75 && o.st !== 'novia') opts.push(['¿Quieres ser mi novia?', () => {
     if (nov) { dlgText(l.n, '¿Y ' + nov.n + '? Todo el pueblo sabe que estás con ella. ¿Me tomas por tonta?'); loveAdd(l.id, -15); return; }
-    o.st = 'novia'; o.since = d; save(); dlgText(l.n, '¡Sí! Pero como me pongas los cuernos te mato. Literalmente no, pero casi.'); banner('❤️ ' + l.n.toUpperCase() + ' ES TU NOVIA', 'Cuídala, que en San Martín todo se sabe', 3.5); }]);
+    o.st = 'novia'; o.since = d; save(); dlgText(l.n, '¡Sí! Pero como me pongas los cuernos te mato. Literalmente no, pero casi.'); banner('♥ ' + l.n.toUpperCase() + 'ES TU NOVIA', 'Cuídala, que en San Martín todo se sabe', 3.5); }]);
   if (o.st === 'novia') opts.push(['Dejarlo con ella', () => { o.st = 'ex'; o.v = Math.max(0, o.v - 50); save(); dlgText(l.n, '¿En serio? ¿Así, en la calle? Eres lo peor.'); }]);
   return opts;
 }
@@ -8649,9 +8672,9 @@ function updLove() {
   for (const l of LOVERS) { if (!l.c) continue; const h = gHour(), [a, b] = l.h, on = a < b ? h >= a && h < b : h >= a || h < b, o = L26(l.id); const vis = on && !(o.st === 'novia' && o.cheating && S.inside); l.c.hidden = !vis; l.c.g.visible = vis; }
   if (loveDayChk === S.dayN) return; loveDayChk = S.dayN; const nov = loveNovia();
   // te pillan los cuernos
-  if (S.cheat && nov && S.cheat.by === 'tu' && S.dayN > S.cheat.d && Math.random() < .45) { const o = L26(nov.id); o.v = Math.max(0, o.v - 40); if (o.v < 40 || Math.random() < .5) { o.st = 'ex'; banner('💔 ' + nov.n.toUpperCase() + ' SE HA ENTERADO', 'Te ha dejado. Lo sabe todo el pueblo.', 4); } else banner('😡 ' + nov.n.toUpperCase() + ' SE HA ENTERADO', 'Te ha perdonado… de momento. (−40 ❤️)', 4); S.cheat = null; save(); }
+  if (S.cheat && nov && S.cheat.by === 'tu' && S.dayN > S.cheat.d && Math.random() < .45) { const o = L26(nov.id); o.v = Math.max(0, o.v - 40); if (o.v < 40 || Math.random() < .5) { o.st = 'ex'; banner(nov.n.toUpperCase() + 'SE HA ENTERADO', 'Te ha dejado. Lo sabe todo el pueblo.', 4); } else banner(nov.n.toUpperCase() + 'SE HA ENTERADO', 'Te ha perdonado… de momento. (−40 ♥)', 4); S.cheat = null; save(); }
   // ella también te puede mentir y poner los cuernos (más si la tienes abandonada)
-  if (nov) { const o = L26(nov.id), lazy = S.dayN - (o.last || 0); o.cheating = Math.random() < (o.v < 50 ? .3 : .08) + Math.min(.25, lazy * .04); if (o.cheating) setTimeout(() => hint(`📱 ${nov.n}: «Hoy no puedo quedar, estoy en casa de mi madre»`, 4), 4000); if (lazy > 3) o.v = Math.max(0, o.v - 3); save(); }
+  if (nov) { const o = L26(nov.id), lazy = S.dayN - (o.last || 0); o.cheating = Math.random() < (o.v < 50 ? .3 : .08) + Math.min(.25, lazy * .04); if (o.cheating) setTimeout(() => hint(` ${nov.n}: «Hoy no puedo quedar, estoy en casa de mi madre»`, 4), 4000); if (lazy > 3) o.v = Math.max(0, o.v - 3); save(); }
 }
 function hookHomeCheating() {
   const oEnter = enterRoom;
@@ -9009,7 +9032,7 @@ function buildArid() {
       if (!(S.mission && S.mission.id === 'arid_fotos')) return hint(pickM(['«¿Qué miras?»', '«¿Tienes un cigarro? ¿Y un euro? ¿Y un piso?»', '«Shhh… estoy escuchando el suelo.»']), 2.5);
       if (g.userData.ph) return hint('A este ya le has hecho la foto', 2);
       g.userData.ph = 1; S.aridPh = (S.aridPh || 0) + 1; save(); flash27(); uiSnd('coin');
-      hint(`📸 Foto ${S.aridPh}/3`, 2.5);
+      hint(`Foto ${S.aridPh}/3`, 2.5);
       if (Math.random() < .3) { const b = newPelayero(g.position.x + 1, g.position.z + 1, false); b.st = 'fight'; b.gang = false; b.hp = 40; foeLabel(b, 'Colgao cabreado', '#ff9f1a'); banner('«¡¿QUÉ HACES SACÁNDOME FOTOS?!»', 'Este no estaba tan colgao', 2.5); }
     } });
   });
