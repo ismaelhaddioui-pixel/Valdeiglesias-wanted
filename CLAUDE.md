@@ -25,7 +25,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (ahora es `vw-v12` → `vw-v13`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v13` → `vw-v14`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
@@ -40,8 +40,9 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
     13 alijo de la abuela de Gary, Carrefour, motos · 14 mapa a pantalla completa · 15 rendimiento · 16 la fiesta de cada noche ·
     17 combate, armas e inventario tipo GTA · 18 pausa · 19 app instalable (PWA) · 20 cuenta y partida en la nube ·
     21 petanca y el instituto · 22 motos, BET SMV, okupas · 23 Ayu, biblioteca, rasca · 25 todos los comercios, la Nave, DJ ·
-    26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid.
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **28**: crea `buildBlock28()` (llámalo en `boot()`) y `updBlock28(dt)` (llámalo en `update(dt)`).
+    26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid ·
+    28 la historia en archivos aparte (`historia/`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **29**: crea `buildBlock29()` (llámalo en `boot()`) y `updBlock29(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
@@ -60,6 +61,16 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
     `renderer.setPixelRatio` a mano; usa `applyQuality()`.
 - Las coordenadas del mundo salen de lat/lon: `x = (lon + 4.39865) * 84849`, `z = -(lat - 40.3625) * 111030`.
 - `window.__game` expone muchas cosas internas para probar desde la consola del navegador.
+
+## La historia (`historia/`, bloque 28)
+- Las frases de los personajes (`personajes.yaml`) y las misiones secundarias nuevas (`misiones.yaml`) están en archivos
+  de texto que escribe el amigo de Said sin tocar código. Guía para él: `historia/LEEME.md`.
+- Si un personaje sale en `personajes.yaml`, sus frases mandan sobre las de `game.js`: cambia las frases allí, no aquí.
+- El juego los lee al arrancar con `lib/js-yaml.min.js`. Si algo está mal, lo ignora y lo apunta en `__game.historia.errores`;
+  la prueba de humo falla con esos errores.
+- `historia/LISTA.md` (ids de personajes y sitios) se regenera con `npm run test:humo -- --lista` cuando añadas personajes o sitios.
+- `.github/workflows/historia.yml`: un PR que solo cambia `historia/`, de alguien de la lista `AUTORES`, se prueba y se junta solo.
+  Ejecuta el código de main y del PR solo coge `historia/`, así nadie puede colar código por ahí.
 
 ## Partida en la nube (bloque 20, Firebase gratis)
 - Proyecto de Firebase `valdeiglesias-wanted` (plan Spark, gratis). Lo administra Said (soudrich).

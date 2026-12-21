@@ -2,12 +2,15 @@
 // empieza todas las misiones y cambia el tiempo y la hora. Falla si hay cualquier error de JavaScript
 // o si falta algún archivo (404).
 // Uso: node scripts/humo.mjs   (sirve el repo en un puerto libre; no hace falta compilar nada)
+// También falla si historia/*.yaml tiene algo mal (personaje o sitio que no existe, falta un dato...).
+// Con --lista escribe historia/LISTA.md (ids de personajes y sitios para quien escribe la historia).
 // Opcional: CHROMIUM=/ruta/al/chromium para usar otro navegador.
 import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeFile } from 'node:fs/promises';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
@@ -43,7 +46,22 @@ const paso = (t) => console.log(`· ${t}`);
 await page.goto(base + 'index.html');
 await page.waitForFunction(() => window.__game && document.querySelector('#go'), null, { timeout: 120_000 });
 paso('el juego carga');
-await page.waitForTimeout(3000);
+await page.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 180_000 });
+const hist = await page.evaluate(() => ({ errores: window.__game.historia?.errores ?? ['el bloque 28 (historia) no ha arrancado'], misiones: window.__game.historia?.misiones.length ?? 0, personajes: Object.keys(window.__game.historia?.personajes ?? {}).length }));
+for (const e of hist.errores) problemas.push(`Historia: ${e}`);
+paso(`historia: ${hist.personajes} personajes con frases y ${hist.misiones} misiones nuevas`);
+if (process.argv.includes('--lista')) {
+  const L = await page.evaluate(() => {
+    const g = window.__game, fila = (a, b) => `| \`${a}\` | ${String(b ?? '').replace(/\|/g, '/')} |`;
+    const chars = [...new Map(g.CHARS.filter((c) => c.id && c.name).map((c) => [c.id, c])).values()].sort((a, b) => a.id.localeCompare(b.id));
+    const poi = Object.values(g.POI).filter((p) => p && p.id && p.name && !p.id.startsWith('q_')).sort((a, b) => a.id.localeCompare(b.id));
+    return ['# Personajes y sitios', '', 'Lista sacada del juego con `npm run test:humo -- --lista`. Úsala para escribir `historia/*.yaml`.', '',
+      '## Personajes', '', 'En `quien:` va el id. Para ir a donde está un personaje, el sitio es `q_` + su id (por ejemplo `q_lola`).', '', '| id | nombre |', '| --- | --- |', ...chars.map((c) => fila(c.id, c.name)), '',
+      '## Sitios', '', 'Para `ir:` y `banda:`. Los que empiezan por `d_` son puertas de locales.', '', '| id | nombre |', '| --- | --- |', ...poi.map((p) => fila(p.id, p.name)), ''].join('\n');
+  });
+  await writeFile(join(ROOT, 'historia', 'LISTA.md'), L);
+  paso('escrita historia/LISTA.md');
+}
 await page.evaluate(() => document.getElementById('go').click()); // sin esperar a «navegaciones»: tras pulsar, el juego ocupa el navegador un buen rato
 await page.waitForTimeout(3000);
 await page.evaluate(() => document.getElementById('cineSkip')?.click());

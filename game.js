@@ -3620,7 +3620,7 @@ function hookSideQuests() {
     const old = c.extra;
     c.extra = cc => {
       const o = old ? old(cc) : []; if (!S.known[m.id]) { S.known[m.id] = 1; save(); }
-      if (!S.done[m.id] && S.mission !== m) o.unshift(['★ Misión: ' + m.name, () => { dlgText(cc.name, m.offer); setOpts([['Acepto', () => { closeDlg(); startSide(m); }], ['Ahora no', () => dlgText(cc.name, sayLine(cc))]]); }]);
+      if (!S.done[m.id] && S.mission !== m && !m.malo) o.unshift(['★ Misión: ' + m.name, () => { dlgText(cc.name, m.offer); setOpts([['Acepto', () => { closeDlg(); startSide(m); }], ['Ahora no', () => dlgText(cc.name, sayLine(cc))]]); }]);
       return o;
     };
   }
@@ -9376,6 +9376,77 @@ function updBlock27(dt) {
 }
 
 
+// ============================================================================
+//  BLOQUE 28 · la historia en archivos aparte (carpeta historia/)
+//  Quien escribe la historia toca solo historia/*.yaml, nunca este archivo.
+//  - personajes.yaml: frases de cada personaje (si un personaje sale ahí, sus frases mandan sobre las de aquí).
+//  - misiones.yaml: misiones secundarias nuevas, hechas solo con datos.
+//  Si algo está mal escrito, el juego no se rompe: ignora esa parte y lo apunta en HIST28.errores
+//  (lo ve la prueba de humo y la consola del navegador).
+// ============================================================================
+const HIST28 = { personajes: {}, misiones: [], errores: [] };
+function histErr(archivo, txt) { HIST28.errores.push(archivo + ': ' + txt); console.warn('[historia] ' + archivo + ': ' + txt); }
+async function histYaml(archivo) {
+  let txt;
+  try { const r = await fetch('historia/' + archivo, { cache: 'no-cache' }); if (!r.ok) return null; txt = await r.text(); } catch (e) { return null; } // sin conexión: el juego sigue con lo de siempre
+  if (!window.jsyaml) { histErr(archivo, 'falta lib/js-yaml.min.js'); return null; }
+  try { return jsyaml.load(txt); } catch (e) { histErr(archivo, 'está mal escrito' + (e.mark ? ' en la línea ' + (e.mark.line + 1) : '') + ': ' + (e.reason || e.message)); return null; }
+}
+const HIST_PASO = { // cómo se escribe cada paso en misiones.yaml → cómo lo entiende el juego
+  ir: (p, st) => { st.to = String(p.ir); if (p.tiempo !== undefined) st.k = +p.tiempo || 1; if (p.hecho) st.done = String(p.hecho); if (p.sospecha !== undefined) st.heat = +p.sospecha || 0; },
+  busca: (p, st) => { st.wanted = Math.max(1, Math.min(5, Math.round(+p.busca) || 1)); },
+  pelea: (p, st) => { st.fight = 1; },
+  banda: (p, st) => { st.gang = 1; st.at = String(p.banda); st.n = Math.max(1, Math.min(10, Math.round(+p.cuantos) || 5)); },
+  fuego: (p, st) => { st.fire = 1; },
+};
+// carga y comprueba la forma de los archivos (antes de montar el pueblo, para que las misiones entren con las demás)
+async function cargarHistoria() {
+  const per = await histYaml('personajes.yaml');
+  if (per && typeof per === 'object' && !Array.isArray(per)) {
+    for (const id in per) {
+      const v = per[id], fr = v && v.frases;
+      if (!Array.isArray(fr) || !fr.length || fr.some(f => typeof f !== 'string' || !f.trim())) { histErr('personajes.yaml', `«${id}»: necesita «frases:» con al menos una frase de texto`); continue; }
+      HIST28.personajes[id] = { frases: fr.map(f => f.trim()), noche: Array.isArray(v.noche) ? v.noche.filter(f => typeof f === 'string' && f.trim()) : null };
+    }
+  } else if (per !== null && per !== undefined) histErr('personajes.yaml', 'debe ser una lista de personajes (el id y debajo «frases:»)');
+  const mis = await histYaml('misiones.yaml');
+  if (mis !== null && mis !== undefined && !Array.isArray(mis)) histErr('misiones.yaml', 'debe ser una lista de misiones, cada una empezando por «- id:»');
+  for (const [i, o] of (Array.isArray(mis) ? mis : []).entries()) {
+    const donde = `misión ${i + 1}${o && o.id ? ' («' + o.id + '»)' : ''}`, falta = ['id', 'quien', 'nombre', 'paga', 'oferta', 'pasos'].filter(k => !o || o[k] === undefined || o[k] === null || o[k] === '');
+    if (falta.length) { histErr('misiones.yaml', `${donde}: falta ${falta.join(', ')}`); continue; }
+    if (!/^[a-z0-9_]+$/.test(String(o.id))) { histErr('misiones.yaml', `${donde}: el id solo puede llevar minúsculas, números y _`); continue; }
+    if (MISSIONS.some(m => m.id === o.id) || HIST28.misiones.some(m => m.id === o.id)) { histErr('misiones.yaml', `${donde}: ya hay otra misión con ese id`); continue; }
+    if (!Array.isArray(o.pasos) || !o.pasos.length) { histErr('misiones.yaml', `${donde}: «pasos:» debe tener al menos un paso`); continue; }
+    const steps = []; let bien = true;
+    o.pasos.forEach((p, j) => {
+      const tipo = p && typeof p === 'object' && Object.keys(HIST_PASO).find(k => p[k] !== undefined);
+      if (!tipo) { bien = false; return histErr('misiones.yaml', `${donde}, paso ${j + 1}: debe ser ir, busca, pelea, banda o fuego`); }
+      if (!p.texto) { bien = false; return histErr('misiones.yaml', `${donde}, paso ${j + 1}: falta «texto:» (lo que lee el jugador)`); }
+      const st = { txt: String(p.texto) }; HIST_PASO[tipo](p, st); steps.push(st);
+    });
+    if (!bien) continue;
+    const m = { id: String(o.id), giver: String(o.quien), name: String(o.nombre), pay: Math.max(0, Math.round(+o.paga) || 0), offer: String(o.oferta), steps, side: true, hidden: 1, hist: true };
+    if (o.final) m.after = () => { const c = CHARS.find(cc => cc.id === m.giver); setTimeout(() => openDlg({ name: c ? c.name : m.giver, text: String(o.final) }), 900); };
+    HIST28.misiones.push(m); MISSIONS.push(m);
+  }
+}
+// con el pueblo ya montado: comprueba sitios y personajes, y pone las frases
+function buildBlock28() {
+  const sitio = id => !!POI[id] || (id.startsWith('q_') && CHARS.some(c => c.id === id.slice(2)));
+  for (const m of HIST28.misiones) {
+    const malos = [];
+    if (!CHARS.some(c => c.id === m.giver)) malos.push(`el personaje «${m.giver}» no existe`);
+    for (const st of m.steps) for (const id of [st.to, st.gang && st.at].filter(Boolean)) if (!sitio(id)) malos.push(`el sitio «${id}» no existe`);
+    if (malos.length) { m.malo = true; histErr('misiones.yaml', `«${m.id}»: ` + malos.join('; ') + ' (mira historia/LISTA.md)'); }
+  }
+  for (const id in HIST28.personajes) {
+    const c = CHARS.find(cc => cc.id === id), h = HIST28.personajes[id];
+    if (!c) { histErr('personajes.yaml', `el personaje «${id}» no existe (mira historia/LISTA.md)`); continue; }
+    c.lines = h.frases.slice(); c.li = undefined; if (h.noche && h.noche.length) c.nightLines = h.noche.slice();
+  }
+  if (window.__game) window.__game.historia = HIST28;
+}
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -9400,6 +9471,7 @@ async function boot() {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
     skinLoad(); kcarLoad(); policeCarLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
     const res = await fetch('data.json'); const data = await res.json();
+    try { await cargarHistoria(); } catch (e) { histErr('historia', e.message); } // historia/*.yaml (bloque 28)
     $('load').textContent = 'Levantando casas…';
     await new Promise(r => setTimeout(r, 30));
     buildWorld(data); setupMissions(); parkCars();
@@ -9411,7 +9483,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();

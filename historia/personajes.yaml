@@ -1,0 +1,502 @@
+# Frases de los personajes del pueblo.
+# Lo que pongas aquí es lo que dicen al hablar con ellos (manda sobre lo que hay en game.js).
+# - Cambia, quita o añade frases. Cada frase va en una línea que empieza por «- » y entre comillas.
+# - «noche:» (si está) son las frases que dicen durante la fiesta de la noche.
+# - No cambies el id (la palabra antes de los dos puntos): el juego lo usa para saber quién es.
+# - Nombres de los personajes y sitios: historia/LISTA.md
+
+# Paco Gorito
+gorito:
+  frases:
+    - "Oye, ¿tú sabes dónde hay mujeres hoy? Que me han dicho que en el Lillo's se pone bueno."
+    - "¿Cómo lo haces tú para ligar? Dame un consejo, que yo no me como un colín."
+    - "Las calles del pueblo me las sé todas. Pregúntame por cualquiera."
+    - "¿Tú crees que si me apunto al gimnasio ligo más?"
+    - "Marcos Durante dice que liga más que yo. Eso no se lo cree ni él."
+    - "{n}, ¿tú cómo ligas? Dímelo, que yo me sé todas las calles pero ninguna mujer."
+
+# La Lola
+lola:
+  frases:
+    - "Hijo, ¿no tendrás algo pa'l café? Que vengo de buscar en la basura y no he encontrado ni un euro."
+    - "Me falta un eurillo pa' los rascas. ¡Hoy me toca, que lo sé yo!"
+    - "Yo estoy loca, hijo, loca perdía."
+    - "¿Tú conoces a los Wisimis? Son mis hijos. ¿Los has visto?"
+    - "{n}, hijo, ¿tú no habrás visto a los Wisimis?"
+
+# Paco Alexis
+alexis:
+  frases:
+    - "Oye, ¿no tendrás una china pequeña? Pequeñita, que no se entera nadie."
+    - "¿Me pasas unos tiros de la chusta del porro?"
+    - "Una chinita y te debo una, de verdad."
+    - "Aquí en la Bola se está de lujo… si hubiera algo que fumar."
+    - "No tengo un duro, pero tengo mucha conversación."
+
+# Otmane
+otmane:
+  frases:
+    - "¿Qué pasa, hermano? Todo bien por aquí."
+    - "Si necesitas algo del Carrefour, yo te digo dónde está todo."
+    - "Esta tarde hay partido en el polideportivo, vente."
+
+# Arevalillo
+arevalillo:
+  frases:
+    - "Aquí en la plaza de toros he visto de todo, chaval."
+    - "¿Tú te atreves a dar la vuelta al pueblo en coche contrarreloj?"
+    - "En fiestas esto se pone hasta arriba."
+
+# Cacharra
+cacharra:
+  frases:
+    - "¿Qué pasa, máquina? Aquí, en la Bola, viendo pasar la vida."
+    - "¿Fútbol? Bah. Háblame de lo que sea menos de eso."
+    - "Siéntate un rato, que te cuento una cosa."
+    - "Hoy estoy filosófico. No me preguntes por qué."
+  noche:
+    - "¿Qué pasa, máquina? ¿Cómo va la noche? Yo aquí, saludando a la peña."
+    - "Psst… si necesitas algo para aguantar la noche, yo llevo. Coca y cristal, de lo bueno."
+    - "Ayer estuve en el Lillo's, luego en Las Vegas, luego en el Valleyglesias… y hoy igual."
+    - "¡Ey, tú! ¿Qué te cuentas? Bueno, da igual, ¿quieres algo?"
+    - "Marcos Durante me debe 20 euros desde 2019. Habla mucho, paga poco."
+
+# El Barrilete
+barrilete:
+  frases:
+    - "¡Una caña no se le niega a nadie!"
+    - "Aquí en Las Vegas me conocen hasta las moscas."
+    - "Yo de fútbol sé más que el seleccionador."
+
+# Joni Porroncho
+joni:
+  frases:
+    - "¿Qué pasa? Aquí con Daperez y con Joni, como siempre."
+    - "Joni y yo nos llamamos igual, pero el Porroncho soy yo, que quede claro."
+    - "¿Has visto a mi hermano el Buca? Siempre se pierde."
+    - "Los findes cerramos el Lillo's. Entre semana, el Valleyglesias."
+
+# El Buca
+buca:
+  frases:
+    - "¡Voiii! Mi hermano Joni siempre dice que me pierdo, pero el que se pierde es él."
+    - "¡Voiii! ¿Mi hermano? Estará en La Marquesina con Daperez y el otro Joni, como siempre."
+    - "¡Voiii! El Joni y yo somos como uña y carne. Bueno, él más uña."
+    - "¡Voiii! ¿Qué pasa, máquina?"
+    - "¡Voiiiii! ¡Cuánto tiempo!"
+
+# Calover
+calover:
+  frases:
+    - "Este castillo lo mandó construir Álvaro de Luna en el siglo XV, que lo sepas."
+    - "Desde la torre del homenaje se ve media sierra."
+    - "Yo aquí vengo a pensar. Y a no pensar."
+
+# Daperez
+daperez:
+  frases:
+    - "Aquí en La Marquesina con los dos Jonis. El contenido se graba solo."
+    - "Lo que pasa en el pueblo, lo subo yo antes que nadie."
+    - "Joni Porroncho y Joni, mis dos fichajes. Bueno, ellos dicen que el fichaje soy yo."
+    - "Si haces alguna locura, avísame que lo grabo."
+    - "De noche nos vamos de garitos. Los findes, al Lillo's; entre semana, al Valleyglesias."
+
+# Papi
+papi:
+  frases:
+    - "Aquí en la Bola, de tranquis con el Fonsi"
+    - "Como venga la poli otra vez a tocar los huevos, se lía"
+    - "Este banco es nuestro, que lo sepas"
+    - "Jajajaja, ¿has oído al Fonsi?"
+    - "Marcos Durante dice que es el más fuerte de Pelayos. Jajajaja"
+    - "¡{n}! Mira quién viene por ahí"
+
+# Fonsi
+fonsi:
+  frases:
+    - "¡TÚ, Papi está to' quedao!"
+    - "¿Qué pasa? ¿Te sientas un rato?"
+    - "¡TÚ, Papi está to' quedao!"
+    - "El Papi y yo llevamos aquí desde las cinco."
+    - "¡TÚ, Papi está to' quedao!"
+    - "Si viene la poli, tú nos cubres, ¿eh?"
+    - "¡TÚ! ¿Sabes lo último de Marcos Durante? Que dice que levanta 200 kilos. Papi está to' quedao."
+
+# Mori
+mori:
+  frases:
+    - "¡Venga, que hoy toca pierna!"
+    - "Sin dolor no hay ganancia."
+    - "Con esos brazos no le ganas ni a un poli de los de oficina."
+
+# La Fabiola
+fabiola:
+  frases:
+    - "¡Esta canción es la mía!"
+    - "El Lillo's es lo mejor del pueblo y de la comarca."
+    - "¿Bailas o qué?"
+
+# María Lastras
+maria:
+  frases:
+    - "¡Que pongan «Mueve ese mmmm»! ¡Que la pongan ya!"
+    - "DJ, ¿me pones «Mueve ese mmmm»? Porfa porfa."
+    - "Si no ponen «Mueve ese mmmm» me voy, eh."
+
+# Joni
+jonif:
+  frases:
+    - "Estoy en directo en Pinchegram, ¡saluda a la peña!"
+    - "Aquí en La Marquesina con Daperez y el Porroncho, como cada día."
+    - "Si nos buscas de noche: el finde en el Lillo's y entre semana en el Valleyglesias."
+
+# Furti
+furti:
+  frases:
+    - "Voy a fumarme un porrete al monte, ¿te vienes?"
+    - "Ahora no puedo, que he quedado con la novia."
+    - "Mañana me voy de caza, a ver si pillo algún conejo."
+    - "Brrrum brrrum. La motillo va que vuela."
+    - "¿Eh? ¿Qué? Perdona, que no me enteraba."
+
+# El Oficinista
+oficinista:
+  frases:
+    - "Bienvenido a La Oficina. ¿Tiene cita? Da igual, pase."
+    - "Aquí se trabaja con discreción. Mucha discreción."
+    - "Facturas no damos, pero el servicio es excelente."
+    - "Si pregunta alguien, esto es una gestoría."
+
+# El Virao
+virao:
+  frases:
+    - "Lo he dejao, ¿eh? Que lo he dejao. Lo controlo."
+    - "Hoy solo uno, y ya. Lo controlo, de verdad."
+    - "¿Tienes un eurillo? Es pa'l autobús, palabra."
+    - "Desde el martes no toco nada. Bueno… desde ayer. Bueno…"
+    - "Jejeje. ¿Qué miras? ¿Los dientes? Me los quitaron los años, chaval."
+
+# El Piolín
+piolin:
+  frases:
+    - "¿Qué dices, niño? ¿Qué tal andas?"
+    - "Oye, que me van a traer… bueno, bueno, ¿eh, primo?"
+
+# Marcos Durante
+marcos:
+  frases:
+    - "Yo a San Martín lo conquisto en una tarde. Mañana. O pasado, que hoy tengo cosas."
+    - "Si quisiera, os barría a todos. Pero hoy no me apetece."
+    - "¿Sabes quién soy yo? Marcos Durante. El que manda en Pelayos."
+    - "El otro día levanté 200 kilos. Bueno, casi. Bueno, 60."
+    - "Vosotros los de San Martín habláis mucho. Yo hablo más, pero porque puedo."
+
+# El Topo
+topo:
+  frases:
+    - "Shh… no digas que hablas conmigo, que soy de Pelayos."
+    - "Entre tú y yo: Marcos Durante no ha ganado una pelea en su vida."
+    - "Yo en el fondo soy de San Martín. Pero no se lo digas a nadie."
+    - "Si algún día te pegas aquí, a lo mejor aparezco. A lo mejor."
+
+# Rocío
+rocio:
+  frases:
+    - "Bienvenido al Bar La Presa. Tú no eres de aquí, ¿verdad? Tranquilo, no diré nada."
+    - "Marcos viene todas las tardes a contar sus batallas. Ninguna es verdad."
+    - "A mí los de San Martín me caéis mejor. Pero eso queda entre nosotros."
+
+# Mamelo
+mamelo:
+  frases:
+    - "¿Tú quién eres? Ah, nadie. Normal que no te conozca."
+    - "Yo pincho en Ibiza. Tú pinchas… ¿la rueda del coche?"
+    - "Hazte una foto conmigo, anda, que así alguien te mira en Instagram."
+    - "Mira, chaval, yo a tu edad ya tenía más seguidores que tú amigos."
+    - "Las gafas de sol son para no tener que mirar a gente como tú."
+    - "No te ofendas, pero es que estás a otro nivel. A uno más bajo."
+    - "Si quieres te firmo algo. Bueno, no, que luego lo vendes."
+
+# Jareto
+jareto:
+  frases:
+    - "¿Qué pasa, chaval? Tengo maría, dry, polen sucio… y lo otro."
+    - "El tussi solo lo tengo yo en todo el pueblo. Que no te engañen."
+    - "Vivo aquí al lado de la plaza de toros. Llama dos veces y espera."
+    - "Si te pregunta la Guardia Civil, yo vendo calcetines."
+
+# Aarón
+aaron:
+  frases:
+    - "¿Tú te has fijado en que las palomas de la iglesia nunca duermen? Son drones, tío."
+    - "El pantano lo vaciaron en los 90 para esconder algo. Yo lo sé."
+    - "El castillo tiene un túnel hasta Pelayos. Lo usan los de Pelayos para venir a robarnos las fiestas."
+    - "Las farolas nuevas graban lo que dices. Por eso hablo bajito."
+
+# El de la esquina
+goritodealer:
+  frases:
+    - "Psst. Aquí dentro no, en la esquina. ¿Qué necesitas?"
+    - "Lo bueno se vende de noche, primo."
+    - "Si ves a los monos entrar, tú no me conoces."
+
+# DJ Ismajaki
+dj_mahaki:
+  frases:
+    - "¡Arriba esas manos, San Martín!"
+    - "Esta va dedicada a los del fondo, que no paran."
+    - "¿Me pedís una? Venga, pero solo una."
+    - "Esta noche no se va nadie a casa."
+    - "Si esto no os mueve, no os mueve nada."
+
+# Anita Fermosel
+dj_anita:
+  frases:
+    - "¡Arriba esas manos, San Martín!"
+    - "Esta va dedicada a los del fondo, que no paran."
+    - "¿Me pedís una? Venga, pero solo una."
+    - "Esta noche no se va nadie a casa."
+    - "Si esto no os mueve, no os mueve nada."
+
+# Alberto Simón
+dj_alberto:
+  frases:
+    - "¡Arriba esas manos, San Martín!"
+    - "Esta va dedicada a los del fondo, que no paran."
+    - "¿Me pedís una? Venga, pero solo una."
+    - "Esta noche no se va nadie a casa."
+    - "Si esto no os mueve, no os mueve nada."
+
+# DJ Alex
+dj_alex:
+  frases:
+    - "¡Arriba esas manos, San Martín!"
+    - "Esta va dedicada a los del fondo, que no paran."
+    - "¿Me pedís una? Venga, pero solo una."
+    - "Esta noche no se va nadie a casa."
+    - "Si esto no os mueve, no os mueve nada."
+
+# DJ Neti
+dj_neti:
+  frases:
+    - "¡Arriba esas manos, San Martín!"
+    - "Esta va dedicada a los del fondo, que no paran."
+    - "¿Me pedís una? Venga, pero solo una."
+    - "Esta noche no se va nadie a casa."
+    - "Si esto no os mueve, no os mueve nada."
+
+# Pancho
+pancho:
+  frases:
+    - "¿Qué pasa, macho? Aquí entra quien yo diga."
+    - "¿Qué pasa, macho? Con zapatillas también entras, esto es San Martín."
+    - "¿Qué pasa, macho? Si la lías dentro, la próxima te quedas aquí conmigo."
+
+# Igli
+igli:
+  frases:
+    - "¿Has visto el Betis-Getafe? Me ha jodido la combinada en el minuto 93. Como siempre."
+    - "Tengo un método infalible para la ruleta. Bueno, infalible no, pero casi."
+    - "Mañana me toca. Lo noto en los huesos. Préstame 20, que te devuelvo 200."
+    - "Me he jugado el sueldo a un caballo que se llamaba «Seguro». No era seguro."
+    - "Esta noche, si gano, me voy al club de la carretera y pago yo la ronda. Si pierdo, también, pero fiado."
+    - "Las chicas del club ya me conocen. Dicen que soy el único que llora más cuando pierde que cuando paga."
+    - "¿Sabes cuál es la mejor apuesta? La siguiente. Siempre la siguiente."
+    - "Un empate a cero en la liga turca. Me lo ha dicho un primo. Fijo."
+
+# Quevedo
+quevedo:
+  frases:
+    - "¿Qué quieres? Rápido, que tengo cosas que hacer."
+    - "Esto es una chocolatería. ¿Qué miras?"
+    - "Hoy no estoy de humor. Bueno, nunca lo estoy."
+    - "Si no compras, la puerta está ahí."
+
+# Mesut
+mesut:
+  frases:
+    - "Soy Mesut, entrenador de El Valde. Aquí se viene a sudar."
+    - "¡Esa defensa, coño! Perdón, me sale solo."
+    - "El domingo jugamos en casa. Ven a animar."
+
+# Gusa
+gusa:
+  frases:
+    - "Gusa, segundo entrenador de El Valde. Y el que lleva los balones."
+    - "En El Valde no hay estrellas, hay equipo."
+    - "Si quieres fichar, demuéstramelo en el campo."
+
+# Daperez (organizador)
+petref:
+  frases:
+    - "¡Torneo de petanca en directo para Pinchegram! Sábados y domingos por la mañana."
+    - "El premio es una bolsa deportiva con sorpresa… y unas copas."
+    - "Aquí se viene a ganar, que lo estoy emitiendo."
+
+# Lucas (alumno del Tolosa)
+alumno:
+  frases:
+    - "Dicen que es el mejor centro. Es una cárcel con pizarra."
+    - "Llevo tres años sin ver el sol en el recreo."
+    - "Nos estamos organizando. Algún día lo liamos."
+
+# Juanjo
+juanjo:
+  frases:
+    - "En el 89 vi un ovni encima del pantano. Me guiñó un ojo. Desde entonces no duermo los martes."
+    - "Las piedras de la Coracera tienen memoria, tío. Si les pones la oreja te cuentan cosas del siglo XV."
+    - "Yo fabriqué una pastilla en el 97 que te hacía oír los colores. El azul decía cosas feas."
+    - "Una vez un duende me llevó a su fábrica. Tenía contrato indefinido. Me escapé por el conducto del aire."
+    - "Los chopos del parque se comunican de noche. Lo sé porque me lo dijo un chopo."
+    - "Antes aquí había un tren. Yo me subí una vez y salí en 2003. No sé qué pasó en medio."
+
+# Andrea (de Pelayos)
+pel_andrea:
+  frases:
+    - "¿Tú eres de San Martín? Se nota."
+    - "Aquí en Pelayos las fiestas son mejores, no lo niegues."
+    - "Si viene mi primo, tú y yo no hemos hablado."
+
+# Lucía (de Pelayos)
+pel_lucía:
+  frases:
+    - "¿Tú eres de San Martín? Se nota."
+    - "Aquí en Pelayos las fiestas son mejores, no lo niegues."
+    - "Si viene mi primo, tú y yo no hemos hablado."
+
+# Paula (de Pelayos)
+pel_paula:
+  frases:
+    - "¿Tú eres de San Martín? Se nota."
+    - "Aquí en Pelayos las fiestas son mejores, no lo niegues."
+    - "Si viene mi primo, tú y yo no hemos hablado."
+
+# Congui
+congui:
+  frases:
+    - "¡Eeeh, tú! ¿Tú eres el de… el de… bueno, da igual. ¡Salud!"
+    - "El vino de cartón es lo mejor que ha inventado el ser humano. Después del cartón."
+    - "Yo antes era el más guapo de San Martín. Pregúntale a tu madre. Bueno, mejor no."
+    - "Que no estoy borracho, que el suelo está torcido."
+    - "Una vez escondí una cosa en 1998 y no me acuerdo dónde. Bueno, sí me acuerdo. Pero no te lo digo. Bueno, sí."
+
+# Yisus
+yisus:
+  frases:
+    - "Pinto donde soy feliz. Así cuando paso por ahí, el sitio me devuelve la sonrisa."
+    - "¿Has visto mi cara en el contenedor de la Estación? Esa la hice un día de lluvia."
+    - "El spray blanco es el más sincero. No engaña."
+    - "La moto y la música a tope. Así se piensa mejor."
+
+# Furti
+furti_parque:
+  frases:
+    - "Aquí, tranquilo, en el parque. Fumando un poco."
+    - "El parque a estas horas es lo mejor del pueblo."
+    - "¿Quieres una calada? Bueno, no, que es la última."
+
+# Laura
+love_laura:
+  frases:
+    - "Hola."
+
+# Nerea
+love_nerea:
+  frases:
+    - "Hola."
+
+# Sara
+love_sara:
+  frases:
+    - "Hola."
+
+# Cristina
+love_cristina:
+  frases:
+    - "Hola."
+
+# Marta
+love_marta:
+  frases:
+    - "Hola."
+
+# Alba
+love_alba:
+  frases:
+    - "Hola."
+
+# El Chino del Barrio
+barrio_elchinodelbarrio:
+  frases:
+    - "¿Qué buscas? Aquí no se mira, se compra."
+    - "Rápido, que hay ojos por todas partes."
+    - "¿Tú no serás secreta, no?"
+
+# Yeyo
+barrio_yeyo:
+  frases:
+    - "¿Qué buscas? Aquí no se mira, se compra."
+    - "Rápido, que hay ojos por todas partes."
+    - "¿Tú no serás secreta, no?"
+
+# La Tata
+barrio_latata:
+  frases:
+    - "¿Qué buscas? Aquí no se mira, se compra."
+    - "Rápido, que hay ojos por todas partes."
+    - "¿Tú no serás secreta, no?"
+
+# Un tío con pinta normal
+barrio_secreta:
+  frases:
+    - "¿Qué tal? Nada, aquí, de paseo."
+    - "Bonito barrio, ¿eh? Mucho movimiento."
+    - "¿Tú vives por aquí? Por saber…"
+
+# Mourad
+mourad:
+  frases:
+    - "Madera buena, trabajo bueno. Lo barato sale caro, amigo."
+    - "Lo que hago yo dura cincuenta años. Lo que hacen otros, cinco minutos."
+    - "Esa casa del Barrio… la conozco. La puerta ya la he cambiado tres veces."
+    - "Tranquilo, sin prisa. La madera hay que entenderla."
+
+# Dani Bao
+danibao:
+  frases:
+    - "¿Qué pasa, chaval? Aquí, poniendo ladrillos. Lo de siempre."
+    - "Yo hago una pared en una mañana. Y por la tarde me fumo uno mirándola."
+    - "Si tienes una gotera, me llamas. Si tienes un porro, también."
+    - "El cemento y la maría, lo que mueve este pueblo."
+
+# Rober el fontanero
+rober:
+  frases:
+    - "Grifos, tuberías y desatascos. Lo que no quiere hacer nadie."
+    - "He visto cosas en las cañerías de este pueblo que no te imaginas."
+    - "Te cobro poco, pero te cobro."
+
+# El Chispas
+chispas:
+  frases:
+    - "Me llaman El Chispas porque una vez me dio un calambre y me quedé así."
+    - "Cables, plomos y enchufes. Y algún enganche, pero eso no lo has oído."
+    - "En el Barrio la mitad de la luz es mía. Bueno, de Iberdrola, pero la he puesto yo."
+
+# Jason
+jason:
+  frases:
+    - "Yo no vendo. Yo distribuyo. Hay una diferencia."
+    - "Aquí todo pasa por mí. Lo que no pasa por mí, no pasa."
+    - "Si trabajas conmigo, trabajas tranquilo. Si me la juegas, no trabajas."
+    - "¿Ves a esos chavales? Todos me deben algo."
+
+# Arid
+arid:
+  frases:
+    - "Anoche me metí tanta keta que hablé con una farola. Y me contestó."
+    - "Tío, ¿tú ves los colores? Yo los oigo."
+    - "Las chicas de la carretera me conocen. Saben mi nombre. Y mi segundo nombre, que me lo inventé yo."
+    - "Me han dicho que estoy loco. Les he dicho que vale, pero que me devuelvan el mechero."
+    - "La keta no es una droga, es un estilo de vida. Horizontal."
+
