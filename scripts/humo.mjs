@@ -4,6 +4,7 @@
 // Uso: node scripts/humo.mjs   (sirve el repo en un puerto libre; no hace falta compilar nada)
 // También falla si historia/*.yaml tiene algo mal (personaje o sitio que no existe, falta un dato...).
 // Con --lista escribe historia/LISTA.md (ids de personajes y sitios para quien escribe la historia).
+// Con --movil se prueba como en un teléfono (pantalla táctil): el pueblo se guarda de otra forma en la memoria.
 // Opcional: CHROMIUM=/ruta/al/chromium para usar otro navegador.
 import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
@@ -35,7 +36,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || undefined,
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
 });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage(process.argv.includes('--movil') ? { viewport: { width: 640, height: 320 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
 // en GitHub el navegador va sin tarjeta gráfica y muy lento: esperas largas
 page.setDefaultTimeout(180_000);
 page.on('pageerror', (e) => problemas.push(`Error de JavaScript: ${e.message}`));
