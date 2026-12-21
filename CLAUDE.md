@@ -23,14 +23,14 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
   Color real (sRGB) con tono de cine ACES (exposición .7). Las luces van ×π (`LI`). Las `CanvasTexture` salen ya en sRGB.
   Bloque 29: el cielo del momento se usa como entorno (reflejos de coches y modelos PBR). No cambies `renderer.setPixelRatio` a mano.
 - Modelos 3D (`.glb`): `gente/` (vecinos con animaciones, y sus texturas de piel en `gente/piel/`),
-  `coches/` (coches y policía; los del tráfico en `coches/calle/`, que carga `streetLoad()`; los de Said en `coches/said/`, que carga `realLoad()`: Policía Local, deportivo, 4x4, motos y patinete) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
+  `coches/` (coches y policía; los del tráfico en `coches/calle/`, que carga `streetLoad()`; los de Said en `coches/said/`, que carga `realLoad()`: todas las patrullas (Policía Local y Guardia Civil), deportivo, 4x4, motos y patinete) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
 - `fuentes/`: letras propias (Barlow Condensed y DM Serif Text, sin pedir nada a Google). `assets/`: imagen del título.
 - `CREDITOS.md`: de dónde sale cada recurso de fuera y su licencia. Si añades uno, apúntalo ahí (solo CC0, OFL, MIT o parecidas).
 - `nube/`: reglas de Firestore y configuración de Firebase (ver «Partida en la nube»).
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (ahora es `vw-v17` → `vw-v18`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v18` → `vw-v19`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
