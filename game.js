@@ -4811,6 +4811,7 @@ function policeCarUpgrade(c) {
   box.setFromObject(model); model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
   c.mesh.geometry = new THREE.BufferGeometry(); c.mesh.add(model); c.userDataPoliceModel = model;
 }
+const S2L = v => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
 function kcarGeo(color, kind) {
   const key = 'k' + color + kind; if (KCAR.geo[key]) return KCAR.geo[key];
   const src = KCAR.src[KCAR_MODEL[kind]]; src.computeBoundingBox(); // ojo: atributos intercalados, sin toNonIndexed() (falla en r128)
@@ -4821,7 +4822,8 @@ function kcarGeo(color, kind) {
     const i = idx ? idx.getX(j) : j;
     gb.p.push((p.getX(i) - (b.max.x + b.min.x) / 2) * sx, (p.getY(i) - b.min.y) * sy, (p.getZ(i) - (b.max.z + b.min.z) / 2) * sz);
     const nx = n.getX(i) / sx, ny = n.getY(i) / sy, nz = n.getZ(i) / sz, l = Math.hypot(nx, ny, nz) || 1; gb.n.push(nx / l, ny / l, nz / l);
-    const r = body.getX(i); if (r > 0) gb.c.push(Math.min(1, tint.r * r), Math.min(1, tint.g * r), Math.min(1, tint.b * r)); else gb.c.push(cA.getX(i), cA.getY(i), cA.getZ(i));
+    // los colores del modelo vienen en sRGB (como se veían con r128): se pasan a luz lineal, si no gomas y bajos salen casi blancos
+    const r = S2L(body.getX(i)); if (r > 0) gb.c.push(Math.min(1, tint.r * r), Math.min(1, tint.g * r), Math.min(1, tint.b * r)); else gb.c.push(S2L(cA.getX(i)), S2L(cA.getY(i)), S2L(cA.getZ(i)));
     gb.u.push(0, 0);
   }
   KCAR.top = Math.max(KCAR.top || 0, (b.max.y - b.min.y) * sy);
