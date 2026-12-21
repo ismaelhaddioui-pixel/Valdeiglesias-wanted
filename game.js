@@ -1274,7 +1274,7 @@ function makeCar(kind = 'civil', color) {
     car.lA = new THREE.Mesh(BOX, LB_OFF); car.lA.scale.set(.5, .14, .26); car.lA.position.x = -.3;
     car.lB = new THREE.Mesh(BOX, LB_OFF); car.lB.scale.set(.5, .14, .26); car.lB.position.x = .3;
     lb.add(car.lA, car.lB); mesh.add(lb); car.acc = 11; car.max = 36;
-    policeCarUpgrade(car);
+    policeCarUpgrade(car); if (REAL.ready) realPolice(car);
   }
   addPlates(car); cars.push(car);
   if (kind === 'civil' && !color) streetApply(car); // tráfico normal: coche de calle de verdad
@@ -4568,7 +4568,8 @@ function carEffects(dt) {
 }
 function explodeCar(c) {
   c.burnt = true; c.hp = 0; c.dead = true; c.noSteal = true; c.mode = 'parked'; c.vx = c.vz = 0;
-  c.mesh.geometry = carGeo2('#1c1c1c', 'civil');
+  c.mesh.geometry = carGeo2('#1c1c1c', 'civil'); c.mesh.material = c.bike ? matV : matCar; c.real = null; // chasis quemado de colores, sin textura
+  if (c.userDataPoliceModel && c.userDataPoliceModel.isObject3D) c.userDataPoliceModel.visible = false;
   const y = c.mesh.position.y; puff(fireMat, c.x, y + 1, c.z, 26, { s0: 1, s1: 2.4, vy0: 1, vy1: 6, life: .9, spread: 5, grow: 1.6 }); puff(smokeMat, c.x, y + 1.5, c.z, 14, { s0: 1.5, s1: 3, vy0: 1, vy1: 4, life: 3, spread: 2 });
   if (AC && S.snd) { const b = AC.createBuffer(1, AC.sampleRate * .9, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (AC.sampleRate * .25)); const s = AC.createBufferSource(); s.buffer = b; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; const g = AC.createGain(); g.gain.value = 1.1; s.connect(lp); lp.connect(g); g.connect(master); s.start(); }
   const dP = Math.hypot(player.x - c.x, player.z - c.z); camShake = Math.max(camShake, clamp(1.4 - dP / 40, 0, 1.2));
@@ -4810,7 +4811,7 @@ function kcarLoad() {
     names.forEach((n, i) => { let m = null; gs[i].scene.traverse(o => { if (o.isMesh) m = o; }); KCAR.src[n] = m.geometry; });
     KCAR.ready = true;
     scene.traverse(o => { const cg = o.isMesh && o.geometry.userData.cg; if (cg && !o.geometry.userData.kenney) o.geometry = carGeo2(cg[0], cg[1]); });
-    for (const c of cars) if (c.lA) c.lA.parent.position.y = KCAR.top + .06;
+    for (const c of cars) if (c.lA) c.lA.parent.position.y = c.realTop != null ? c.realTop : KCAR.top + .06;
   }).catch(e => console.warn('coches con modelo no disponibles', e));
 }
 // ============ coches de calle (Rally Cars Low Poly de Kayque Rotondo, CC0; ver CREDITOS.md) ============
@@ -4868,7 +4869,58 @@ function streetBake(g) {
 function streetApply(c) {
   if (!STREET.ready) { c.street = 0; return; }
   const m = pickM(STREET.list); c.mesh.geometry = m.geo; c.mesh.material = m.mat; c.street = 1;
+  if (REAL.ready) realCivil(c);
 }
+// ============ modelos de Said (coches/said/): patrullas, deportivo, 4x4, motos y patinete ============
+// Una malla con textura PBR cada uno. Se cargan después del pueblo y cambian a los que ya hay en la calle:
+// Policía Local (europea o blanca y negra), algún deportivo negro y 4x4 en el tráfico, y las motos de campo,
+// deportivas y patinetes. En el móvil van sin mapas de relieve ni de brillo para ahorrar memoria.
+var REAL = { ready: false, m: {} };
+const REAL_N = { policia_europea: 4.45, policia_bn: 4.45, deportivo_negro: 4.4, todoterreno_camuflaje: 4.5, moto_cross_azul: 0, moto_deportiva_azul: 0, patinete_electrico: 0 };
+const REAL_BIKE = { cross: 'moto_cross_azul', moto: 'moto_deportiva_azul', scooter: 'patinete_electrico' };
+function realLoad() {
+  if (!THREE.GLTFLoader || REAL.loading) return; REAL.loading = true;
+  const ld = new THREE.GLTFLoader(), names = Object.keys(REAL_N);
+  Promise.all(names.map(n => new Promise(ok => ld.load('coches/said/' + n + '.glb', g => ok(g), undefined, () => ok(null))))).then(gs => {
+    gs.forEach((g, i) => { if (g) { try { REAL.m[names[i]] = realBake(g, names[i]); } catch (e) { console.warn('modelo ' + names[i], e); } } });
+    REAL.ready = true; if (window.__game) Object.assign(window.__game, { REAL, realUse, realPolice, makeCar, placeCar: c => placeCar(c) });
+    for (const c of cars) { if (c.bike) realBike(c); else if (c.police) realPolice(c); else if (c.street) realCivil(c); }
+  });
+}
+function realBake(g, name) {
+  let o = null; g.scene.updateMatrixWorld(true); g.scene.traverse(x => { if (x.isMesh && !o) o = x; });
+  // los archivos van cuantizados (enteros de 16 bits): se pasan a decimales antes de mover y escalar, si no se recortan
+  const geo = new THREE.BufferGeometry(), src = o.geometry;
+  for (const [k, a] of Object.entries(src.attributes)) {
+    const f = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j);
+    geo.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  if (src.index) geo.setIndex(src.index.clone());
+  geo.applyMatrix4(o.matrixWorld); geo.computeBoundingBox();
+  const b = geo.boundingBox; let L = REAL_N[name];
+  if (!L) { // motos: del largo de las de antes, para que el asiento y la escala de siempre sigan valiendo
+    const kd = Object.keys(REAL_BIKE).find(k => REAL_BIKE[k] === name), ob = bikeGeo(kd, '#888'); ob.computeBoundingBox(); L = ob.boundingBox.max.z - ob.boundingBox.min.z; ob.dispose();
+  }
+  const k = L / (b.max.z - b.min.z);
+  geo.translate(-(b.max.x + b.min.x) / 2, -b.min.y, -(b.max.z + b.min.z) / 2); geo.scale(k, k, k); geo.computeBoundingSphere();
+  const m = o.material;
+  if (TOUCH) { for (const t of ['normalMap', 'roughnessMap', 'metalnessMap']) if (m[t]) { m[t].dispose(); m[t] = null; } m.metalness = .25; m.roughness = .45; }
+  m.envMap = matCar.envMap; m.envMapIntensity = matCar.envMapIntensity; STREET.mats.push(m); m.needsUpdate = true;
+  return { geo, mat: m, top: (b.max.y - b.min.y) * k };
+}
+function realUse(c, name) {
+  const r = REAL.m[name]; if (!r || c.burnt) return false;
+  c.mesh.geometry = r.geo; c.mesh.material = r.mat; c.real = name; return true;
+}
+function realPolice(c) {
+  if (c.kind !== 'pl' || c.real || !realUse(c, Math.random() < .6 ? 'policia_europea' : 'policia_bn')) return;
+  if (c.userDataPoliceModel && c.userDataPoliceModel.isObject3D) c.mesh.remove(c.userDataPoliceModel);
+  c.userDataPoliceModel = true; // que la patrulla de Kenney no se vuelva a poner encima
+  c.realTop = REAL.m[c.real].top - .02; if (c.lA) c.lA.parent.position.y = c.realTop;
+}
+function realCivil(c) { const r = Math.random(); if (r < .05) realUse(c, 'deportivo_negro'); else if (r < .1) realUse(c, 'todoterreno_camuflaje'); }
+function realBike(c) { const n = REAL_BIKE[c.bike]; if (n) realUse(c, n); }
 // Patrulla low-poly CC0 de Kenney, en una escena GLTF completa (ruedas y carrocería).
 function policeCarLoad() {
   if (!THREE.GLTFLoader || KCAR.policeLoading) return; KCAR.policeLoading = true;
@@ -6194,7 +6246,7 @@ function makeBike(kind) {
   const rider = riderMesh(kind); rider.visible = false; mesh.add(rider);
   const T = BIKE_T[kind];
   const car = { mesh, kind: 'bike', bike: kind, bikeName: T.n, rider, police: false, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, fw: 0, steer: 0, hp: 60, mode: 'parked', driver: false, acc: T.acc, max: T.max, stuck: 0, rev: 0, idle: 0, py: 0, keep: true };
-  cars.push(car); return car;
+  cars.push(car); if (REAL.ready) realBike(car); return car;
 }
 // en moto o patinete va tu propio personaje: sentado en el asiento con la postura de conducir, o de pie en el patinete
 var BIKE_SEAT = { scooter: { y: .19, z: -.08, pose: 'Scooter' }, ciclo: { y: .83, z: -.3, pose: 'Drive' }, cross: { y: .98, z: -.25, pose: 'Drive' }, moto: { y: .89, z: -.3, pose: 'Drive' } };
@@ -7843,7 +7895,7 @@ bikeGeo = function (kind, color) {
   for (const x of [-.23, .23]) b(x, r + .38, .52, 0, .07, .05, .06, col('#ffb52e'));
   return merge(P);
 };
-function rebuildBikes() { for (const c of cars) if (c.bike) { c.mesh.geometry = bikeGeo(c.bike, c.bikeColor || pickM(['#b71c1c', '#1a237e', '#111', '#ececec', '#f57c00', '#2e7d32'])); c.mesh.scale.setScalar(c.bike === 'scooter' ? 1.15 : 1.08); if (c.burnt) c.mesh.geometry = bikeGeo(c.bike, '#1c1c1c'); } }
+function rebuildBikes() { for (const c of cars) if (c.bike) { c.mesh.geometry = bikeGeo(c.bike, c.bikeColor || pickM(['#b71c1c', '#1a237e', '#111', '#ececec', '#f57c00', '#2e7d32'])); c.mesh.scale.setScalar(c.bike === 'scooter' ? 1.15 : 1.08); if (c.burnt) c.mesh.geometry = bikeGeo(c.bike, '#1c1c1c'); else if (c.real) realUse(c, c.real); } }
 
 // ---------- La Marquesina (antes La Marquesina) ----------
 function renameMarquesina() { if (POI.corredera) POI.corredera.name = 'La Marquesina'; }
@@ -9749,7 +9801,7 @@ async function boot() {
   const go = $('go');
   try {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
-    skinLoad(); kcarLoad(); policeCarLoad(); streetLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
+    skinLoad(); kcarLoad(); policeCarLoad(); streetLoad(); realLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
     const res = await fetch('data.json'); const data = await res.json();
     try { await cargarHistoria(); } catch (e) { histErr('historia', e.message); } // historia/*.yaml (bloque 28)
     $('load').textContent = 'Levantando casas…';
