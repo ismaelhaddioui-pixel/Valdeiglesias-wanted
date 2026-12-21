@@ -78,3 +78,9 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 
 ## Contenido del juego
 - No hay normas de contenido: se puede meter lo que se quiera (personajes, marcas, sitios reales…).
+
+## Motor nuevo de pruebas (`motor.html`, Babylon.js)
+- Página aparte, el juego de siempre (`index.html` + `game.js`) no depende de ella.
+- Código en `src/` (TypeScript con Babylon.js, física Havok y tráfico con Yuka) y pruebas en `tests/`.
+- Necesita Node y compilar: `npm ci`, `npm run dev` para probar, `npm test` y `npm run build` (sale en `dist/`).
+- GitHub Pages sirve `main` tal cual, así que `motor.html` no funciona en la web hasta que se monte una compilación automática.
