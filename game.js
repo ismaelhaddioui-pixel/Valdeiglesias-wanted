@@ -628,7 +628,7 @@ function buildWorld(data) {
     return ok;
   };
   const chunks = new Map();
-  const getB = (x, z) => { const k = Math.floor(x / 220) + ',' + Math.floor(z / 220); let B = chunks.get(k); if (!B) { B = { wall: {}, roof: new GB(), det: new GB(), cx: (Math.floor(x / 220) + .5) * 220, cz: (Math.floor(z / 220) + .5) * 220 }; for (const f in FAC) B.wall[f] = { up: new GB(), gr: new GB() }; chunks.set(k, B); } return B; };
+  const getB = (x, z) => { const k = Math.floor(x / 220) + ',' + Math.floor(z / 220); let B = chunks.get(k); if (!B) { B = { wall: {}, roof: new GB(), det: new GB(), kit: new GB(), cx: (Math.floor(x / 220) + .5) * 220, cz: (Math.floor(z / 220) + .5) * 220 }; for (const f in FAC) B.wall[f] = { up: new GB(), gr: new GB() }; chunks.set(k, B); } return B; };
   for (const b of real) {
     if (!tryPlace(b, false)) continue;
     const d = Math.hypot(b.x - OLD.x, b.z - OLD.z);
@@ -698,11 +698,12 @@ function buildWorld(data) {
       }
     }
   }
+  buildKit(); // balcones, persianas, rejas… cuando ya están todos los edificios
   for (const B of chunks.values()) {
     const ms = [];
     for (const k in B.wall) { ms.push(addMesh(B.wall[k].up, matFac[k].up), addMesh(B.wall[k].gr, matFac[k].gr)); }
     ms.push(addMesh(B.roof, matRoof), addMesh(B.det, matV));
-    chunkList.push({ x: B.cx, z: B.cz, ms: ms.filter(Boolean) });
+    chunkList.push({ x: B.cx, z: B.cz, ms: ms.filter(Boolean), kit: addMesh(B.kit, matV) });
   }
 
   // --- farolas y mobiliario ---
@@ -807,6 +808,68 @@ function pickFac(d) {
   if (d < 650) return r < .15 ? 'granito' : r < .55 ? 'cal' : r < .8 ? 'ocre' : 'ladrillo';
   return r < .5 ? 'cal' : r < .75 ? 'ocre' : 'ladrillo';
 }
+// ---------- kit de fachada: lo que hace que una casa parezca de verdad ----------
+// Alféizares, persianas, balcones con barandilla, aires acondicionados, rejas, cornisa y zócalo.
+// Van encima de las ventanas pintadas (arriba una cada ~3,2 m por planta; abajo puerta y ventana con reja cada ~6,4 m).
+const KITQ = [];
+function bInside(b, x, z) {
+  if (b.real) { let c = false; const P = b.real; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
+  const lx = (x - b.x) * b.c + (z - b.z) * b.s, lz = -(x - b.x) * b.s + (z - b.z) * b.c; return Math.abs(lx) < b.hw && Math.abs(lz) < b.hd;
+}
+function buildKit() {
+  const IRON = col('#26282b'), SILL = col('#ddd6c8'), ZOC = col('#8f887d'), AC = col('#e4e4df'), CAJ = col('#d8d3c8');
+  const PERS = ['#d9d3c3', '#ece9e1', '#6e4c33', '#b9b2a2', '#8a6a4a'].map(col);
+  const hsh = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+  let nW = 0;
+  for (const [b, B, A, Bp, ground, gTop, top, uu, ug, y0] of KITQ) {
+    const ex = Bp[0] - A[0], ez = Bp[2] - A[2], L = Math.hypot(ex, ez); if (L < 2.4) continue;
+    const c = ex / L, s = ez / L; let nx = s, nz = -c; // normal hacia fuera
+    const mx = (A[0] + Bp[0]) / 2, mz = (A[2] + Bp[2]) / 2;
+    if (bInside(b, mx + nx * .3, mz + nz * .3)) { nx = -nx; nz = -nz; }
+    // medianera: si justo delante hay otra casa, esta pared no se ve
+    let hid = false; const qx = mx + nx * 1.6, qz = mz + nz * 1.6;
+    bGrid.each(qx - .5, qz - .5, qx + .5, qz + .5, o => { if (o !== b && !hid && bInside(o, qx, qz)) hid = true; });
+    if (hid) continue;
+    const K = B.kit, at = (t, off) => [A[0] + ex * t + nx * off, A[2] + ez * t + nz * off];
+    const box = (t, off, y, hw, h, hd, cc, ss, colr) => { const [x, z] = at(t, off); K.box(x, y, z, hw, h, hd, cc, ss, colr); };
+    const along = (t, off, y, hw, h, hd, colr) => box(t, off, y, hw, h, hd, c, s, colr);   // pieza a lo largo de la pared
+    const across = (t, off, y, hw, h, hd, colr) => box(t, off, y, hd, h, hw, c, s, colr);  // pieza perpendicular
+    const hb = hsh(b.x, b.z, 1), gran = b.type === 'granito';
+    const balc = b.fl >= 2 && hb < (b.type === 'cal' || b.type === 'ocre' ? .5 : .3);
+    const pers = PERS[Math.floor(hsh(b.x, b.z, 2) * PERS.length)], persOn = !balc && hsh(b.x, b.z, 3) < .65;
+    // cornisa y zócalo a lo largo de toda la pared
+    along(.5, .14, top - .24, L / 2 + .12, .24, .16, gran ? col('#a9a193') : col('#ebe5d8'));
+    if (!gran) along(.5, .035, y0, L / 2, ground + .85 - y0, .035, ZOC);
+    // pisos de arriba
+    const nUp = Math.round((top - gTop) / 3.1);
+    for (let f = 0; f < nUp; f++) for (let i = 0; i < uu; i++) {
+      const t = (i + .5) / uu, yb = gTop + f * 3.1, h1 = hsh(b.x + i, b.z + f, 4); nW++;
+      along(t, .1, yb + .86, .56, .07, .12, SILL);                                    // alféizar
+      if (balc) {
+        along(t, .34, yb + .78, .78, .12, .34, SILL);                                 // losa del balcón
+        K.face([at(t - .78 / L, .68), at(t + .78 / L, .68), at(t + .78 / L, 0), at(t - .78 / L, 0)].map(([x, z]) => [x, yb + .78, z]), SILL, null, [mx, yb, mz]); // por debajo
+        along(t, .66, yb + 1.78, .78, .05, .02, IRON);                                // pasamanos
+        along(t, .66, yb + 1.0, .78, .04, .015, IRON);                                // barra baja
+        for (const k of [-.74, -.37, 0, .37, .74]) along(t + k / L, .66, yb + .9, .014, .9, .014, IRON); // barrotes
+        for (const k of [-.76, .76]) across(t + k / L, .34, yb + 1.76, .34, .04, .015, IRON);           // laterales
+      } else if (persOn) {
+        const dn = .25 + h1 * .9;                                                     // persiana medio bajada
+        along(t, .045, yb + 2.48 - dn, .47, dn, .03, pers);
+        along(t, .07, yb + 2.48, .52, .22, .07, CAJ);                                 // cajón
+      }
+      if (h1 > .93 && b.fl >= 2) across(t + .95 / L, .2, yb + 1.25, .17, .5, .38, AC); // aire acondicionado
+    }
+    // planta baja: reja 3D en la ventana pintada
+    const nG = Math.floor(ug);
+    for (let i = 0; i < nG; i++) {
+      const t = (i + .73) / ug; if (t * L < .8 || (1 - t) * L < .8) continue;
+      along(t, .1, ground + .88, .64, .07, .13, SILL);
+      for (const k of [-.5, -.25, 0, .25, .5]) along(t + k / L, .09, ground + .93, .012, 1.42, .012, IRON);
+      along(t, .09, ground + 1.3, .55, .03, .012, IRON); along(t, .09, ground + 1.98, .55, .03, .012, IRON);
+    }
+  }
+  KITQ.length = 0; window.__kitWin = nW;
+}
 function bldGeom(b, B) {
   const { x, z, hw, hd, c, s } = b;
   const [mn, mx] = footMinMax(x, z, hw, hd, c, s);
@@ -820,6 +883,7 @@ function bldGeom(b, B) {
     const gTop = ground + 3.1;
     W.gr.face([P(ax, y0, az), P(bx, y0, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[0, (y0 - ground) / 3.1], [ug, (y0 - ground) / 3.1], [ug, 1], [0, 1]], ref);
     if (top > gTop + .05) W.up.face([P(ax, gTop, az), P(bx, gTop, bz), P(bx, top, bz), P(ax, top, az)], tcol, [[0, 0], [uu, 0], [uu, (top - gTop) / 3.1], [0, (top - gTop) / 3.1]], ref);
+    KITQ.push([b, B, P(ax, 0, az), P(bx, 0, bz), ground, gTop, top, uu, ug, y0]);
   };
   if (b.real) {
     const pts = b.real;
@@ -2857,7 +2921,7 @@ function populate() {
   if (peds.length < maxP) { const r = spawnPoint(15, 150, false); if (r) { const p = newPed(); pedOnSeg(p, r); peds.push(p); } }
   for (const c of cars) c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) < 420;
   const vd = S.hq ? 1100 : 700;
-  for (const ch of chunkList) { const v = Math.hypot(ch.x - player.x, ch.z - player.z) < vd; for (const m of ch.ms) m.visible = v; }
+  for (const ch of chunkList) { const d = Math.hypot(ch.x - player.x, ch.z - player.z), v = d < vd; for (const m of ch.ms) m.visible = v; if (ch.kit) ch.kit.visible = d < (TOUCH ? 300 : 420); }
 }
 function parkCars() {
   let n = 0;
