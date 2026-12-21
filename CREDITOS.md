@@ -14,3 +14,8 @@ Todo lo que viene de fuera es gratis y de uso libre.
 - «Car Kit» de Kenney (https://kenney.nl/assets/car-kit), licencia CC0 1.0. Están en `coches/`.
   Cada modelo se pasó a una sola malla con el color en los vértices (como los coches que ya tenía el juego)
   y se marcó la chapa para pintarla del color de cada coche.
+
+## Edificios reales
+
+- Plantas y número de plantas: Dirección General del Catastro (INSPIRE, municipio 28133), en `data.json` → `cat`.
+  Reutilización libre citando la fuente.

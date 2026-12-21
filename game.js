@@ -497,7 +497,7 @@ function buildWorld(data) {
 
   // --- edificios reales de OpenStreetMap (si hay) ---
   const real = [];
-  if (data.buildings) for (const ring of data.buildings) {
+  if (data.buildings && !data.cat) for (const ring of data.buildings) { // con el Catastro ya no hacen falta
     const pts = []; for (let i = 0; i < ring.length; i += 2) pts.push([ring[i], ring[i + 1]]);
     if (pts.length < 3) continue;
     let cx = 0, cz = 0; for (const [x, z] of pts) { cx += x; cz += z; } cx /= pts.length; cz /= pts.length;
@@ -547,6 +547,42 @@ function buildWorld(data) {
     b.fl = d < 350 ? (R() < .6 ? 2 : 3) : R() < .6 ? 1 : 2;
     b.type = pickFac(d); addBld(b); bldGeom(b, getB(b.x, b.z));
   }
+  // --- edificios del Catastro: planta y número de plantas de verdad (data.cat, en decímetros) ---
+  // Lo que cae en la calzada o la acera se recorta en tiras; plazas, monumentos y El Barrio se respetan.
+  const catCells = new Set(), cellK = (x, z) => Math.floor(x / 60) + ',' + Math.floor(z / 60);
+  if (data.cat) {
+    const clear = (x, z, m) => { let ok = true; segGrid.each(x - 9, z - 9, x + 9, z + 9, s => { if (!ok) return; const px = x - s.ax, pz = z - s.az, t = clamp(px * s.dx + pz * s.dz, 0, s.len); if (Math.hypot(px - s.dx * t, pz - s.dz * t) < s.w / 2 + m) ok = false; }); return ok; };
+    const boxFree = (b) => { const P = (lx, lz) => [b.x + lx * b.c - lz * b.s, b.z + lx * b.s + lz * b.c]; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]]) { const [x, z] = P(u * b.hw * .97, v * b.hd * .97); if (!clear(x, z, 1.15)) return false; } return true; };
+    const minRect = (pts, cx, cz) => { let best = null; for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length], l = Math.hypot(bx - ax, bz - az); if (l < .5) continue; const c = (bx - ax) / l, s = (bz - az) / l; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of pts) { const lx = (x - cx) * c + (z - cz) * s, lz = -(x - cx) * s + (z - cz) * c; x0 = Math.min(x0, lx); x1 = Math.max(x1, lx); z0 = Math.min(z0, lz); z1 = Math.max(z1, lz); } const a = (x1 - x0) * (z1 - z0); if (!best || a < best.a) best = { a, c, s, x0, x1, z0, z1 }; } if (!best) return null; const mx = (best.x0 + best.x1) / 2, mz = (best.z0 + best.z1) / 2; return { x: cx + mx * best.c - mz * best.s, z: cz + mx * best.s + mz * best.c, hw: (best.x1 - best.x0) / 2, hd: (best.z1 - best.z0) / 2, c: best.c, s: best.s }; };
+    // tiras de ~4 m a lo largo del lado largo: en cada una, lo que ocupa la planta de verdad
+    const strips = (pts, o) => { const L = pts.map(([x, z]) => [(x - o.x) * o.c + (z - o.z) * o.s, -(x - o.x) * o.s + (z - o.z) * o.c]); const alongX = o.hw >= o.hd, half = alongX ? o.hw : o.hd, n = Math.max(1, Math.round(half * 2 / 4)), out = [];
+      for (let k = 0; k < n; k++) { const a0 = -half + 2 * half * k / n, a1 = -half + 2 * half * (k + 1) / n; let lo = 1e9, hi = -1e9;
+        for (const a of [a0 + .05, (a0 + a1) / 2, a1 - .05]) for (let i = 0; i < L.length; i++) { const p = L[i], q = L[(i + 1) % L.length], pa = alongX ? p[0] : p[1], qa = alongX ? q[0] : q[1]; if ((pa - a) * (qa - a) > 0 || pa === qa) continue; const t = (a - pa) / (qa - pa), b = alongX ? p[1] + (q[1] - p[1]) * t : p[0] + (q[0] - p[0]) * t; lo = Math.min(lo, b); hi = Math.max(hi, b); }
+        if (hi - lo < .8) continue; const ma = (a0 + a1) / 2, mb = (lo + hi) / 2, lx = alongX ? ma : mb, lz = alongX ? mb : ma;
+        out.push({ x: o.x + lx * o.c - lz * o.s, z: o.z + lx * o.s + lz * o.c, hw: alongX ? (a1 - a0) / 2 : (hi - lo) / 2, hd: alongX ? (hi - lo) / 2 : (a1 - a0) / 2, c: o.c, s: o.s }); }
+      return out; };
+    const corners = (b) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [b.x + u * b.hw * b.c - v * b.hd * b.s, b.z + u * b.hw * b.s + v * b.hd * b.c]);
+    let nCat = 0;
+    for (const row of data.cat) {
+      const pts = []; for (let i = 1; i + 1 < row.length; i += 2) pts.push([row[i] / 10, row[i + 1] / 10]);
+      if (pts.length < 3) continue;
+      let area = 0, cx = 0, cz = 0; for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length]; area += ax * bz - bx * az; cx += ax; cz += az; }
+      area = Math.abs(area) / 2; cx /= pts.length; cz /= pts.length; if (area < 9) continue;
+      catCells.add(cellK(cx, cz));
+      if (NOBUILD.some(pg => inPoly(cx, cz, pg)) || barrioKeep(cx, cz, 0) || zones.some(zn => Math.hypot(cx - zn.x, cz - zn.z) < zn.r)) continue;
+      const o = minRect(pts, cx, cz); if (!o || o.hw < .8 || o.hd < .8) continue;
+      const d = Math.hypot(o.x - OLD.x, o.z - OLD.z), fl = clamp(row[0] || 1, 1, 6), type = pickFac(d);
+      const parts = strips(pts, o), keep = parts.filter(boxFree); if (!keep.length) continue;
+      const whole = keep.length === parts.length;
+      if (whole && area / (4 * o.hw * o.hd) > .9) { const b = Object.assign(o, { fl, type, chalet: d > 650 }); addBld(b); bldGeom(b, getB(b.x, b.z)); nCat++; continue; } // casi rectangular: tejado a dos aguas
+      if (whole) { // planta irregular: paredes por el contorno real y azotea; choques con las tiras
+        const b = Object.assign({}, o, { real: pts, fl, type }); bldGeom(b, getB(b.x, b.z));
+        for (const st of keep) { st.fl = fl; st.type = type; st.top = b.top; st.base = b.base; st.part = true; addBld(st); } nCat++; continue;
+      }
+      for (const st of keep) { const b = Object.assign(st, { real: corners(st), fl, type }); addBld(b); bldGeom(b, getB(b.x, b.z)); } nCat++; // recortado por la calle
+    }
+    console.log('Catastro:', nCat, 'edificios');
+  }
   const BTYPES = new Set(['residential', 'tertiary', 'secondary', 'primary', 'unclassified', 'living_street', 'pedestrian', 'trunk']);
   const order = segs.filter(s => BTYPES.has(s.type)).sort((a, b) => Math.hypot(a.ax - OLD.x, a.az - OLD.z) - Math.hypot(b.ax - OLD.x, b.az - OLD.z));
   for (const s of order) {
@@ -564,6 +600,7 @@ function buildWorld(data) {
         const set = s.w / 2 + 1.9 + (core ? 0 : mid ? rr(0, 2.5) : rr(2, 6));
         const cx = s.ax + s.dx * (t + fw / 2) + nx * (set + dep / 2), cz = s.az + s.dz * (t + fw / 2) + nz * (set + dep / 2);
         const b = { x: cx, z: cz, hw: fw / 2, hd: dep / 2, c: s.dx, s: s.dz, front: -side };
+        if (catCells.has(cellK(cx, cz))) { t += fw; continue; } // ahí ya están las casas de verdad
         if (tryPlace(b)) {
           b.fl = core ? (R() < .5 ? 2 : R() < .75 ? 3 : 1) : mid ? (R() < .55 ? 2 : 1) : (R() < .75 ? 1 : 2);
           b.type = pickFac(dc); b.chalet = !mid;
@@ -696,7 +733,8 @@ function bldGeom(b, B) {
   if (b.real) {
     const pts = b.real;
     for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length]; const lA = [(ax - x) * c + (az - z) * s, -(ax - x) * s + (az - z) * c], lB = [(bx - x) * c + (bz - z) * s, -(bx - x) * s + (bz - z) * c]; wall(lA[0], lA[1], lB[0], lB[1]); }
-    B.roof.face(pts.map(([px, pz]) => [px, top + .02, pz]), WHITE, 'auto', [x, top - 5, z]);
+    const tri = THREE.ShapeUtils.triangulateShape(pts.map(([px, pz]) => new THREE.Vector2(px, pz)), []);
+    for (const [i0, i1, i2] of tri) B.roof.face([i0, i1, i2].map(i => [pts[i][0], top + .02, pts[i][1]]), WHITE, 'auto', [x, top - 5, z]);
     return;
   }
   const cs = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
@@ -1084,8 +1122,10 @@ function personMesh(shirt, skin, pant, hair, opt = {}) {
 function updKnees() {
   SKIN.frame++; const now = performance.now(); SKIN.dt = Math.min(.1, (now - (SKIN.t || now)) / 1000); SKIN.t = now;
   for (let i = PEOPLE.length - 1; i >= 0; i--) {
-    const g = PEOPLE[i]; if (!g.parent) { PEOPLE.splice(i, 1); continue; } if (!g.visible) continue;
-    if (g.userData.sk) { if (g.position.distanceToSquared(camera.position) < (TOUCH ? 6400 : 14400) || g.parent !== scene) skinPose(g, SKIN.dt); continue; }
+    const g = PEOPLE[i]; if (!g.parent) { PEOPLE.splice(i, 1); continue; }
+    const sk = g.userData.sk;
+    if (sk) { const near = skinNear(g); if (near !== sk.on) skinSet(g, near); if (near) { skinPose(g, SKIN.dt); continue; } }
+    if (!g.visible) continue;
     const [l1, l2] = g.userData.legs, [k1, k2] = g.userData.knees, [a1, a2] = g.userData.arms;
     const far = g.position.distanceToSquared(camera.position) > (TOUCH ? 7225 : 12100) && g.parent === scene; if (far !== g.userData.far) { g.userData.far = far; a1.visible = a2.visible = l1.visible = l2.visible = !far; }
     if (far) continue;
@@ -1094,7 +1134,7 @@ function updKnees() {
 }
 
 function animWalk(g, ph, amp, punchT = 0) {
-  if (g.userData.sk) { const w = g.userData.walk || (g.userData.walk = {}); w.ph = ph; w.amp = amp; w.punch = punchT; w.f = SKIN.frame; }
+  if (g.userData.sk && g.userData.sk.on) { const w = g.userData.walk || (g.userData.walk = {}); w.ph = ph; w.amp = amp; w.punch = punchT; w.f = SKIN.frame; }
   const [l1, l2] = g.userData.legs, [a1, a2] = g.userData.arms;
   l1.rotation.x = Math.sin(ph) * amp; l2.rotation.x = -Math.sin(ph) * amp;
   a1.rotation.x = -Math.sin(ph) * amp * .8;
@@ -1137,25 +1177,37 @@ function skinGeo(name, L) {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return SKIN.geo[key] = g;
 }
-function skinUpgrade(g) {
-  if (!SKIN.ready || g.userData.sk || !g.userData.look) return;
+function skinUpgrade(g) { if (SKIN.ready && g.userData.look && !g.userData.sk) g.userData.sk = { on: false }; }
+// el cuerpo animado solo existe mientras la persona está cerca y se ve: los huesos cuestan aunque no se dibujen
+function skinBuild(g) {
   const L = g.userData.look, o = L[4] || {}, h = skinHash(L.slice(0, 4).join('') + (o.cap || ''));
   const fem = o.mujer !== undefined ? o.mujer : (o.cap || o.belt ? false : h % 3 === 0); // de uniforme o con gorra: hombre
   const name = o.modelo || (o.belt ? 'policia' : fem ? SKIN_M[h % SKIN_M.length] : SKIN_H[h % SKIN_H.length]);
   const M = SKIN.models[name], root = THREE.SkeletonUtils.clone(M.root); let mesh = null;
-  root.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
+  root.traverse(q => { if (q.isSkinnedMesh) mesh = q; });
   mesh.geometry = skinGeo(name, L); mesh.material = SKIN.mat; mesh.castShadow = true; mesh.frustumCulled = false;
-  root.scale.multiplyScalar(M.k); g.add(root);
-  for (const ch of g.children) if (ch !== root && ch.isMesh) ch.visible = false;
-  for (const l of g.userData.legs.concat(g.userData.arms)) l.visible = false;
-  const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  root.scale.multiplyScalar(M.k);
+  const bones = {}; root.traverse(q => { if (q.isBone) bones[q.name] = q; });
   const mixer = new THREE.AnimationMixer(root), act = {};
   for (const k of ['Idle', 'Walk', 'Run', 'Punch_Right']) if (SKIN.clips[k]) { act[k] = mixer.clipAction(SKIN.clips[k]); act[k].play(); act[k].weight = 0; }
   // las piernas y brazos viejos: [0] es el lado derecho del personaje (x negativa), [1] el izquierdo
-  g.userData.sk = { root, mixer, act, bones, idle: Math.random() * 2, map: [
+  Object.assign(g.userData.sk, { root, mixer, act, bones, idle: Math.random() * 2, map: [
     [g.userData.legs[0], bones['UpperLeg.R']], [g.userData.legs[1], bones['UpperLeg.L']],
     [g.userData.knees[0], bones['LowerLeg.R']], [g.userData.knees[1], bones['LowerLeg.L']],
-    [g.userData.arms[0], bones['UpperArm.R']], [g.userData.arms[1], bones['UpperArm.L']]] };
+    [g.userData.arms[0], bones['UpperArm.R']], [g.userData.arms[1], bones['UpperArm.L']]] });
+}
+function skinSet(g, on) {
+  const k = g.userData.sk; k.on = on;
+  if (on) { if (!k.root) skinBuild(g); g.add(k.root); } else if (k.root) g.remove(k.root);
+  for (const ch of g.children) if (ch !== k.root && ch.isMesh) ch.visible = !on;
+  for (const l of g.userData.legs.concat(g.userData.arms)) l.visible = !on;
+  g.userData.far = undefined; // que updKnees vuelva a decidir qué piezas viejas se ven
+}
+var _skV = new THREE.Vector3();
+function skinNear(g) {
+  if (!g.visible) return false;
+  const p = g.parent === scene ? g.position : g.getWorldPosition(_skV);
+  return p.distanceToSquared(camera.position) < (TOUCH ? 4900 : 10000);
 }
 var _skQ = new THREE.Quaternion(), _skP = new THREE.Quaternion(), _skR = new THREE.Quaternion(), _skA = new THREE.Vector3();
 function skinPose(g, dt) {
@@ -6258,6 +6310,26 @@ function placeDoor(id, x, z, label, short, act, sign, color = 'rgba(20,90,160,.8
   const sp = textSprite(sign, .75, '#fff', color); sp.position.y = 2.6; g.add(sp); g.position.set(p.x, hgt(p.x, p.z), p.z); scene.add(g); d.g = g; return d;
 }
 function moveDoor(id, x, z) { const d = DOORS.find(dd => dd.id === id); if (!d) return; const p = roadPointNear({ x, z }); d.x = p.x; d.z = p.z; DOORS_POS[id] = p; if (d.g) d.g.position.set(p.x, hgt(p.x, p.z), p.z); const q = POI['d_' + id]; if (q) { q.x = p.x; q.z = p.z; q.rp = p; } return d; }
+
+// Las puertas de los locales se ponen en la acera más cercana a su dirección real. Si con las casas del
+// Catastro alguna queda dentro de una pared, se corre por la acera hasta el primer hueco libre.
+function fixDoors() {
+  const inside = (b, x, z, r) => { const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; return Math.abs(lx) < b.hw + r && Math.abs(lz) < b.hd + r; };
+  const blocked = (x, z) => { let hit = false; bGrid.each(x - 2, z - 2, x + 2, z + 2, b => { if (!hit && b.fl && inside(b, x, z, .5)) hit = true; }); return hit; };
+  let moved = 0;
+  for (const d of DOORS) {
+    if (d.room || !d.id || d.x === undefined || !blocked(d.x, d.z)) continue;
+    const r = nearSeg(d.x, d.z, 30); if (!r) continue;
+    let done = false;
+    for (let k = 1; k <= 16 && !done; k++) for (const sg of [1, -1]) {
+      const p = roadPointNear({ x: d.x + r.s.dx * k * 1.5 * sg, z: d.z + r.s.dz * k * 1.5 * sg });
+      if (blocked(p.x, p.z)) continue;
+      moveDoor(d.id, p.x, p.z); const q = POI['d_' + d.id]; if (q) { q.x = p.x; q.z = p.z; q.rp = DOORS_POS[d.id]; }
+      moved++; done = true; break;
+    }
+  }
+  if (moved) console.log('Puertas corridas para no quedar dentro de una casa:', moved);
+}
 const HAC_MENU = [['Cochinillo asado', 45, 100], ['Solomillo de ternera', 38, 80], ['Vino reserva de la tierra', 25, 10, 'cubata'], ['Postre de la casa', 12, 20]];
 function hacienda() {
   openDlg({ name: 'Maître de la Hacienda La Coracera', text: 'Bienvenido a la Hacienda La Coracera. ¿Qué desea el señor? Aquí se viene a comer bien… y a pagar bien.',
@@ -8967,6 +9039,7 @@ async function boot() {
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
     spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
     $('load').textContent = segs.length + ' tramos de calle · ' + blds.length + ' edificios';
