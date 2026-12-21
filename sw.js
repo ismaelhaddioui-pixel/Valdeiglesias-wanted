@@ -3,7 +3,7 @@
 // - Three.js, efectos, voces e iconos: primero la copia guardada (no cambian casi nunca).
 // - La música de la radio NO pasa por aquí: Safari necesita pedir los MP3 por trozos (Range).
 // Si cambias la lista de archivos básicos, sube el número de CACHE para que se renueve.
-const CACHE = 'vw-v5';
+const CACHE = 'vw-v6';
 const CORE = ['./', 'index.html', 'game.js', 'data.json', 'voz/map.js', 'lib/three.min.js', 'lib/GLTFLoader.js', 'lib/SkeletonUtils.js', 'lib/iconos.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -40,7 +40,7 @@ self.addEventListener('fetch', e => {
     const p = url.pathname;
     if (p.includes('/music/')) return;
     if (req.mode === 'navigate' || /\/(index\.html|game\.js|data\.json|map\.js|manifest\.webmanifest)$/.test(p) || p.endsWith('/')) { e.respondWith(networkFirst(req)); return; }
-    if (/\/(lib|sfx|voz|icons|gente|coches|tex)\//.test(p)) { e.respondWith(cacheFirst(req)); return; }
+    if (/\/(lib|sfx|voz|icons|gente|coches|tex|arboles)\//.test(p)) { e.respondWith(cacheFirst(req)); return; }
     return;
   }
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') e.respondWith(staleWhileRevalidate(req));

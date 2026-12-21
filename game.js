@@ -308,6 +308,55 @@ const grassTex = canvasTex(128, 128, g => { g.fillStyle = '#5f8a3a'; g.fillRect(
 
 // ---------- fotos de verdad (Poly Haven, CC0; ver CREDITOS.md) ----------
 // Se dibujan dentro de las mismas texturas de antes: las fachadas siguen con sus ventanas, puertas y rejas.
+// ---------- árboles de verdad (EZ-Tree, MIT; ver CREDITOS.md) ----------
+// Cerca del jugador se ve el modelo con ramas y hojas; lejos se queda la copa sencilla de siempre.
+const TSP = [];
+const ARB = { ready: false, kinds: {}, low: null, cap: 700 };
+const ARB_OF = ['roble', 'roble', 'pino', 'roble', 'fresno']; // encina, parque alto, pino piñonero, parque, avenida
+function arbLoad(crowns, pines, trunks) {
+  if (!THREE.GLTFLoader) return;
+  const L = new THREE.GLTFLoader(), names = ['roble', 'fresno', 'pino'];
+  Promise.all(names.map(n => new Promise(ok => L.load('arboles/' + n + '.glb', g => ok([n, g]), undefined, () => ok([n, null]))))).then(rs => {
+    for (const [n, g] of rs) {
+      if (!g) continue;
+      const box = new THREE.Box3().setFromObject(g.scene), parts = [];
+      g.scene.updateMatrixWorld(true);
+      g.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const m0 = o.material; if (m0.map) m0.map.encoding = THREE.LinearEncoding; // el juego pinta sin corrección de color
+        const leaf = m0.alphaTest > 0 || m0.transparent;
+        const mt = new THREE.MeshLambertMaterial({ map: m0.map, alphaTest: leaf ? .5 : 0, side: leaf ? THREE.DoubleSide : THREE.FrontSide, color: leaf ? 0xd8e6c0 : 0xffffff });
+        const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
+        const im = new THREE.InstancedMesh(geo, mt, ARB.cap); im.count = 0; im.castShadow = true; im.frustumCulled = false; scene.add(im); parts.push(im);
+      });
+      ARB.kinds[n] = { parts, h: box.max.y - box.min.y, y0: box.min.y, n: 0 };
+    }
+    ARB.low = { crowns, pines, trunks }; ARB.ready = Object.keys(ARB.kinds).length > 0;
+    if (ARB.ready) { arbUpd(); setInterval(arbUpd, 400); }
+  });
+}
+const ARB_ZERO = new THREE.Matrix4().makeScale(0, 0, 0), arbM = new THREE.Matrix4(), arbQ = new THREE.Quaternion(), arbV = new THREE.Vector3(), arbS = new THREE.Vector3(), arbE = new THREE.Euler();
+function arbUpd() {
+  if (!ARB.ready || !running) return;
+  const R2 = (TOUCH ? 110 : 170) ** 2, px = player.x, pz = player.z, L = ARB.low; let lowDirty = false;
+  for (const n in ARB.kinds) ARB.kinds[n].n = 0;
+  for (const t of TSP) {
+    const K = ARB.kinds[ARB_OF[t.k]];
+    const near = !!K && !S.inside && (t.x - px) ** 2 + (t.z - pz) ** 2 < R2 && K.n < ARB.cap;
+    if (near !== !!t.near) { // cambiar entre copa sencilla y árbol de verdad
+      if (near) { t.mt = t.mt || new THREE.Matrix4(); L.trunks.getMatrixAt(t.ti, t.mt); L.trunks.setMatrixAt(t.ti, ARB_ZERO); const C = t.ci >= 0 ? L.crowns : L.pines, j = t.ci >= 0 ? t.ci : t.pi; t.mc = t.mc || new THREE.Matrix4(); C.getMatrixAt(j, t.mc); C.setMatrixAt(j, ARB_ZERO); }
+      else { L.trunks.setMatrixAt(t.ti, t.mt); if (t.ci >= 0) L.crowns.setMatrixAt(t.ci, t.mc); else L.pines.setMatrixAt(t.pi, t.mc); }
+      t.near = near; lowDirty = true;
+    }
+    if (!near) continue;
+    const k = t.h / K.h;
+    arbM.compose(arbV.set(t.x, t.y - K.y0 * k - .15, t.z), arbQ.setFromEuler(arbE.set(0, t.r, 0)), arbS.set(k, k, k));
+    for (const im of K.parts) im.setMatrixAt(K.n, arbM);
+    K.n++;
+  }
+  for (const n in ARB.kinds) { const K = ARB.kinds[n]; for (const im of K.parts) { im.count = K.n; im.instanceMatrix.needsUpdate = true; } }
+  if (lowDirty) for (const o of [L.trunks, L.crowns, L.pines]) o.instanceMatrix.needsUpdate = true;
+}
 function photoTextures() {
   const names = ['empedrado', 'revoco', 'granito', 'ladrillo', 'tejado', 'asfalto', 'acera', 'tierra', 'hierba'];
   Promise.all(names.map(n => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'tex/' + n + '.webp'; }))).then(ims => {
@@ -343,6 +392,15 @@ const maskUp = canvasTex(256, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0,
 const maskGr = canvasTex(512, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.fillRect(333, 67, 86, 110); g.fillStyle = '#555'; g.fillRect(92, 42, 76, 30); });
 const matFac = {}; for (const k in facTex) matFac[k] = { up: mat({ map: facTex[k].up, emissiveMap: maskUp, emissive: 0x000000 }), gr: mat({ map: facTex[k].gr, emissiveMap: maskGr, emissive: 0x000000 }) };
 const matLamp = new THREE.MeshBasicMaterial({ vertexColors: true });
+// chapa de coche: brillo del sol y reflejo suave del cielo
+const carEnv = canvasTex(256, 128, g => {
+  const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#5f8fd0'); gr.addColorStop(.45, '#cfe2f4'); gr.addColorStop(.5, '#f4ead8'); gr.addColorStop(.56, '#8a7a62'); gr.addColorStop(1, '#3d3428');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 9; i++) { const x = Math.random() * 256, w = 20 + Math.random() * 50; g.fillRect(x, 52 + Math.random() * 8, w, 4 + Math.random() * 6); } // edificios y nubes en el horizonte
+});
+carEnv.mapping = THREE.EquirectangularReflectionMapping;
+const matCar = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x555555, envMap: carEnv, combine: THREE.MixOperation, reflectivity: .22 });
+
 
 function addMesh(gb, m, cast = true, recv = true) { if (gb.empty) return null; const me = gb.mesh(m); me.castShadow = cast; me.receiveShadow = recv; scene.add(me); return me; }
 
@@ -708,18 +766,21 @@ function buildWorld(data) {
     if (k === 2) { // pino piñonero: copa ancha y plana
       const s = rr(2.6, 4.2), th = rr(4, 7);
       m.compose(V(x, y + th / 2, z), Q, V(1.2, th, 1.2)); trunks.setMatrixAt(i, m);
-      m.compose(V(x, y + th + .5, z), Q.setFromEuler(E.set(0, rr(0, 3), 0)), V(s, s, s)); pines.setMatrixAt(np, m); pines.setColorAt(np++, col('#4e6b35').multiplyScalar(rr(.8, 1.1))); return;
+      const ry = rr(0, 3); m.compose(V(x, y + th + .5, z), Q.setFromEuler(E.set(0, ry, 0)), V(s, s, s)); pines.setMatrixAt(np, m); pines.setColorAt(np++, col('#4e6b35').multiplyScalar(rr(.8, 1.1)));
+      TSP.push({ x, y, z, k, h: (th + s * .9) * 1.05, r: ry, ti: i, ci: -1, pi: np - 1 }); return;
     }
     const s = k === 4 ? rr(1.6, 2.2) : k === 3 ? rr(1.7, 2.5) : k === 1 ? rr(2.2, 3.2) : rr(1.8, 2.8);
     const th = k === 1 ? 3 : k === 3 || k === 4 ? 2.5 : 1.4;
     m.compose(V(x, y + th / 2, z), Q.set(0, 0, 0, 1), V(1, th, 1)); trunks.setMatrixAt(i, m);
-    m.compose(V(x, y + th + s * .7, z), Q.setFromEuler(E.set(0, rr(0, 3), 0)), V(s, s * (k === 1 ? 1.3 : .82), s));
+    const ry = rr(0, 3); m.compose(V(x, y + th + s * .7, z), Q.setFromEuler(E.set(0, ry, 0)), V(s, s * (k === 1 ? 1.3 : .82), s));
+    TSP.push({ x, y, z, k, h: (th + s * (k === 1 ? 2.6 : 1.7)) * 1.05, r: ry, ti: i, ci: nc, pi: -1 });
     crowns.setMatrixAt(nc, m); crowns.setColorAt(nc++, col(k === 0 ? '#5b6b3c' : k === 1 ? '#3e5b2e' : '#55753a').multiplyScalar(rr(.85, 1.1)));
     if (Math.hypot(x, z) < 1700) addCirc(x, z, .45, y + th + 2);
   });
   crowns.count = nc; pines.count = np;
   if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true; if (pines.instanceColor) pines.instanceColor.needsUpdate = true;
   for (const o of [crowns, pines, trunks]) { o.castShadow = true; scene.add(o); }
+  arbLoad(crowns, pines, trunks);
   // berrocales de granito
   const rockG = new THREE.DodecahedronGeometry(1, 0);
   const rk = new THREE.InstancedMesh(rockG, new THREE.MeshLambertMaterial({ color: 0xffffff, map: stoneTex }), rocks.length * 2);
@@ -976,7 +1037,7 @@ const cars = [];
 function makeCar(kind = 'civil', color) {
   const c = color || (kind === 'gc' || kind === 'pl' ? '#f4f4f0' : pickM(CAR_COLORS));
   const vk = kind === 'civil' ? (Math.random() < .14 ? 'van' : pickM(['civil', 'civil', 'hatch', 'hatch', 'suv'])) : kind;
-  const mesh = new THREE.Mesh(carGeo2(c, vk), matV); mesh.castShadow = true; mesh.rotation.order = 'YXZ'; scene.add(mesh);
+  const mesh = new THREE.Mesh(carGeo2(c, vk), matCar); mesh.castShadow = true; mesh.rotation.order = 'YXZ'; scene.add(mesh);
   const car = { mesh, kind, police: kind === 'gc' || kind === 'pl', x: 0, z: 0, yaw: 0, vx: 0, vz: 0, fw: 0, steer: 0, hp: 100, mode: 'parked', driver: false, acc: vk === 'van' ? 6.5 : 9, max: vk === 'van' ? 26 : 34, stuck: 0, rev: 0, idle: 0, py: 0 };
   if (car.police) {
     const lb = new THREE.Group(); lb.position.y = 1.5;
@@ -2311,12 +2372,12 @@ function updDayNight(dt) {
   const t = clockT / DAY_LEN, ang = t * 6.2832, el = -Math.cos(ang);
   const day = clamp((el + .12) / .4, 0, 1); nightK = 1 - day;
   const dusk = clamp(1 - Math.abs(el) / .25, 0, 1);
-  SUNDIR.set(Math.sin(ang) * .8, Math.max(.18, el), .38).normalize();
-  sun.intensity = .85 * day + .32 * nightK; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#fff1d8'), day)); hemi.intensity = .52 + .25 * day;
-  hemi.color.copy(tmpCol.set('#8fa6dd').lerp(col('#dfeaff'), day)); hemi.groundColor.copy(tmpCol.set('#4a4a5a').lerp(col('#7d6a4c'), day));
+  SUNDIR.set(Math.sin(ang) * .8, clamp(el, .18, .62), .38).normalize(); // sol nunca muy alto: sombras largas todo el día
+  sun.intensity = 1.18 * day + .32 * nightK; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = .5 + .12 * day;
+  hemi.color.copy(tmpCol.set('#8fa6dd').lerp(col('#c6dcff'), day)); hemi.groundColor.copy(tmpCol.set('#4a4a5a').lerp(col('#6e5a3e'), day));
   const U = scene.userData.sky.material.uniforms;
   U.top.value.copy(C_NIGHT.top).lerp(C_DAY.top, day); U.mid.value.copy(C_NIGHT.mid).lerp(C_DAY.mid, day).lerp(C_DUSK, dusk * .55); U.bot.value.copy(C_NIGHT.bot).lerp(C_DAY.bot, day).lerp(C_DUSK, dusk * .35);
-  if (!S.inside) scene.fog.color.copy(U.mid.value);
+  if (!S.inside) scene.fog.color.copy(U.mid.value).lerp(tmpCol.set('#f0dcc0'), .3 * day); // bruma cálida
   if (lampGlow) lampGlow.material.opacity = nightK;
   if (stars) stars.material.opacity = nightK * .9;
   const em = nightK * .85; for (const k in matFac) { matFac[k].up.emissive.setRGB(em, em * .82, em * .5); matFac[k].gr.emissive.setRGB(em, em * .82, em * .5); }

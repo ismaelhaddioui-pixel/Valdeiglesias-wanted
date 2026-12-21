@@ -28,3 +28,8 @@ Todo lo que viene de fuera es gratis y de uso libre.
 ## Iconos (Lucide, ISC)
 
 - https://lucide.dev, licencia ISC (libre, también para uso comercial). Solo los iconos que usa el juego, en `lib/iconos.js`.
+
+## Árboles (EZ-Tree, MIT)
+
+- Generados con EZ-Tree de Daniel Greenheck (https://github.com/dgreenheck/ez-tree, licencia MIT), presets
+  roble, fresno y pino, aligerados. Cortezas de Poly Haven y TextureCan (CC0). Están en `arboles/`.
