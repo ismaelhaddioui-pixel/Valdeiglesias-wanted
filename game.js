@@ -6447,7 +6447,7 @@ renderInv = function () {
     for (const w of W_ORDER) { if (w !== 'puno' && !S.weap[w]) continue; const W = WEAP[w];
       cards += `<li class="icard${S.eq === w ? ' on' : ''}" data-eq="${w}"><i>${ico(W.ic)}</i><b>${W.n}</b><small>${W.gun ? S.ammo + ' balas' : W.mult ? 'Cuerpo a cuerpo ×' + W.mult : w === 'taser' ? 'Aturde' : 'Lo de toda la vida'}</small></li>`; }
   } else for (const id of Object.keys(S.inv)) { const it = ITEMS[id]; if (!it || (it.k || 'otro') !== invTab && !(invTab === 'otro' && !CAT[it.k])) continue;
-    cards += `<li class="icard" data-use="${id}"><i>${ico(ICON[id] || 'package')}</i><b>${esc(it.n)}</b><small>×${S.inv[id]} · toca para usar</small></li>`; }
+    cards += `<li class="icard" data-use="${id}"><i>${ico(ICON[id] || 'package')}</i><b>${String(it.n).replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]))}</b><small>×${S.inv[id]} · toca para usar</small></li>`; }
   L.innerHTML = `<li class="itabs">${tabs}</li>` + (cards || `<li class="iempty">No llevas nada de esto.</li>`);
   L.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { invTab = b.dataset.tab; renderInv(); });
   L.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => { equip2(b.dataset.eq); renderInv(); });
