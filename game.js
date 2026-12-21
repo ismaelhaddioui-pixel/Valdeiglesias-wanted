@@ -789,9 +789,11 @@ function buildWorld(data) {
   // --- vegetación y berrocales ---
   const spots = [], rocks = [], vines = [];
   const realTrees = !!(data.trees && data.trees.length);
+  // el campo de fútbol (ver «polideportivo») va limpio: ni árboles ni piedras dentro ni en la banda
+  const campo = (x, z) => Math.abs(x - POI.deportes.x) < 46 + 4 && Math.abs(z - POI.deportes.z) < 29 + 4;
   if (realTrees) for (let i = 0; i + 2 < data.trees.length; i += 3) { // árboles de verdad, sacados de la ortofoto
     const x = data.trees[i] / 10, z = data.trees[i + 1] / 10, r = data.trees[i + 2] / 10, d = Math.hypot(x - OLD.x, z - OLD.z);
-    if (!okRoad(x, z)) continue;
+    if (!okRoad(x, z) || campo(x, z)) continue;
     let inB = false; bGrid.each(x - .5, z - .5, x + .5, z + .5, b => { if (!inB && bInside(b, x, z)) inB = true; }); if (inB) continue;
     const n = Math.sin(x * .004 + 1) * Math.cos(z * .005) + Math.sin(x * .011 - z * .007) * .4;
     spots.push([x, z, d < 650 ? (((x * 7 + z * 3) | 0) % 3 === 0 ? 4 : 3) : n > .45 ? 2 : 0, r]);
@@ -808,7 +810,7 @@ function buildWorld(data) {
   }
   for (let i = 0; i < 4200; i++) {
     const a = rr(0, 6.28), d = rr(200, 1650), x = OLD.x + Math.cos(a) * d, z = OLD.z + Math.sin(a) * d;
-    if (!okRoad(x, z)) continue;
+    if (!okRoad(x, z) || campo(x, z)) continue;
     let inB = false; bGrid.each(x - 3, z - 3, x + 3, z + 3, () => inB = true); if (inB) continue;
     const n = Math.sin(x * .004 + 1) * Math.cos(z * .005) + Math.sin(x * .011 - z * .007) * .4;
     if (n > .55) { if (!realTrees) spots.push([x, z, 2]); }          // pinar
