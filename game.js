@@ -1075,18 +1075,18 @@ function drawMapImage() {
   bounds.ox = bounds.x0 - pad; bounds.oz = bounds.z0 - pad;
   const c = document.createElement('canvas'); c.width = Math.min(w, 4096); c.height = Math.min(h, 4096);
   const g = c.getContext('2d');
-  g.fillStyle = '#3d4f3b'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#1d1a2e'; g.fillRect(0, 0, c.width, c.height);
   const X = x => (x - bounds.ox) * MS, Z = z => (z - bounds.oz) * MS;
-  g.fillStyle = '#3f7fa6'; g.beginPath(); g.ellipse(X(LAKE.x), Z(LAKE.z), LAKE.rx * MS * 1.08, LAKE.rz * MS * 1.08, 0, 0, 7); g.fill();
-  g.fillStyle = '#6a7564';
+  g.fillStyle = '#2d5d9c'; g.beginPath(); g.ellipse(X(LAKE.x), Z(LAKE.z), LAKE.rx * MS * 1.08, LAKE.rz * MS * 1.08, 0, 0, 7); g.fill();
+  g.fillStyle = '#2b2740';
   for (const b of blds) { g.save(); g.translate(X(b.x), Z(b.z)); g.rotate(Math.atan2(b.s, b.c)); g.fillRect(-b.hw * MS, -b.hd * MS, b.hw * 2 * MS, b.hd * 2 * MS); g.restore(); }
   g.lineCap = 'round';
   for (const pass of [0, 1]) for (const s of segs) {
-    g.strokeStyle = pass ? (s.type === 'pedestrian' ? '#c9b48e' : /trunk|primary|secondary/.test(s.type) ? '#f2f0e6' : '#d6d3c8') : '#1d241c';
+    g.strokeStyle = pass ? (s.type === 'pedestrian' ? '#7e76a8' : /trunk|primary|secondary/.test(s.type) ? '#f1eeff' : '#b8b1d9') : '#110f1c';
     g.lineWidth = (s.w + (pass ? 0 : 3)) * MS * 1.6;
     g.beginPath(); g.moveTo(X(s.ax), Z(s.az)); g.lineTo(X(s.bx), Z(s.bz)); g.stroke();
   }
-  for (const k in POI) { const p = POI[k]; if (p.kind === 'park') { g.fillStyle = '#5f8f3f'; g.beginPath(); g.arc(X(p.x), Z(p.z), 28 * MS, 0, 7); g.fill(); } }
+  for (const k in POI) { const p = POI[k]; if (p.kind === 'park') { g.fillStyle = '#1f4a3c'; g.beginPath(); g.arc(X(p.x), Z(p.z), 28 * MS, 0, 7); g.fill(); } }
   mapImg = c;
 }
 
@@ -2930,22 +2930,22 @@ function findRoute(x0, z0, x1, z1) {
 // ============ radar y mapa ============
 const rad = $('radar'), rg = rad.getContext('2d');
 // bordes oscurecidos y la N en una chapa (lo usan las dos versiones de drawRadar)
-function radarEdge(W, r, R2) {
-  if (!radarEdge.vg) { radarEdge.vg = rg.createRadialGradient(W / 2, W / 2, W * .3, W / 2, W / 2, W / 2); radarEdge.vg.addColorStop(0, 'rgba(0,0,0,0)'); radarEdge.vg.addColorStop(1, 'rgba(0,0,0,.55)'); }
-  rg.fillStyle = radarEdge.vg; rg.beginPath(); rg.arc(W / 2, W / 2, W / 2, 0, 7); rg.fill();
-  const nx = W / 2 + Math.sin(r) * R2, nz = W / 2 - Math.cos(r) * R2;
+function radarEdge(W, r, R2, H) {
+  H = H || W; // el norte va pegado al borde del rectángulo
+  const sx = Math.sin(r), sz = -Math.cos(r), k = Math.min((W / 2 - 16) / Math.max(1e-3, Math.abs(sx)), (H / 2 - 16) / Math.max(1e-3, Math.abs(sz)));
+  const nx = W / 2 + sx * k, nz = H / 2 + sz * k;
   rg.fillStyle = '#0b0d12'; rg.strokeStyle = 'rgba(255,255,255,.55)'; rg.lineWidth = 2; rg.beginPath(); rg.arc(nx, nz, 15, 0, 7); rg.fill(); rg.stroke();
   rg.fillStyle = '#ffd23f'; rg.fillText('N', nx, nz + 1);
 }
 function drawRadar() {
-  const W = 300, sc = 1.2;
-  rg.save(); rg.clearRect(0, 0, W, W); rg.beginPath(); rg.arc(W / 2, W / 2, W / 2, 0, 7); rg.clip();
-  rg.fillStyle = '#3d4f3b'; rg.fillRect(0, 0, W, W);
-  rg.translate(W / 2, W / 2); rg.rotate(camS.yaw - Math.PI); rg.scale(sc, sc);
+  const W = rg.canvas.width, H = rg.canvas.height, sc = 1.2;
+  rg.save(); rg.clearRect(0, 0, W, H);
+  rg.fillStyle = '#1d1a2e'; rg.fillRect(0, 0, W, H);
+  rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - Math.PI); rg.scale(sc, sc);
   const px = (player.x - bounds.ox) * MS, pz = (player.z - bounds.oz) * MS;
   if (mapImg) rg.drawImage(mapImg, -px, -pz);
   const B = (x, z, c, r = 5) => { rg.fillStyle = c; rg.beginPath(); rg.arc((x - bounds.ox) * MS - px, (z - bounds.oz) * MS - pz, r, 0, 7); rg.fill(); rg.strokeStyle = '#000'; rg.lineWidth = 1; rg.stroke(); };
-  if (route && route.length > 1) { rg.strokeStyle = '#ffd23f'; rg.lineWidth = 4; rg.lineJoin = 'round'; rg.beginPath(); route.forEach((n, i) => { const x = (n.x - bounds.ox) * MS - px, z = (n.z - bounds.oz) * MS - pz; i ? rg.lineTo(x, z) : rg.moveTo(x, z); }); rg.stroke(); }
+  if (route && route.length > 1) { rg.strokeStyle = '#ffaccb'; rg.lineWidth = 4; rg.lineJoin = 'round'; rg.beginPath(); route.forEach((n, i) => { const x = (n.x - bounds.ox) * MS - px, z = (n.z - bounds.oz) * MS - pz; i ? rg.lineTo(x, z) : rg.moveTo(x, z); }); rg.stroke(); }
   if (!S.mission) for (const id in markers) B(markers[id].x, markers[id].z, '#ffd23f', 6);
   const t = target() || customRoute; if (t) B(t.x, t.z, '#ffd23f', 8);
   if (S.quests.wisimis === 1) for (const w of wisimis) if (!w.found) B(w.x, w.z, '#ff9f1a', 6);
@@ -2956,11 +2956,11 @@ function drawRadar() {
   for (const c of cars) if (c.police && Math.hypot(c.x - player.x, c.z - player.z) < 260) B(c.x, c.z, (performance.now() / 250 | 0) % 2 ? '#2b6bff' : '#ff3030', 5);
   for (const b of brawlers) if (b.st !== 'down') B(b.x, b.z, '#ff3030', 3);
   rg.restore();
-  rg.save(); rg.translate(W / 2, W / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
+  rg.save(); rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
   rg.fillStyle = '#fff'; rg.strokeStyle = '#000'; rg.lineWidth = 2; rg.beginPath(); rg.moveTo(0, -12); rg.lineTo(8, 9); rg.lineTo(0, 4); rg.lineTo(-8, 9); rg.closePath(); rg.fill(); rg.stroke();
   rg.restore();
   const r = camS.yaw - Math.PI, R2 = W / 2 - 18; rg.font = '700 24px Barlow Condensed, Arial Narrow, sans-serif'; rg.textAlign = 'center'; rg.textBaseline = 'middle';
-  radarEdge(W, r, R2);
+  radarEdge(W, r, R2, H);
 }
 function toggleMap() {
   const o = $('ovMap'); o.classList.toggle('on'); if (o.classList.contains('on')) { if (document.pointerLockElement) document.exitPointerLock(); renderMapSearch(); } if (!o.classList.contains('on') || !mapImg) return;
@@ -6152,14 +6152,14 @@ function updPerf(dt) {
 // radar recortado y a 20 fps
 drawRadar = function () {
   radarT++; if (radarT % 3 && !$('ovMap').classList.contains('on')) return;
-  const W = 300, sc = 1.2, R = 190;
-  rg.save(); rg.clearRect(0, 0, W, W); rg.beginPath(); rg.arc(W / 2, W / 2, W / 2, 0, 7); rg.clip();
-  rg.fillStyle = '#3d4f3b'; rg.fillRect(0, 0, W, W);
-  rg.translate(W / 2, W / 2); rg.rotate(camS.yaw - Math.PI); rg.scale(sc, sc);
+  const W = rg.canvas.width, H = rg.canvas.height, sc = 1.2, R = 190;
+  rg.save(); rg.clearRect(0, 0, W, H);
+  rg.fillStyle = '#1d1a2e'; rg.fillRect(0, 0, W, H);
+  rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - Math.PI); rg.scale(sc, sc);
   const px = (player.x - bounds.ox) * MS, pz = (player.z - bounds.oz) * MS;
   if (mapImg) { const sx = Math.max(0, px - R), sy = Math.max(0, pz - R), sw = Math.min(mapImg.width - sx, 2 * R), sh = Math.min(mapImg.height - sy, 2 * R); if (sw > 0 && sh > 0) rg.drawImage(mapImg, sx, sy, sw, sh, sx - px, sy - pz, sw, sh); }
   const B = (x, z, c, r = 5) => { const X = (x - bounds.ox) * MS - px, Z = (z - bounds.oz) * MS - pz; if (Math.abs(X) > R || Math.abs(Z) > R) return; rg.fillStyle = c; rg.beginPath(); rg.arc(X, Z, r, 0, 7); rg.fill(); rg.strokeStyle = '#000'; rg.lineWidth = 1; rg.stroke(); };
-  if (route && route.length > 1) { rg.strokeStyle = '#ffd23f'; rg.lineWidth = 4; rg.lineJoin = 'round'; rg.beginPath(); route.forEach((n, i) => { const x = (n.x - bounds.ox) * MS - px, z = (n.z - bounds.oz) * MS - pz; i ? rg.lineTo(x, z) : rg.moveTo(x, z); }); rg.stroke(); }
+  if (route && route.length > 1) { rg.strokeStyle = '#ffaccb'; rg.lineWidth = 4; rg.lineJoin = 'round'; rg.beginPath(); route.forEach((n, i) => { const x = (n.x - bounds.ox) * MS - px, z = (n.z - bounds.oz) * MS - pz; i ? rg.lineTo(x, z) : rg.moveTo(x, z); }); rg.stroke(); }
   if (!S.mission) for (const id in markers) B(markers[id].x, markers[id].z, '#ffd23f', 6);
   const t = target() || customRoute; if (t) B(t.x, t.z, '#ffd23f', 8);
   if (S.quests.wisimis === 1) for (const w of wisimis) if (!w.found) B(w.x, w.z, '#ff9f1a', 6);
@@ -6170,11 +6170,11 @@ drawRadar = function () {
   for (const c of cars) if (c.police) B(c.x, c.z, (performance.now() / 250 | 0) % 2 ? '#2b6bff' : '#ff3030', 5);
   for (const b of brawlers) if (b.st !== 'down') B(b.x, b.z, '#ff3030', 3);
   rg.restore();
-  rg.save(); rg.translate(W / 2, W / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
+  rg.save(); rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
   rg.fillStyle = '#fff'; rg.strokeStyle = '#000'; rg.lineWidth = 2; rg.beginPath(); rg.moveTo(0, -12); rg.lineTo(8, 9); rg.lineTo(0, 4); rg.lineTo(-8, 9); rg.closePath(); rg.fill(); rg.stroke();
   rg.restore();
   const r = camS.yaw - Math.PI, R2 = W / 2 - 18; rg.font = '700 24px Barlow Condensed, Arial Narrow, sans-serif'; rg.textAlign = 'center'; rg.textBaseline = 'middle';
-  radarEdge(W, r, R2);
+  radarEdge(W, r, R2, H);
 };
 
 

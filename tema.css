@@ -1,0 +1,110 @@
+/* Tema "GTA VI" de Valdeiglesias Wanted: azul noche, crema y rosa, letra condensada en mayúsculas.
+   Va al final del documento para pisar los estilos anteriores sin tocar la lógica del juego.
+   Fuentes propias en fuentes/ (Barlow Condensed y DM Serif Text, licencia OFL), sin pedir nada a Google. */
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(fuentes/barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fuentes/barlow-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(fuentes/barlow-800.woff2) format("woff2")}
+/* los títulos que pedían Anton salen ahora en Barlow Condensed 800 */
+@font-face{font-family:Anton;font-display:swap;src:url(fuentes/barlow-800.woff2) format("woff2")}
+@font-face{font-family:"DM Serif Text";font-style:italic;font-display:swap;src:url(fuentes/dmserif-italic.woff2) format("woff2")}
+
+:root{
+  --noche:#211d30; --noche2:#2c2742; --crema:#fff6f0; --rosa:#ffaccb; --rosa2:#ff7fae; --cian:#6fd8ff;
+  --y:#ffaccb; --card:rgba(33,29,48,.72); --line:rgba(255,246,240,.16);
+  --grad:linear-gradient(90deg,rgba(33,29,48,.97) 0%,rgba(33,29,48,.9) 45%,rgba(33,29,48,.55) 75%,rgba(33,29,48,0) 100%);
+}
+body{color:var(--crema)}
+.big{font-family:Anton,"Barlow Condensed",sans-serif;font-weight:800;letter-spacing:-.01em;text-transform:uppercase}
+
+/* ---------- HUD ---------- */
+#mis:not(:empty){background:var(--grad)!important;border-left:0!important;border-radius:0!important;padding:10px 42px 12px 16px!important;box-shadow:none}
+#mis .t{color:var(--rosa)!important;font-size:15px!important;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+#mis .tm{font-size:30px!important;color:var(--crema)!important}
+#mis .st{color:var(--rosa)!important}
+#money{font-family:Anton,sans-serif!important;color:var(--crema)!important;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 18px rgba(0,0,0,.35)!important;letter-spacing:-.02em}
+#clock{background:rgba(33,29,48,.78)!important;border-color:var(--line)!important;border-radius:2px!important;text-transform:uppercase}
+#clock .ico{color:var(--rosa)!important}
+#stars b svg{fill:var(--crema)!important;stroke:var(--noche)!important;filter:drop-shadow(0 0 6px rgba(255,172,203,.65))!important}
+#hp{border-radius:0!important;border:0!important;height:6px!important;background:rgba(33,29,48,.75)!important;box-shadow:none!important}
+#hp i{background:linear-gradient(90deg,#ff5a7a,#ffaccb)!important;border-radius:0!important}
+
+/* minimapa rectangular, abajo a la izquierda, con raya cian como en los GTA nuevos */
+#radar{width:252px!important;height:154px!important;border-radius:0!important;border:0!important;border-bottom:3px solid var(--cian)!important;box-shadow:0 10px 30px rgba(0,0,0,.45)!important;background:var(--noche)!important}
+#street{font-family:"DM Serif Text",Georgia,serif!important;font-style:italic;font-weight:400!important;font-size:30px!important;line-height:1.05;margin-bottom:2px!important;text-shadow:0 2px 6px rgba(0,0,0,.7)!important;color:var(--crema)}
+#place{color:var(--rosa)!important;font-size:12px!important;letter-spacing:.18em!important;margin-bottom:8px;font-weight:800!important}
+
+/* velocidad abajo a la derecha: "0 KM/H" grande y fino */
+#speed{background:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-size:58px!important;line-height:.9!important;padding:0!important;text-align:right;color:var(--crema);text-shadow:0 3px 10px rgba(0,0,0,.6)}
+#speed small{display:inline!important;font-size:22px!important;letter-spacing:.02em!important;color:var(--crema)!important;margin-left:6px;font-weight:800}
+
+#banner{color:var(--crema)!important;-webkit-text-stroke:0!important;letter-spacing:-.02em;text-shadow:0 4px 24px rgba(33,29,48,.9),0 2px 0 rgba(0,0,0,.4)!important}
+#banner small{color:var(--rosa)!important;letter-spacing:.16em;text-transform:uppercase;font-weight:800}
+#hint,#prompt{background:rgba(33,29,48,.9)!important;border:0!important;border-left:3px solid var(--rosa)!important;border-radius:0!important;color:var(--crema);font-weight:700;letter-spacing:.02em}
+#prompt kbd,#hint kbd{background:var(--crema);color:var(--noche);border-radius:3px;padding:0 6px;font-weight:800}
+
+/* botones de arriba (móvil, mochila, mapa...) */
+#menu button,#hud .tb,#topbar button{background:rgba(33,29,48,.78)!important;border:1px solid var(--line)!important;border-radius:2px!important;color:var(--crema)!important;text-transform:uppercase;letter-spacing:.06em}
+#menu button:hover,#menu button:focus-visible{background:var(--crema)!important;color:var(--noche)!important}
+
+/* ---------- ventanas ---------- */
+.ov{background:rgba(18,15,28,.62)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.panel{background:linear-gradient(160deg,#2a2540 0%,#211d30 60%)!important;border:0!important;border-left:4px solid var(--rosa)!important;border-radius:0!important;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.panel h2{font-family:Anton,sans-serif!important;color:var(--crema)!important;text-transform:uppercase;letter-spacing:-.02em;font-size:44px!important;line-height:.95}
+.panel h3{color:var(--rosa)!important;text-transform:uppercase;letter-spacing:.14em;font-size:15px!important}
+.panel .close,.sb{background:var(--crema)!important;color:var(--noche)!important;border:0!important;border-radius:2px!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.06em}
+.ml li{border-color:var(--line)!important}
+.ml .bar i{background:var(--rosa)!important}
+.ml li.hd{color:var(--rosa)!important;text-transform:uppercase;letter-spacing:.12em}
+
+/* pausa: lista a la izquierda sobre degradado, como el menú de los GTA nuevos */
+#ovPause{justify-content:flex-start!important;padding:0!important;background:rgba(18,15,28,.35)!important}
+#ovPause .ppanel{max-width:none!important;width:min(640px,100%)!important;height:100%;max-height:none!important;text-align:left!important;background:var(--grad)!important;border:0!important;box-shadow:none!important;
+  padding:max(7vh,calc(env(safe-area-inset-top) + 20px)) 6vw 30px max(6vw,calc(env(safe-area-inset-left) + 20px))!important;display:flex;flex-direction:column}
+#ovPause .ppanel::before{content:"SAN MARTÍN DE VALDEIGLESIAS";color:var(--rosa);font-weight:800;letter-spacing:.16em;font-size:clamp(13px,1.6vw,22px)}
+#ovPause .ppanel h2{font-size:clamp(70px,10vw,142px)!important;letter-spacing:-.035em;margin:0 0 18px!important;line-height:.85}
+#ovPause .pgrid{display:flex!important;flex-direction:column;gap:0!important;order:2;max-width:420px}
+#ovPause #pResume{order:1;align-self:flex-start;margin:0 0 4px!important;padding:10px 46px 10px 16px!important;font-size:22px!important;background:linear-gradient(90deg,var(--crema) 70%,rgba(255,246,240,0))!important;position:relative;min-width:300px;text-align:left}
+#ovPause #pResume::after{content:"›";position:absolute;right:26px;top:50%;transform:translateY(-52%);font-size:30px}
+.pb{background:none!important;border:0!important;border-radius:0!important;text-align:left;font-size:22px!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.04em;padding:9px 16px!important;color:var(--crema)!important;min-height:0!important;position:relative}
+.pb:hover,.pb:focus-visible{background:linear-gradient(90deg,var(--crema) 70%,rgba(255,246,240,0))!important;color:var(--noche)!important;outline:0}
+.pb:hover::after,.pb:focus-visible::after{content:"›";position:absolute;right:26px;top:50%;transform:translateY(-52%);font-size:30px}
+#ovPause h3{order:3;margin-top:auto!important;padding-top:22px}
+#ovPause .keys{order:4;color:rgba(255,246,240,.8)!important}
+.keys kbd,.ppanel kbd{display:inline-block;min-width:22px;text-align:center;background:var(--crema);color:var(--noche);border-radius:3px;padding:1px 6px;font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.35);font-family:"Barlow Condensed",sans-serif}
+
+/* ---------- pantalla de inicio ---------- */
+#start{background:radial-gradient(ellipse at 75% 110%,rgba(255,127,174,.55) 0%,rgba(255,127,174,0) 55%),linear-gradient(115deg,#211d30 0%,#2c2742 55%,#4a2f55 100%)!important;align-items:flex-start!important;text-align:left!important;padding:0 8vw!important}
+#start h1{font-family:Anton,sans-serif!important;-webkit-text-stroke:0!important;text-shadow:0 10px 40px rgba(0,0,0,.45)!important;letter-spacing:-.04em;font-size:clamp(56px,11vw,150px)!important;line-height:.82!important;color:var(--crema)!important}
+#start h1 span{color:var(--rosa)!important;font-size:.62em!important;letter-spacing:-.02em}
+#start p{color:rgba(255,246,240,.85);max-width:520px!important}
+#go{font-family:Anton,sans-serif!important;background:linear-gradient(90deg,var(--crema) 75%,rgba(255,246,240,.6))!important;color:var(--noche)!important;border:0!important;border-radius:2px!important;box-shadow:0 12px 30px rgba(0,0,0,.35)!important;letter-spacing:.02em;padding:10px 60px 10px 22px!important;position:relative}
+#go:not(:disabled)::after{content:"›";position:absolute;right:22px;top:50%;transform:translateY(-54%);font-size:40px}
+#pname{background:rgba(255,246,240,.08)!important;border:0!important;border-bottom:2px solid var(--rosa)!important;border-radius:0!important;color:var(--crema)!important;font-family:"Barlow Condensed",sans-serif;font-size:20px;padding:8px 4px!important;margin:6px 0 14px}
+#load{color:var(--rosa)!important;letter-spacing:.1em;text-transform:uppercase;font-size:14px!important;font-weight:700}
+#keys{color:rgba(255,246,240,.7)!important}
+#attr{left:8vw;color:rgba(255,246,240,.45)!important}
+
+/* ---------- mapa grande ---------- */
+#ovMap{background:#1d1a2e!important}
+#ovMap #bigmap{background:#1d1a2e!important}
+#ovMap::before{content:"MAPA · SAN MARTÍN DE VALDEIGLESIAS";position:absolute;left:0;right:0;top:0;z-index:1;pointer-events:none;
+  padding:max(14px,env(safe-area-inset-top)) 90px 26px max(22px,env(safe-area-inset-left));font-family:Anton,sans-serif;font-size:clamp(22px,3vw,40px);letter-spacing:-.01em;color:var(--crema);
+  background:linear-gradient(180deg,rgba(33,29,48,.95),rgba(33,29,48,0))}
+#ovMap #mside{background:var(--grad)!important;border:0!important;border-radius:0!important;top:calc(max(14px,env(safe-area-inset-top)) + 54px)!important}
+.mside .mh{color:var(--rosa)!important;letter-spacing:.16em!important;font-family:"Barlow Condensed",sans-serif!important;font-weight:800}
+.mside input,#mapQ{background:rgba(255,246,240,.08)!important;border:0!important;border-bottom:2px solid var(--rosa)!important;border-radius:0!important;color:var(--crema)!important}
+#mapTools button{background:rgba(33,29,48,.9)!important;border:1px solid var(--line)!important;border-radius:2px!important;color:var(--crema)!important}
+#mapTools button:active,#mapTools button:hover{background:var(--crema)!important;color:var(--noche)!important}
+#mapSel{background:rgba(33,29,48,.95)!important;border:0!important;border-left:4px solid var(--rosa)!important;border-radius:0!important}
+#mapSel #mapDest b{font-family:"DM Serif Text",Georgia,serif;font-style:italic;font-weight:400;font-size:24px!important}
+#mapSel .mbtn{background:var(--crema)!important;color:var(--noche)!important;border:0!important;border-radius:2px!important;font-weight:800;text-transform:uppercase}
+#mapLeg{background:rgba(33,29,48,.85)!important;border-radius:0!important}
+
+/* móvil: el minimapa algo más pequeño */
+@media (max-width:720px){
+  #radar{width:190px!important;height:116px!important}
+  #street{font-size:22px!important}
+  #speed{font-size:42px!important}
+  #ovPause .ppanel{width:100%!important}
+}
+#start #keys,#start #keys *{justify-content:flex-start!important;text-align:left!important}
