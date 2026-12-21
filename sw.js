@@ -2,12 +2,13 @@
 // - Página, game.js y datos: primero la red (así siempre llega la última versión) y, si no hay red, la copia guardada.
 // - Three.js, efectos, voces e iconos: primero la copia guardada (no cambian casi nunca).
 // - La música de la radio NO pasa por aquí: Safari necesita pedir los MP3 por trozos (Range).
+// - lib/ se guarda para siempre: si cambias un archivo de ahí, cámbiale también el nombre (three-r188 → three-r190).
 // Si cambias la lista de archivos básicos, sube el número de CACHE para que se renueve.
-const CACHE = 'vw-v15';
-const CORE = ['./', 'index.html', 'game.js', 'data.json', 'coches/police.glb', 'voz/map.js', 'lib/three.min.js', 'lib/iconos.js', 'lib/js-yaml.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'tema.css', 'assets/title-san-martin.png', 'fuentes/barlow-500.woff2', 'fuentes/barlow-700.woff2', 'fuentes/barlow-800.woff2', 'fuentes/dmserif-italic.woff2'];
+const CACHE = 'vw-v16';
+const CORE = ['./', 'index.html', 'errores.js', 'game.js', 'data.json', 'coches/police.glb', 'voz/map.js', 'lib/three-r188.min.js', 'lib/iconos.js', 'lib/js-yaml.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'tema.css', 'assets/title-san-martin.png', 'fuentes/barlow-500.woff2', 'fuentes/barlow-700.woff2', 'fuentes/barlow-800.woff2', 'fuentes/dmserif-italic.woff2'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -39,7 +40,7 @@ self.addEventListener('fetch', e => {
   if (url.origin === location.origin) {
     const p = url.pathname;
     if (p.includes('/music/')) return;
-    if (req.mode === 'navigate' || /\/(index\.html|game\.js|data\.json|map\.js|manifest\.webmanifest)$/.test(p) || p.endsWith('.yaml') || p.endsWith('/')) { e.respondWith(networkFirst(req)); return; }
+    if (req.mode === 'navigate' || /\/(index\.html|errores\.js|game\.js|data\.json|map\.js|manifest\.webmanifest)$/.test(p) || p.endsWith('.yaml') || p.endsWith('/')) { e.respondWith(networkFirst(req)); return; }
     if (/\/(lib|sfx|voz|icons|gente|coches|tex|arboles)\//.test(p)) { e.respondWith(cacheFirst(req)); return; }
     return;
   }

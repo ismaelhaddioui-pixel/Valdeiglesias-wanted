@@ -15,9 +15,11 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `game.js`: todo el juego (unas 9.400 líneas, bloques hasta el 27). Usa Three.js r188 (en `lib/`, ver abajo).
 - `data.json`: calles y edificios reales del pueblo (sacados de OpenStreetMap).
 - `music/`, `sfx/`, `voz/`: música, efectos y voces (`voz/map.js` dice dónde está cada frase).
-- `lib/`: `three.min.js` (Three.js r188 con `GLTFLoader` y `SkeletonUtils`, en un solo archivo que deja todo en
+- `lib/`: `three-r188.min.js` (Three.js r188 con `GLTFLoader` y `SkeletonUtils`, en un solo archivo que deja todo en
   `window.THREE`, guardado en el repo para que funcione sin conexión), `js-yaml.min.js` e `iconos.js`.
   Para cambiar de versión: `npm i -D three@<versión>` y `npm run vendor:three` (sale de `scripts/three-vendor.js`).
+  La versión va en el nombre del archivo: si la cambias, cambia también el nombre (en `index.html`, `sw.js` y `package.json`).
+  Si no, los móviles que ya tenían el juego guardado mezclan el Three.js viejo con el `game.js` nuevo y se rompe.
   Color real (sRGB) con tono de cine ACES (exposición .7). Las luces van ×π (`LI`). Las `CanvasTexture` salen ya en sRGB.
   Bloque 29: el cielo del momento se usa como entorno (reflejos de coches y modelos PBR). No cambies `renderer.setPixelRatio` a mano.
 - Modelos 3D (`.glb`): `gente/` (vecinos con animaciones, y sus texturas de piel en `gente/piel/`),
@@ -28,7 +30,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (ahora es `vw-v14` → `vw-v15`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v16` → `vw-v17`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
@@ -85,6 +87,13 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - Si añades datos nuevos a la partida, van dentro de `save()`/`applySave()` como siempre: la nube guarda lo mismo.
 - Para cambiar las reglas: edita `nube/firestore.rules` y, con acceso al proyecto, `cd nube && npx firebase-tools deploy --only firestore`.
 - La clave `apiKey` del código es pública (así funciona Firebase en la web); lo que protege los datos son las reglas.
+
+## Errores de los jugadores (`errores.js` y `errores.html`)
+- `errores.js` se carga lo primero y manda a Firestore (`errores/`) los errores de JavaScript, los archivos que no cargan, la pérdida
+  de WebGL y los cierres de golpe (deja un «latido» en `localStorage` y, al volver a abrir, ve si se cortó a medias).
+  No manda nombre ni cuenta. Como mucho 10 avisos por sesión, sin repetidos. En `localhost` no manda nada.
+- `errores.html` los enseña agrupados, con un botón para copiar el resumen. Hay que haber entrado en la cuenta del juego y que exista
+  el documento `admins/{uid}` en Firestore (se crea a mano en la consola de Firebase).
 
 ## Antes de subir (recomendado)
 - Conviene comprobar que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.

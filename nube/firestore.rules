@@ -10,6 +10,25 @@ service cloud.firestore {
         && request.resource.data.json.size() < 300000
         && request.resource.data.ts is int;
     }
+    // Errores de los jugadores (errores.js): cualquiera puede mandar uno, con este formato y este tamaño.
+    // Solo los leen y borran las cuentas que tengan un documento en admins/{uid} (se crea a mano en la consola).
+    match /errores/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['tipo', 'msg', 'pila', 'estado', 'ua', 'disp', 'sesion', 'version', 'ts'])
+        && request.resource.data.keys().hasAll(['tipo', 'msg', 'pila', 'estado', 'ua', 'disp', 'sesion', 'version', 'ts'])
+        && request.resource.data.tipo in ['js', 'archivo', 'webgl', 'cierre']
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 500
+        && request.resource.data.pila is string && request.resource.data.pila.size() <= 2000
+        && request.resource.data.estado is string && request.resource.data.estado.size() <= 1500
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 300
+        && request.resource.data.disp is string && request.resource.data.disp.size() <= 20
+        && request.resource.data.sesion is string && request.resource.data.sesion.size() <= 20
+        && request.resource.data.version is string && request.resource.data.version.size() <= 20
+        && request.resource.data.ts is int
+        && request.resource.data.ts > request.time.toMillis() - 604800000
+        && request.resource.data.ts < request.time.toMillis() + 86400000;
+      allow read, delete: if request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
     // todo lo demás, cerrado
     match /{document=**} {
       allow read, write: if false;
