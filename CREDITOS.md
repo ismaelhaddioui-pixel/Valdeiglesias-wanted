@@ -57,3 +57,13 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - Sacado de las fotos de fachada de la Sede Electrónica del Catastro (servicio público gratuito): solo se guarda
   un color por edificio en `data.json` (`catCol`), no las fotos.
+
+## Motor nuevo de pruebas (`motor.html`, Babylon.js)
+
+- Babylon.js 9 (`@babylonjs/core`, `@babylonjs/gui`): Apache 2.0.
+- Havok Physics para la web (`@babylonjs/havok`): MIT.
+- Yuka 0.7.8 (movimiento del tráfico y los peatones): MIT, © Mugen87.
+- Firebase JS SDK (solo para las pruebas de las reglas): Apache 2.0.
+- Coches (`src/game/vehicle.ts`): algoritmo de "vehículo de rayos" (RaycastVehicle de Bullet / cannon-es, MIT),
+  reescrito para Havok. Valores de partida tomados de pmndrs/racing-game (MIT, © Poimandres) y ajustados con pruebas.
+- Sketchbook (swift502, MIT): referencia para subir y bajar del coche y la cámara de conducción (sin copiar código).
