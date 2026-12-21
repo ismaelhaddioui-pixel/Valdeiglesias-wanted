@@ -185,14 +185,22 @@ window.claude?.hot?.snapshot?.(() => ({ money: S.money, done: S.done, inv: S.inv
 const hotData = window.claude?.hot?.data;
 if (hotData && hotData.money !== undefined) { S.money = hotData.money; S.done = hotData.done || {}; for (const k of ['inv', 'weap', 'ammo', 'quests']) if (hotData[k] !== undefined) S[k] = hotData[k]; }
 
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// color real (sRGB) y tono de cine: los colores del juego se escriben como siempre (#hex) y Three.js los pasa a luz lineal
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .7;
+// las texturas pintadas en canvas son colores sRGB (fachadas, rótulos, suelos, letreros)
+{ const CT = THREE.CanvasTexture; THREE.CanvasTexture = class extends CT { constructor(...a) { super(...a); this.colorSpace = THREE.SRGBColorSpace; } }; }
+renderer.shadowMap.type = THREE.PCFShadowMap; // en Three.js moderno ya sale suavizada
 const scene = new THREE.Scene();
 const SKY = col('#a9cbe8');
 scene.background = SKY;
 scene.fog = new THREE.Fog(col('#c7d9e6'), 180, 1300);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 6000);
-const hemi = new THREE.HemisphereLight(0xdfeaff, 0x7d6a4c, 0.72); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff1d8, 0.85);
+// Three.js moderno mide la luz en unidades físicas: ×π (LI) da la misma luz que tenía el juego con r128,
+// y las luces de punto/foco usan decay 0 (caída suave hasta su alcance, como antes).
+const LI = Math.PI;
+const hemi = new THREE.HemisphereLight(0xdfeaff, 0x7d6a4c, 0.72 * LI); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d8, 0.85 * LI);
 const SUNDIR = new THREE.Vector3(-0.55, 0.75, 0.38).normalize();
 sun.shadow.camera.left = -90; sun.shadow.camera.right = 90; sun.shadow.camera.top = 90; sun.shadow.camera.bottom = -90;
 sun.shadow.camera.near = 10; sun.shadow.camera.far = 500; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4;
@@ -204,6 +212,7 @@ function applyQuality() {
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   scene.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); } });
   scene.fog.far = S.hq ? 1500 : 950;
+  if (typeof applyBump === 'function') applyBump(S.hq);
   $('mGfx').textContent = S.hq ? 'Gráficos: alto' : 'Gráficos: bajo';
   resize();
 }
@@ -219,7 +228,7 @@ addEventListener('resize', resize);
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: col('#5f97d1') }, mid: { value: col('#a9cbe8') }, bot: { value: col('#e8e2cf') } },
     vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vp; void main(){ float h = vp.y; vec3 c = h > 0.0 ? mix(mid, top, smoothstep(0.0, 0.55, h)) : mix(mid, bot, smoothstep(0.0, -0.15, h)); gl_FragColor = vec4(c, 1.0); }'
+    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vp; void main(){ float h = vp.y; vec3 c = h > 0.0 ? mix(mid, top, smoothstep(0.0, 0.55, h)) : mix(mid, bot, smoothstep(0.0, -0.15, h)); gl_FragColor = vec4(c, 1.0); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
   });
   const sky = new THREE.Mesh(g, m); sky.renderOrder = -1; scene.add(sky); scene.userData.sky = sky;
 }
@@ -323,7 +332,7 @@ function arbLoad(crowns, pines, trunks) {
       g.scene.updateMatrixWorld(true);
       g.scene.traverse(o => {
         if (!o.isMesh) return;
-        const m0 = o.material; if (m0.map) m0.map.encoding = THREE.LinearEncoding; // el juego pinta sin corrección de color
+        const m0 = o.material; if (m0.map) m0.map.colorSpace = THREE.SRGBColorSpace;
         const leaf = m0.alphaTest > 0 || m0.transparent;
         const mt = new THREE.MeshLambertMaterial({ map: m0.map, alphaTest: leaf ? .5 : 0, side: leaf ? THREE.DoubleSide : THREE.FrontSide, color: leaf ? 0xd8e6c0 : 0xffffff });
         const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
@@ -338,7 +347,7 @@ function arbLoad(crowns, pines, trunks) {
 const ARB_ZERO = new THREE.Matrix4().makeScale(0, 0, 0), arbM = new THREE.Matrix4(), arbQ = new THREE.Quaternion(), arbV = new THREE.Vector3(), arbS = new THREE.Vector3(), arbE = new THREE.Euler();
 function arbUpd() {
   if (!ARB.ready || !running) return;
-  const R2 = (TOUCH ? 95 : 140) ** 2, px = player.x, pz = player.z, L = ARB.low; let lowDirty = false;
+  const R2 = (S.hq ? (TOUCH ? 70 : 90) : (TOUCH ? 45 : 60)) ** 2, px = player.x, pz = player.z, L = ARB.low; let lowDirty = false;
   for (const n in ARB.kinds) ARB.kinds[n].n = 0;
   for (const t of TSP) {
     const K = ARB.kinds[ARB_OF[t.k]];
@@ -392,6 +401,11 @@ const maskUp = canvasTex(256, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0,
 const maskGr = canvasTex(512, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.fillRect(333, 67, 86, 110); g.fillStyle = '#555'; g.fillRect(92, 42, 76, 30); });
 const matFac = {}; for (const k in facTex) matFac[k] = { up: mat({ map: facTex[k].up, emissiveMap: maskUp, emissive: 0x000000 }), gr: mat({ map: facTex[k].gr, emissiveMap: maskGr, emissive: 0x000000 }) };
 const matLamp = new THREE.MeshBasicMaterial({ vertexColors: true });
+// relieve: cada textura se usa también como mapa de relieve (lo oscuro se hunde: juntas de piedra, adoquines, ventanas)
+// solo en calidad alta; en baja se quita en applyQuality (ver BUMP)
+const BUMP = [[matSetts, .035], [matWalk, .015], [matGround, .012], [matStone, .05], [matRoof, .04]];
+for (const k in matFac) BUMP.push([matFac[k].up, .03], [matFac[k].gr, .03]);
+function applyBump(on) { for (const [m, k] of BUMP) { m.bumpMap = on ? m.map : null; m.bumpScale = k * 40; m.needsUpdate = true; } }
 // chapa de coche: brillo del sol y reflejo suave del cielo
 const carEnv = canvasTex(256, 128, g => {
   const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#5f8fd0'); gr.addColorStop(.45, '#cfe2f4'); gr.addColorStop(.5, '#f4ead8'); gr.addColorStop(.56, '#8a7a62'); gr.addColorStop(1, '#3d3428');
@@ -399,7 +413,17 @@ const carEnv = canvasTex(256, 128, g => {
   g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 9; i++) { const x = Math.random() * 256, w = 20 + Math.random() * 50; g.fillRect(x, 52 + Math.random() * 8, w, 4 + Math.random() * 6); } // edificios y nubes en el horizonte
 });
 carEnv.mapping = THREE.EquirectangularReflectionMapping;
-const matCar = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x555555, envMap: carEnv, combine: THREE.MixOperation, reflectivity: .22 });
+// chapa de coche con reflejos de verdad (el cielo del momento, ver BLOQUE 29): cada vértice decide qué es por su color.
+// Pintura: brillante y algo metálica · cristales (gris azulado): espejo · gomas y plásticos (gris oscuro): mates.
+const matCar = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .12, envMap: carEnv, envMapIntensity: 1 });
+matCar.onBeforeCompile = sh => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+    vec3 cc = vColor.rgb; float mx = max(cc.r, max(cc.g, cc.b)), mn = min(cc.r, min(cc.g, cc.b)), sat = mx > 0.001 ? (mx - mn) / mx : 0.0;
+    float glass = step(0.06, cc.b - cc.r) * step(sat, 0.35) * step(0.08, mx) * step(mx, 0.65);
+    float rubber = (1.0 - glass) * step(sat, 0.12) * step(mx, 0.3);
+    roughnessFactor = mix(mix(roughnessFactor, 0.75, rubber), 0.04, glass);`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+    metalnessFactor = mix(metalnessFactor, 0.0, max(glass, rubber));`);
+};
 
 
 function addMesh(gb, m, cast = true, recv = true) { if (gb.empty) return null; const me = gb.mesh(m); me.castShadow = cast; me.receiveShadow = recv; scene.add(me); return me; }
@@ -1371,14 +1395,14 @@ function skinGeo(name, i, L) {
 function skinTone(L) { const c = col(L[1]), l = c.r * .3 + c.g * .59 + c.b * .11; return l > .6 ? 'clara' : l > .4 ? 'media' : 'oscura'; }
 function skinTex(file) {
   if (SKIN.tex[file]) return SKIN.tex[file];
-  const t = new THREE.TextureLoader().load('gente/piel/' + file); t.flipY = false; t.encoding = THREE.LinearEncoding; t.anisotropy = 4;
+  const t = new THREE.TextureLoader().load('gente/piel/' + file); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return SKIN.tex[file] = t;
 }
 function skinMat(name, i, skinFile) {
   const key = name + '|' + i + '|' + (skinFile || ''); if (SKIN.mats[key]) return SKIN.mats[key];
   const m0 = SKIN.models[name].meshes[i].material, alpha = m0.alphaTest > 0 || m0.transparent;
-  if (m0.map) m0.map.encoding = THREE.LinearEncoding;
-  return SKIN.mats[key] = new THREE.MeshLambertMaterial({ map: skinFile ? skinTex(skinFile) : m0.map, vertexColors: true, skinning: true, alphaTest: alpha ? .5 : 0, side: alpha ? THREE.DoubleSide : THREE.FrontSide });
+  if (m0.map) m0.map.colorSpace = THREE.SRGBColorSpace;
+  return SKIN.mats[key] = new THREE.MeshLambertMaterial({ map: skinFile ? skinTex(skinFile) : m0.map, vertexColors: true, alphaTest: alpha ? .5 : 0, side: alpha ? THREE.DoubleSide : THREE.FrontSide });
 }
 function skinUpgrade(g) { if (SKIN.ready && g.userData.look && !g.userData.sk) g.userData.sk = { on: false }; }
 // el cuerpo animado solo existe mientras la persona está cerca y se ve: los huesos cuestan aunque no se dibujen
@@ -2511,7 +2535,7 @@ function buildNight() {
   const sp = []; for (let i = 0; i < 900; i++) { const a = Math.random() * 6.283, e = Math.random() * 1.4 + .05, r = 4200; sp.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
   stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); scene.add(stars);
-  headLight = new THREE.SpotLight(0xfff1c8, 0, 60, .5, .6, 1.2); scene.add(headLight, headLight.target);
+  headLight = new THREE.SpotLight(0xfff1c8, 0, 60, .5, .6, 0); scene.add(headLight, headLight.target);
 }
 const C_DAY = { top: col('#5f97d1'), mid: col('#a9cbe8'), bot: col('#e8e2cf') }, C_NIGHT = { top: col('#0d1838'), mid: col('#2b3d6b'), bot: col('#1d2744') }, C_DUSK = col('#f0985a');
 const tmpCol = new THREE.Color();
@@ -2521,7 +2545,8 @@ function updDayNight(dt) {
   const day = clamp((el + .12) / .4, 0, 1); nightK = 1 - day;
   const dusk = clamp(1 - Math.abs(el) / .25, 0, 1);
   SUNDIR.set(Math.sin(ang) * .8, clamp(el, .18, .62), .38).normalize(); // sol nunca muy alto: sombras largas todo el día
-  sun.intensity = 1.18 * day + .32 * nightK; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = .5 + .12 * day;
+  // con color real: más sol y menos luz de relleno = sombras con cuerpo
+  sun.intensity = (1.36 * day + .1 * nightK) * LI; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (.12 + .18 * day);
   hemi.color.copy(tmpCol.set('#8fa6dd').lerp(col('#c6dcff'), day)); hemi.groundColor.copy(tmpCol.set('#4a4a5a').lerp(col('#6e5a3e'), day));
   const U = scene.userData.sky.material.uniforms;
   U.top.value.copy(C_NIGHT.top).lerp(C_DAY.top, day); U.mid.value.copy(C_NIGHT.mid).lerp(C_DAY.mid, day).lerp(C_DUSK, dusk * .55); U.bot.value.copy(C_NIGHT.bot).lerp(C_DAY.bot, day).lerp(C_DUSK, dusk * .35);
@@ -2533,7 +2558,7 @@ function updDayNight(dt) {
   if (jaki && jaki.label) jaki.label.visible = player.car !== jaki;
   // faros del coche del jugador
   const pc = player.car;
-  if (pc && nightK > .2) { const f0 = Math.sin(pc.yaw), f1 = Math.cos(pc.yaw), y = hgt(pc.x, pc.z); headLight.intensity = nightK * 2.4; headLight.position.set(pc.x + f0 * 2.2, y + .9, pc.z + f1 * 2.2); headLight.target.position.set(pc.x + f0 * 20, y, pc.z + f1 * 20); }
+  if (pc && nightK > .2) { const f0 = Math.sin(pc.yaw), f1 = Math.cos(pc.yaw), y = hgt(pc.x, pc.z); headLight.intensity = nightK * 2.4 * LI; headLight.position.set(pc.x + f0 * 2.2, y + .9, pc.z + f1 * 2.2); headLight.target.position.set(pc.x + f0 * 20, y, pc.z + f1 * 20); }
   else headLight.intensity = 0;
   const h = Math.floor(t * 24), m = Math.floor((t * 24 - h) * 60);
   const ck = (typeof dayShort === 'function' ? dayShort() + ' ' : '') + String(h).padStart(2, '0') + ':' + String(m - m % 5).padStart(2, '0'); const ce = $('clock'); if (ce.dataset.t !== ck) { ce.dataset.t = ck; ce.innerHTML = ico('clock') + '<span>' + ck + '</span>'; }
@@ -3167,7 +3192,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -3620,7 +3645,7 @@ function hookSideQuests() {
     const old = c.extra;
     c.extra = cc => {
       const o = old ? old(cc) : []; if (!S.known[m.id]) { S.known[m.id] = 1; save(); }
-      if (!S.done[m.id] && S.mission !== m) o.unshift(['★ Misión: ' + m.name, () => { dlgText(cc.name, m.offer); setOpts([['Acepto', () => { closeDlg(); startSide(m); }], ['Ahora no', () => dlgText(cc.name, sayLine(cc))]]); }]);
+      if (!S.done[m.id] && S.mission !== m && !m.malo) o.unshift(['★ Misión: ' + m.name, () => { dlgText(cc.name, m.offer); setOpts([['Acepto', () => { closeDlg(); startSide(m); }], ['Ahora no', () => dlgText(cc.name, sayLine(cc))]]); }]);
       return o;
     };
   }
@@ -6548,8 +6573,8 @@ function hookExplosions() {
 }
 const debris = []; let boomLight = null;
 function flashBoom(x, y, z) {
-  if (!boomLight) { boomLight = new THREE.PointLight(0xffa040, 0, 40); scene.add(boomLight); }
-  boomLight.position.set(x, y, z); boomLight.intensity = 4; boomLight.userData.t = .5;
+  if (!boomLight) { boomLight = new THREE.PointLight(0xffa040, 0, 40, 0); scene.add(boomLight); }
+  boomLight.position.set(x, y, z); boomLight.intensity = 4 * LI; boomLight.userData.t = .5;
   const sc = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: .7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); sc.position.set(x, hgt(x, z) + .03, z); sc.scale.setScalar(3.5); scene.add(sc); pools.push(sc);
 }
 let burnT = 0;
@@ -6558,7 +6583,7 @@ function updCombat(dt) {
   for (const m of pools) if (m.userData.max && m.userData.t < 1) { m.userData.t += dt * .6; m.scale.setScalar(.1 + m.userData.max * Math.min(1, m.userData.t)); }
   for (let i = debris.length - 1; i >= 0; i--) { const d = debris[i]; d.t -= dt; d.vy -= 20 * dt; d.m.position.x += d.vx * dt; d.m.position.y += d.vy * dt; d.m.position.z += d.vz * dt; d.m.rotation.x += dt * 6; d.m.rotation.z += dt * 4;
     const gy = hgt(d.m.position.x, d.m.position.z) + .05; if (d.m.position.y < gy) { d.m.position.y = gy; d.vy *= -.3; d.vx *= .5; d.vz *= .5; } if (d.t <= 0) { scene.remove(d.m); debris.splice(i, 1); } }
-  if (boomLight && boomLight.userData.t > 0) { boomLight.userData.t -= dt; boomLight.intensity = Math.max(0, boomLight.userData.t * 8); }
+  if (boomLight && boomLight.userData.t > 0) { boomLight.userData.t -= dt; boomLight.intensity = Math.max(0, boomLight.userData.t * 8) * LI; }
   burnT -= dt; const doSmoke = burnT <= 0; if (doSmoke) burnT = .25;
   for (const c of [...cars]) {
     if (c.burnt) continue;
@@ -6726,7 +6751,7 @@ function buildDealerHouses() {
     for (let i = 0; i < 4; i++) G.box(ox - 3.4, y, oz + 1.5 - i * .6, .25, .45, .25, 1, 0, col('#8d6e63')); // cajas
     G.box(ox + 3.2, y, oz + 2.4, .5, .05, .5, 1, 0, col('#5d4037')); for (let i = 0; i < 3; i++) G.box(ox + 2.9 + i * .3, y + .05, oz + 2.4, .08, .5, .08, 1, 0, col('#2e7d32')); // plantitas bajo la lámpara
     finishRoom(R); glow(ox, IY + 3.38, oz, .8, .2);
-    const lamp = new THREE.PointLight(0xff66ff, .8, 4); lamp.position.set(ox + 3.2, y + 1.6, oz + 2.4); scene.add(lamp);
+    const lamp = new THREE.PointLight(0xff66ff, .8 * LI, 4, 0); lamp.position.set(ox + 3.2, y + 1.6, oz + 2.4); scene.add(lamp);
     ROOM_NAMES.h_jareto = 'Casa de Jareto';
     const j = chr('jareto'); const p = j ? { x: j.hx + 3, z: j.hz + 3 } : roadPointNear(POI.toros);
     placeDoor('h_jareto', p.x, p.z, 'Llamar a casa de Jareto', 'LLAMAR', () => enterRoom('h_jareto'), 'CASA DE JARETO', 'rgba(80,70,50,.9)'); }
@@ -9376,6 +9401,105 @@ function updBlock27(dt) {
 }
 
 
+// ============================================================================
+//  BLOQUE 28 · la historia en archivos aparte (carpeta historia/)
+//  Quien escribe la historia toca solo historia/*.yaml, nunca este archivo.
+//  - personajes.yaml: frases de cada personaje (si un personaje sale ahí, sus frases mandan sobre las de aquí).
+//  - misiones.yaml: misiones secundarias nuevas, hechas solo con datos.
+//  Si algo está mal escrito, el juego no se rompe: ignora esa parte y lo apunta en HIST28.errores
+//  (lo ve la prueba de humo y la consola del navegador).
+// ============================================================================
+const HIST28 = { personajes: {}, misiones: [], errores: [] };
+function histErr(archivo, txt) { HIST28.errores.push(archivo + ': ' + txt); console.warn('[historia] ' + archivo + ': ' + txt); }
+async function histYaml(archivo) {
+  let txt;
+  try { const r = await fetch('historia/' + archivo, { cache: 'no-cache' }); if (!r.ok) return null; txt = await r.text(); } catch (e) { return null; } // sin conexión: el juego sigue con lo de siempre
+  if (!window.jsyaml) { histErr(archivo, 'falta lib/js-yaml.min.js'); return null; }
+  try { return jsyaml.load(txt); } catch (e) { histErr(archivo, 'está mal escrito' + (e.mark ? ' en la línea ' + (e.mark.line + 1) : '') + ': ' + (e.reason || e.message)); return null; }
+}
+const HIST_PASO = { // cómo se escribe cada paso en misiones.yaml → cómo lo entiende el juego
+  ir: (p, st) => { st.to = String(p.ir); if (p.tiempo !== undefined) st.k = +p.tiempo || 1; if (p.hecho) st.done = String(p.hecho); if (p.sospecha !== undefined) st.heat = +p.sospecha || 0; },
+  busca: (p, st) => { st.wanted = Math.max(1, Math.min(5, Math.round(+p.busca) || 1)); },
+  pelea: (p, st) => { st.fight = 1; },
+  banda: (p, st) => { st.gang = 1; st.at = String(p.banda); st.n = Math.max(1, Math.min(10, Math.round(+p.cuantos) || 5)); },
+  fuego: (p, st) => { st.fire = 1; },
+};
+// carga y comprueba la forma de los archivos (antes de montar el pueblo, para que las misiones entren con las demás)
+async function cargarHistoria() {
+  const per = await histYaml('personajes.yaml');
+  if (per && typeof per === 'object' && !Array.isArray(per)) {
+    for (const id in per) {
+      const v = per[id], fr = v && v.frases;
+      if (!Array.isArray(fr) || !fr.length || fr.some(f => typeof f !== 'string' || !f.trim())) { histErr('personajes.yaml', `«${id}»: necesita «frases:» con al menos una frase de texto`); continue; }
+      HIST28.personajes[id] = { frases: fr.map(f => f.trim()), noche: Array.isArray(v.noche) ? v.noche.filter(f => typeof f === 'string' && f.trim()) : null };
+    }
+  } else if (per !== null && per !== undefined) histErr('personajes.yaml', 'debe ser una lista de personajes (el id y debajo «frases:»)');
+  const mis = await histYaml('misiones.yaml');
+  if (mis !== null && mis !== undefined && !Array.isArray(mis)) histErr('misiones.yaml', 'debe ser una lista de misiones, cada una empezando por «- id:»');
+  for (const [i, o] of (Array.isArray(mis) ? mis : []).entries()) {
+    const donde = `misión ${i + 1}${o && o.id ? ' («' + o.id + '»)' : ''}`, falta = ['id', 'quien', 'nombre', 'paga', 'oferta', 'pasos'].filter(k => !o || o[k] === undefined || o[k] === null || o[k] === '');
+    if (falta.length) { histErr('misiones.yaml', `${donde}: falta ${falta.join(', ')}`); continue; }
+    if (!/^[a-z0-9_]+$/.test(String(o.id))) { histErr('misiones.yaml', `${donde}: el id solo puede llevar minúsculas, números y _`); continue; }
+    if (MISSIONS.some(m => m.id === o.id) || HIST28.misiones.some(m => m.id === o.id)) { histErr('misiones.yaml', `${donde}: ya hay otra misión con ese id`); continue; }
+    if (!Array.isArray(o.pasos) || !o.pasos.length) { histErr('misiones.yaml', `${donde}: «pasos:» debe tener al menos un paso`); continue; }
+    const steps = []; let bien = true;
+    o.pasos.forEach((p, j) => {
+      const tipo = p && typeof p === 'object' && Object.keys(HIST_PASO).find(k => p[k] !== undefined);
+      if (!tipo) { bien = false; return histErr('misiones.yaml', `${donde}, paso ${j + 1}: debe ser ir, busca, pelea, banda o fuego`); }
+      if (!p.texto) { bien = false; return histErr('misiones.yaml', `${donde}, paso ${j + 1}: falta «texto:» (lo que lee el jugador)`); }
+      const st = { txt: String(p.texto) }; HIST_PASO[tipo](p, st); steps.push(st);
+    });
+    if (!bien) continue;
+    const m = { id: String(o.id), giver: String(o.quien), name: String(o.nombre), pay: Math.max(0, Math.round(+o.paga) || 0), offer: String(o.oferta), steps, side: true, hidden: 1, hist: true };
+    if (o.final) m.after = () => { const c = CHARS.find(cc => cc.id === m.giver); setTimeout(() => openDlg({ name: c ? c.name : m.giver, text: String(o.final) }), 900); };
+    HIST28.misiones.push(m); MISSIONS.push(m);
+  }
+}
+// con el pueblo ya montado: comprueba sitios y personajes, y pone las frases
+function buildBlock28() {
+  const sitio = id => !!POI[id] || (id.startsWith('q_') && CHARS.some(c => c.id === id.slice(2)));
+  for (const m of HIST28.misiones) {
+    const malos = [];
+    if (!CHARS.some(c => c.id === m.giver)) malos.push(`el personaje «${m.giver}» no existe`);
+    for (const st of m.steps) for (const id of [st.to, st.gang && st.at].filter(Boolean)) if (!sitio(id)) malos.push(`el sitio «${id}» no existe`);
+    if (malos.length) { m.malo = true; histErr('misiones.yaml', `«${m.id}»: ` + malos.join('; ') + ' (mira historia/LISTA.md)'); }
+  }
+  for (const id in HIST28.personajes) {
+    const c = CHARS.find(cc => cc.id === id), h = HIST28.personajes[id];
+    if (!c) { histErr('personajes.yaml', `el personaje «${id}» no existe (mira historia/LISTA.md)`); continue; }
+    c.lines = h.frases.slice(); c.li = undefined; if (h.noche && h.noche.length) c.nightLines = h.noche.slice();
+  }
+  if (window.__game) window.__game.historia = HIST28;
+}
+
+// ============================================================================
+//  BLOQUE 29 · luz del cielo en los reflejos (coches, cristales y modelos glTF)
+//  Cada pocos segundos se hace una foto del cielo del momento (día, atardecer, noche, lluvia) y se usa como
+//  entorno: los coches reflejan el cielo real y los modelos con material PBR se iluminan con él.
+// ============================================================================
+const ENV29 = { pm: null, rt: null, sc: null, sun: null, t: 0, key: '' };
+function buildBlock29() {
+  ENV29.pm = new THREE.PMREMGenerator(renderer);
+  const sc = ENV29.sc = new THREE.Scene(), sk = scene.userData.sky;
+  sc.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), sk.material)); // el mismo cielo (comparte colores con el día y la noche)
+  ENV29.sun = new THREE.Mesh(new THREE.SphereGeometry(6, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false })); sc.add(ENV29.sun);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(95, 24), new THREE.MeshBasicMaterial({ color: 0x6b6152, toneMapped: false, fog: false })); ground.rotation.x = -Math.PI / 2; ground.position.y = -4; sc.add(ground); ENV29.ground = ground;
+  envUpdate29(true);
+}
+function envUpdate29(force) {
+  const U = scene.userData.sky.material.uniforms, day = 1 - nightK;
+  const key = [U.top.value, U.mid.value, U.bot.value].map(c => c.getHexString()).join('') + (weather || '') + Math.round(SUNDIR.x * 20) + Math.round(SUNDIR.y * 20);
+  if (!force && key === ENV29.key) return; ENV29.key = key;
+  ENV29.sun.position.copy(SUNDIR).multiplyScalar(80); ENV29.sun.visible = day > .2 && weather === 'sol';
+  ENV29.sun.material.color.setRGB(1, .95, .85).multiplyScalar(4 * day);
+  ENV29.ground.material.color.setRGB(.17, .15, .12).multiplyScalar(.25 + .75 * day);
+  const old = ENV29.rt; ENV29.rt = ENV29.pm.fromScene(ENV29.sc, 0, .1, 200, { size: TOUCH ? 64 : 128 });
+  scene.environment = ENV29.rt.texture; scene.environmentIntensity = .9;
+  matCar.envMap = ENV29.rt.texture; matCar.envMapIntensity = .35 + .35 * day; matCar.needsUpdate = true;
+  if (old) old.dispose();
+}
+function updBlock29(dt) { ENV29.t -= dt; if (ENV29.t <= 0 && ENV29.pm && !S.inside) { ENV29.t = 5; envUpdate29(false); } }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -9400,6 +9524,7 @@ async function boot() {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
     skinLoad(); kcarLoad(); policeCarLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
     const res = await fetch('data.json'); const data = await res.json();
+    try { await cargarHistoria(); } catch (e) { histErr('historia', e.message); } // historia/*.yaml (bloque 28)
     $('load').textContent = 'Levantando casas…';
     await new Promise(r => setTimeout(r, 30));
     buildWorld(data); setupMissions(); parkCars();
@@ -9411,7 +9536,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
@@ -9430,5 +9555,5 @@ async function boot() {
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { PERF, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, startEvent, evt, addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, startEvent, evt, addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

@@ -1,0 +1,35 @@
+# Misiones secundarias nuevas. Las da un personaje del pueblo: al hablar con él sale «★ Misión: …».
+# Copia el ejemplo de abajo, quítale las almohadillas (#) y cámbialo. Puedes poner tantas como quieras.
+# Ids de personajes y sitios: historia/LISTA.md
+#
+# Cada misión:
+#   id:      nombre interno, solo minúsculas, números y _ (no puede repetirse)
+#   quien:   id del personaje que la da
+#   nombre:  título que ve el jugador
+#   paga:    euros que gana al terminarla
+#   oferta:  lo que dice el personaje al ofrecerla
+#   final:   (opcional) lo que dice al terminarla
+#   pasos:   lista de pasos, en orden. Cada paso es UNO de estos, y siempre lleva «texto:» (lo que lee el jugador):
+#     - ir: <sitio>          ir a un sitio. Opcional: «tiempo: 1.5» (más tiempo; 0.7 = menos),
+#                            «hecho: …» (mensaje al llegar), «sospecha: 0.3» (probabilidad de que salga la Guardia Civil)
+#     - busca: 1 a 5         te persigue la policía con esas estrellas y tienes que despistarla
+#     - pelea: si            llega la policía y hay que pelear
+#     - banda: <sitio>       hay que echar a los de Pelayos de ese sitio. Opcional: «cuantos: 5»
+#     - fuego: si            apagar un incendio
+# En «oferta», «final» y en las frases, {n} es el nombre del jugador.
+#
+# Ejemplo:
+#
+# - id: pan_lola
+#   quien: lola
+#   nombre: El pan de la Lola
+#   paga: 80
+#   oferta: "Hijo, ¿me traes una barra de pan? Que con estas piernas no llego."
+#   final: "¡Ay, qué apañao eres! Dios te lo pague."
+#   pasos:
+#     - ir: d_churreria
+#       texto: "Ve a por el pan de La Lola"
+#       hecho: "Barra de pan, recién hecha"
+#     - ir: q_lola
+#       texto: "Llévale el pan a La Lola antes de que se enfríe"
+#       tiempo: 1.5

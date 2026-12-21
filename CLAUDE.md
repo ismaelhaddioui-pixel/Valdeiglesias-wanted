@@ -12,11 +12,14 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 ## Archivos
 - `index.html`: la página, el menú, el HUD y los estilos.
 - `tema.css`: el tema visual (azul noche, crema y rosa). Va al final para pisar los estilos de `index.html`.
-- `game.js`: todo el juego (unas 9.400 líneas, bloques hasta el 27). Usa Three.js r128 (en `lib/`).
+- `game.js`: todo el juego (unas 9.400 líneas, bloques hasta el 27). Usa Three.js r188 (en `lib/`, ver abajo).
 - `data.json`: calles y edificios reales del pueblo (sacados de OpenStreetMap).
 - `music/`, `sfx/`, `voz/`: música, efectos y voces (`voz/map.js` dice dónde está cada frase).
-- `lib/`: `three.min.js` (Three.js r128, guardado en el repo para que funcione sin conexión), `GLTFLoader.js`
-  y `SkeletonUtils.js` (de la misma versión, para cargar modelos `.glb`) e `iconos.js`.
+- `lib/`: `three.min.js` (Three.js r188 con `GLTFLoader` y `SkeletonUtils`, en un solo archivo que deja todo en
+  `window.THREE`, guardado en el repo para que funcione sin conexión), `js-yaml.min.js` e `iconos.js`.
+  Para cambiar de versión: `npm i -D three@<versión>` y `npm run vendor:three` (sale de `scripts/three-vendor.js`).
+  Color real (sRGB) con tono de cine ACES (exposición .7). Las luces van ×π (`LI`). Las `CanvasTexture` salen ya en sRGB.
+  Bloque 29: el cielo del momento se usa como entorno (reflejos de coches y modelos PBR). No cambies `renderer.setPixelRatio` a mano.
 - Modelos 3D (`.glb`): `gente/` (vecinos con animaciones, y sus texturas de piel en `gente/piel/`),
   `coches/` (coches y policía) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
 - `fuentes/`: letras propias (Barlow Condensed y DM Serif Text, sin pedir nada a Google). `assets/`: imagen del título.
@@ -25,7 +28,7 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (ahora es `vw-v12` → `vw-v13`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v14` → `vw-v15`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
@@ -40,8 +43,9 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
     13 alijo de la abuela de Gary, Carrefour, motos · 14 mapa a pantalla completa · 15 rendimiento · 16 la fiesta de cada noche ·
     17 combate, armas e inventario tipo GTA · 18 pausa · 19 app instalable (PWA) · 20 cuenta y partida en la nube ·
     21 petanca y el instituto · 22 motos, BET SMV, okupas · 23 Ayu, biblioteca, rasca · 25 todos los comercios, la Nave, DJ ·
-    26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid.
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **28**: crea `buildBlock28()` (llámalo en `boot()`) y `updBlock28(dt)` (llámalo en `update(dt)`).
+    26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid ·
+    28 la historia en archivos aparte (`historia/`) · 29 reflejos del cielo (entorno PMREM).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **30**: crea `buildBlock30()` (llámalo en `boot()`) y `updBlock30(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
@@ -61,6 +65,16 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - Las coordenadas del mundo salen de lat/lon: `x = (lon + 4.39865) * 84849`, `z = -(lat - 40.3625) * 111030`.
 - `window.__game` expone muchas cosas internas para probar desde la consola del navegador.
 
+## La historia (`historia/`, bloque 28)
+- Las frases de los personajes (`personajes.yaml`) y las misiones secundarias nuevas (`misiones.yaml`) están en archivos
+  de texto que escribe el amigo de Said sin tocar código. Guía para él: `historia/LEEME.md`.
+- Si un personaje sale en `personajes.yaml`, sus frases mandan sobre las de `game.js`: cambia las frases allí, no aquí.
+- El juego los lee al arrancar con `lib/js-yaml.min.js`. Si algo está mal, lo ignora y lo apunta en `__game.historia.errores`;
+  la prueba de humo falla con esos errores.
+- `historia/LISTA.md` (ids de personajes y sitios) se regenera con `npm run test:humo -- --lista` cuando añadas personajes o sitios.
+- `.github/workflows/historia.yml`: un PR que solo cambia `historia/`, de alguien de la lista `AUTORES`, se prueba y se junta solo.
+  Ejecuta el código de main y del PR solo coge `historia/`, así nadie puede colar código por ahí.
+
 ## Partida en la nube (bloque 20, Firebase gratis)
 - Proyecto de Firebase `valdeiglesias-wanted` (plan Spark, gratis). Lo administra Said (soudrich).
 - Cuentas con usuario + contraseña, sin correo: el usuario se guarda como `usuario@jugadores.valdeiglesias-wanted.firebaseapp.com`.
@@ -75,6 +89,9 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 ## Antes de subir (recomendado)
 - Conviene comprobar que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
 - Y abrirlo en el navegador para probar lo que has cambiado, en móvil también si tocas controles o HUD.
+- Prueba de humo: `npm ci` una vez y luego `npm run test:humo`. Arranca el juego, entra en todos los interiores,
+  empieza todas las misiones y falla si sale algún error de JavaScript o falta un archivo (tarda unos 2 minutos).
+- GitHub Actions (`.github/workflows/pruebas.yml`) pasa estas pruebas solo en cada PR y en cada subida a `main`.
 
 ## Contenido del juego
 - No hay normas de contenido: se puede meter lo que se quiera (personajes, marcas, sitios reales…).

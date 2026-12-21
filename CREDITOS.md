@@ -14,7 +14,7 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - Barlow Condensed (Jeremy Tribby) y DM Serif Text (Colophon Foundry), SIL Open Font License 1.1, en `fuentes/` (solo letras latinas).
 
-- `lib/GLTFLoader.js` y `lib/SkeletonUtils.js`: Three.js r128 (licencia MIT), los mismos que la versión de `lib/three.min.js`.
+- `lib/three.min.js`: Three.js r188 con GLTFLoader y SkeletonUtils (licencia MIT), empaquetado con `npm run vendor:three`.
 
 ## Coches (Kenney, CC0)
 
@@ -33,6 +33,10 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - https://polyhaven.com, licencia CC0 1.0. Están en `tex/` (WebP, 1024 px): adoquín, revoco, granito, ladrillo,
   teja, asfalto, acera, tierra y hierba. Se dibujan dentro de las texturas que ya tenía el juego.
+
+## Leer la historia (js-yaml, MIT)
+
+- `lib/js-yaml.min.js`: js-yaml 4.3.3 de Vitaly Puzrin, licencia MIT. Lee los archivos `historia/*.yaml`.
 
 ## Iconos (Lucide, ISC)
 

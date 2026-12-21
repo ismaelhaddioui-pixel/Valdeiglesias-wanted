@@ -1,0 +1,66 @@
+# Fusión automática de la historia.
+# Si un Pull Request cambia SOLO archivos de historia/, lo abre alguien de la lista AUTORES
+# y la prueba de humo pasa con esos archivos, se junta solo en main (y Vercel lo publica).
+# Seguridad: se ejecuta el código de main, nunca el del PR; del PR solo se cogen los archivos de historia/ (son datos).
+name: Historia
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['historia/**']
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: historia-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # usuarios de GitHub que pueden publicar historia sin revisión (separados por espacios)
+  AUTORES: "Said-Oud ismaelhaddioui-pixel"
+  PR: ${{ github.event.pull_request.number }}
+  SHA: ${{ github.event.pull_request.head.sha }}
+  AUTOR: ${{ github.event.pull_request.user.login }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  historia:
+    name: Comprobar y publicar la historia
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: ¿Solo cambia historia/ y el autor puede publicar?
+        id: puede
+        run: |
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename')
+          echo "Archivos del PR:"; echo "$files"
+          otros=$(echo "$files" | grep -v '^historia/' || true)
+          if [ -n "$otros" ]; then echo "Toca archivos fuera de historia/: hace falta revisión normal."; echo "si=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if ! echo " $AUTORES " | grep -q " $AUTOR "; then echo "$AUTOR no está en AUTORES: hace falta revisión normal."; echo "si=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "si=si" >> "$GITHUB_OUTPUT"
+      - name: Coger solo historia/ del PR
+        if: steps.puede.outputs.si == 'si'
+        run: |
+          git fetch --no-tags origin "pull/$PR/head:pr"
+          test "$(git rev-parse pr)" = "$SHA"
+          rm -rf historia && git checkout pr -- historia/
+          git status --short
+      - uses: actions/setup-node@v5
+        if: steps.puede.outputs.si == 'si'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.puede.outputs.si == 'si'
+        run: npm ci --no-audit --no-fund
+      - if: steps.puede.outputs.si == 'si'
+        run: npx playwright install --with-deps chromium
+      - name: Prueba de humo con la historia nueva
+        if: steps.puede.outputs.si == 'si'
+        run: npm run test:humo
+      - name: Juntar en main
+        if: steps.puede.outputs.si == 'si'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f merge_method=squash -f sha="$SHA" --jq .message
