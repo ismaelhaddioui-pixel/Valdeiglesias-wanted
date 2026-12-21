@@ -296,7 +296,7 @@ for (const k in FAC) {
   };
 }
 // ---------- locales a pie de calle (fase 3) ----------
-// Cuatro locales seguidos en una tira (cada uno 6,4 m de pared): bar, panadería, frutería y uno cerrado «se alquila».
+// Locales seguidos en una tira (cada uno 6,4 m de pared, 512 px): bar, panadería, frutería y uno cerrado «se alquila».
 // Las paredes de planta baja que dan a las calles con comercio usan esta tira en vez de la puerta con reja.
 const SHOPV = [
   { txt: 'BAR', sign: '#7a1f1f', ink: '#f4e3c0', awn: ['#b32222', '#f1ece0'], show: (g, x, y, w, h) => { g.fillStyle = '#6b4a2e'; g.fillRect(x, y + h * .62, w, h * .38); for (let i = 0; i < 7; i++) { g.fillStyle = ['#2e6b3a', '#8a5a20', '#d9d0b0'][i % 3]; g.fillRect(x + 14 + i * 34, y + h * .62 - 26, 9, 26); } g.fillStyle = 'rgba(255,214,140,.35)'; g.fillRect(x, y, w, h * .3); } },
@@ -323,8 +323,8 @@ function shopDraw(g, x0, v) {
   g.fillStyle = v.sign; g.fillRect(x0 + 18, 16, 400, 34); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x0 + 18, 47, 400, 3);
   g.fillStyle = v.ink; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText(v.txt, x0 + 218, 42);
 }
-const shopTex = canvasTex(2048, 256, g => { for (let i = 0; i < 8; i++) { g.save(); g.translate(i * 256, 0); FAC.cal.bg(g); g.restore(); } SHOPV.forEach((v, i) => shopDraw(g, i * 512, v)); });
-const maskSh = canvasTex(2048, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 2048, 256); SHOPV.forEach((v, i) => { if (v.closed) return; g.fillStyle = '#fff'; g.fillRect(i * 512 + 24, 70, 278, 144); g.fillStyle = '#999'; g.fillRect(i * 512 + 322, 70, 82, 186); g.fillStyle = '#3a3a3a'; g.fillRect(i * 512 + 18, 16, 400, 34); }); });
+const SHOPN = SHOPV.length, shopTex = canvasTex(512 * SHOPN, 256, g => { for (let i = 0; i < 2 * SHOPN; i++) { g.save(); g.translate(i * 256, 0); FAC.cal.bg(g); g.restore(); } SHOPV.forEach((v, i) => shopDraw(g, i * 512, v)); });
+const maskSh = canvasTex(512 * SHOPN, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 512 * SHOPN, 256); SHOPV.forEach((v, i) => { if (v.closed) return; g.fillStyle = '#fff'; g.fillRect(i * 512 + 24, 70, 278, 144); g.fillStyle = '#999'; g.fillRect(i * 512 + 322, 70, 82, 186); g.fillStyle = '#3a3a3a'; g.fillRect(i * 512 + 18, 16, 400, 34); }); });
 const roofTex = canvasTex(128, 128, g => {
   g.fillStyle = '#a8543a'; g.fillRect(0, 0, 128, 128);
   for (let x = 0; x < 128; x += 16) for (let y = 0; y < 128; y += 16) {
@@ -408,7 +408,7 @@ function photoTextures() {
     if (P.granito) FAC.granito.bg = g => { tile(g, P.granito, 256, 256, 2); g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(40,38,34,1)'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'source-over'; };
     if (P.ladrillo) FAC.ladrillo.bg = g => tile(g, P.ladrillo, 256, 256, 2);
     for (const k in facTex) { redrawTex(facTex[k].up, 2); redrawTex(facTex[k].gr, 2); }
-    redrawTex(shopTex, 2);
+    redrawTex(shopTex, SHOPN > 4 ? 1 : 2); // que la tira no pase de 4096 px (móviles)
     // suelos y tejados: la foto repetida según lo que mide cada textura en el mundo
     const photo = (t, im, n, size, after) => { if (!im) return; const c = t.image; c.width = c.height = size; const g = c.getContext('2d'); tile(g, im, size, size, n); if (after) after(g, size); t.needsUpdate = true; };
     const lift = (rgba) => (g, sz) => { g.globalCompositeOperation = 'screen'; g.fillStyle = rgba; g.fillRect(0, 0, sz, sz); g.globalCompositeOperation = 'source-over'; };
@@ -998,7 +998,7 @@ function bldGeom(b, B) {
   const wall = (ax, az, bx, bz) => {
     const L = Math.hypot(bx - ax, bz - az), uu = Math.max(1, Math.round(L / 3.2)), ug = Math.max(.5, Math.round(L / 6.4 * 2) / 2);
     const gTop = ground + 3.1, v0 = (y0 - ground) / 3.1, shop = L > 4.5 ? shopWall(b, P(ax, 0, az), P(bx, 0, bz)) : 0;
-    if (shop) { const n = Math.max(1, Math.round(L / 6.4)), k = Math.floor(shopHash(b.x + ax, b.z + az) * 4) / 4, ua = shop > 0 ? k : k + n / 4, ub = shop > 0 ? k + n / 4 : k; B.shop.face([P(ax, ground, az), P(bx, ground, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[ua, 0], [ub, 0], [ub, 1], [ua, 1]], ref); if (ground - y0 > .02) B.det.face([P(ax, y0, az), P(bx, y0, bz), P(bx, ground, bz), P(ax, ground, az)], SHOP_ZOC, null, ref); }
+    if (shop) { const n = Math.max(1, Math.round(L / 6.4)), k = Math.floor(shopHash(b.x + ax, b.z + az) * SHOPN) / SHOPN, ua = shop > 0 ? k : k + n / SHOPN, ub = shop > 0 ? k + n / SHOPN : k; B.shop.face([P(ax, ground, az), P(bx, ground, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[ua, 0], [ub, 0], [ub, 1], [ua, 1]], ref); if (ground - y0 > .02) B.det.face([P(ax, y0, az), P(bx, y0, bz), P(bx, ground, bz), P(ax, ground, az)], SHOP_ZOC, null, ref); }
     else W.gr.face([P(ax, y0, az), P(bx, y0, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[0, v0], [ug, v0], [ug, 1], [0, 1]], ref);
     if (top > gTop + .05) W.up.face([P(ax, gTop, az), P(bx, gTop, bz), P(bx, top, bz), P(ax, top, az)], tcol, [[0, 0], [uu, 0], [uu, (top - gTop) / 3.1], [0, (top - gTop) / 3.1]], ref);
     KITQ.push([b, B, P(ax, 0, az), P(bx, 0, bz), ground, gTop, top, uu, shop ? 0 : ug, y0]);
