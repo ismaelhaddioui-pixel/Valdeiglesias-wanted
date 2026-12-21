@@ -4342,8 +4342,49 @@ function addPlates(car) {
 }
 // ---------- coches más detallados ----------
 const RIM = new THREE.CylinderGeometry(.22, .22, .05, 10);
+// ============ coches con modelo (Kenney «Car Kit», CC0; ver CREDITOS.md) ============
+// carGeo2() sigue siendo quien fabrica los coches: cuando llegan los modelos devuelve uno de verdad
+// con la chapa pintada del color pedido. Los coches que ya había se cambian solos.
+var KCAR = { ready: false, src: {}, geo: {} };
+var KCAR_MODEL = { civil: 'sedan', hatch: 'hatchback-sports', suv: 'suv', van: 'van', gc: 'sedan', pl: 'sedan' };
+function kcarLoad() {
+  if (!THREE.GLTFLoader || KCAR.loading) return; KCAR.loading = true;
+  const names = [...new Set(Object.values(KCAR_MODEL))], ld = new THREE.GLTFLoader();
+  Promise.all(names.map(n => new Promise((ok, ko) => ld.load('coches/' + n + '.glb', ok, undefined, ko)))).then(gs => {
+    names.forEach((n, i) => { let m = null; gs[i].scene.traverse(o => { if (o.isMesh) m = o; }); KCAR.src[n] = m.geometry; });
+    KCAR.ready = true;
+    scene.traverse(o => { const cg = o.isMesh && o.geometry.userData.cg; if (cg && !o.geometry.userData.kenney) o.geometry = carGeo2(cg[0], cg[1]); });
+    for (const c of cars) if (c.lA) c.lA.parent.position.y = KCAR.top + .06;
+  }).catch(e => console.warn('coches con modelo no disponibles', e));
+}
+function kcarGeo(color, kind) {
+  const key = 'k' + color + kind; if (KCAR.geo[key]) return KCAR.geo[key];
+  const src = KCAR.src[KCAR_MODEL[kind]]; src.computeBoundingBox(); // ojo: atributos intercalados, sin toNonIndexed() (falla en r128)
+  const b = src.boundingBox, sx = 1.84 / (b.max.x - b.min.x), sz = 4.25 / (b.max.z - b.min.z), sy = Math.min(sx, sz) * 1.02;
+  const p = src.attributes.position, n = src.attributes.normal, cA = src.attributes.color, body = src.attributes._body, idx = src.index, cnt = idx ? idx.count : p.count;
+  const tint = col(color), gb = new GB();
+  for (let j = 0; j < cnt; j++) {
+    const i = idx ? idx.getX(j) : j;
+    gb.p.push((p.getX(i) - (b.max.x + b.min.x) / 2) * sx, (p.getY(i) - b.min.y) * sy, (p.getZ(i) - (b.max.z + b.min.z) / 2) * sz);
+    const nx = n.getX(i) / sx, ny = n.getY(i) / sy, nz = n.getZ(i) / sz, l = Math.hypot(nx, ny, nz) || 1; gb.n.push(nx / l, ny / l, nz / l);
+    const r = body.getX(i); if (r > 0) gb.c.push(Math.min(1, tint.r * r), Math.min(1, tint.g * r), Math.min(1, tint.b * r)); else gb.c.push(cA.getX(i), cA.getY(i), cA.getZ(i));
+    gb.u.push(0, 0);
+  }
+  KCAR.top = Math.max(KCAR.top || 0, (b.max.y - b.min.y) * sy);
+  let g = gb.mesh(null).geometry;
+  if (kind === 'gc' || kind === 'pl') { // franjas de la Guardia Civil o de la Policía Local, a la altura de las puertas
+    const y = .42 * (b.max.y - b.min.y) * sy, parts = kind === 'gc' ? [[BOX, M4(0, y, 0, 0, 0, 0, 1.86, .2, 3.2), col('#1d6b3a')]] : [[BOX, M4(0, y, 0, 0, 0, 0, 1.86, .2, 3.2), col('#1f4fbf')], [BOX, M4(0, y + .16, 0, 0, 0, 0, 1.86, .06, 3.2), col('#f1c40f')]];
+    const s = merge(parts), out = new GB();
+    for (const G of [g, s]) { const P = G.attributes.position, N = G.attributes.normal, C = G.attributes.color; for (let i = 0; i < P.count; i++) { out.p.push(P.getX(i), P.getY(i), P.getZ(i)); out.n.push(N.getX(i), N.getY(i), N.getZ(i)); out.c.push(C.getX(i), C.getY(i), C.getZ(i)); out.u.push(0, 0); } }
+    g = out.mesh(null).geometry;
+  }
+  g.userData.cg = [color, kind]; g.userData.kenney = true;
+  return KCAR.geo[key] = g;
+}
+
 function carGeo2(color, kind) {
-  const key = 'v2' + color + kind; if (geoCache[key]) return geoCache[key];
+  if (KCAR.ready && KCAR_MODEL[kind]) return kcarGeo(color, kind);
+  const key = 'v2' + color + kind; if (geoCache[key]) { geoCache[key].userData.cg = [color, kind]; return geoCache[key]; }
   const b = col(color), bd = col(color).multiplyScalar(.8), glass = col('#16202a'), blk = col('#101010'), dk = col('#2a2a2a'), rim = col('#c3c7cc'), chrome = col('#d9dde2');
   const P = [], van = kind === 'van', suv = kind === 'suv', hatch = kind === 'hatch';
   const H = suv ? .1 : 0;
@@ -4379,7 +4420,7 @@ function carGeo2(color, kind) {
   }
   if (kind === 'gc') { P.push([BOX, M4(0, .66, 0, 0, 0, 0, 1.83, .22, 4.22), col('#1d6b3a')]); P.push([BOX, M4(0, .9, 0, 0, 0, 0, 1.83, .05, 4.22), col('#f1c40f')]); }
   if (kind === 'pl') { P.push([BOX, M4(0, .66, 0, 0, 0, 0, 1.83, .22, 4.22), col('#1f4fbf')]); P.push([BOX, M4(0, .9, 0, 0, 0, 0, 1.83, .06, 4.22), col('#f1c40f')]); }
-  return geoCache[key] = merge(P);
+  const g = geoCache[key] = merge(P); g.userData.cg = [color, kind]; return g;
 }
 
 // ---------- tiendas con rótulo, toldo y escaparate ----------
@@ -8912,7 +8953,7 @@ async function boot() {
   const go = $('go');
   try {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
-    skinLoad(); // las personas animadas llegan mientras se monta el pueblo
+    skinLoad(); kcarLoad(); // personas y coches con modelo llegan mientras se monta el pueblo
     const res = await fetch('data.json'); const data = await res.json();
     $('load').textContent = 'Levantando casas…';
     await new Promise(r => setTimeout(r, 30));

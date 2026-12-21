@@ -40,7 +40,7 @@ self.addEventListener('fetch', e => {
     const p = url.pathname;
     if (p.includes('/music/')) return;
     if (req.mode === 'navigate' || /\/(index\.html|game\.js|data\.json|map\.js|manifest\.webmanifest)$/.test(p) || p.endsWith('/')) { e.respondWith(networkFirst(req)); return; }
-    if (/\/(lib|sfx|voz|icons|gente)\//.test(p)) { e.respondWith(cacheFirst(req)); return; }
+    if (/\/(lib|sfx|voz|icons|gente|coches)\//.test(p)) { e.respondWith(cacheFirst(req)); return; }
     return;
   }
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') e.respondWith(staleWhileRevalidate(req));

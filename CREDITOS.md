@@ -8,3 +8,9 @@ Todo lo que viene de fuera es gratis y de uso libre.
   Están en `gente/`: cada personaje se juntó en una sola malla (una llamada de dibujo) y se cuantizó con glTF-Transform.
   Las animaciones (quieto, andar, correr, puñetazo, golpe, muerte) están una sola vez en `gente/animaciones.glb`.
 - `lib/GLTFLoader.js` y `lib/SkeletonUtils.js`: Three.js r128 (licencia MIT), los mismos que la versión de `lib/three.min.js`.
+
+## Coches (Kenney, CC0)
+
+- «Car Kit» de Kenney (https://kenney.nl/assets/car-kit), licencia CC0 1.0. Están en `coches/`.
+  Cada modelo se pasó a una sola malla con el color en los vértices (como los coches que ya tenía el juego)
+  y se marcó la chapa para pintarla del color de cada coche.
