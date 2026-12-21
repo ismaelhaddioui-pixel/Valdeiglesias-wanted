@@ -25,14 +25,14 @@
   let pest = leer(ss, 'vw_pest'); if (!pest) { pest = azar(); poner(ss, 'vw_pest', pest); }
   const sesion = azar();
   let version = '';
-  try { caches.keys().then(k => { version = k.filter(x => x.startsWith('vw-v')).sort().pop() || ''; }).catch(() => { }); } catch (e) { }
+  try { caches.keys().then(k => { version = k.filter(x => x.startsWith('vw-v')).sort().pop() || ''; latido(); }).catch(() => { }); } catch (e) { }
 
   // qué estaba pasando en el juego
   let fps = 0, cuadros = 0, tFps = performance.now(), parado = 0, tCuadro = 0;
   requestAnimationFrame(function cuenta(t) { requestAnimationFrame(cuenta); cuadros++; if (tCuadro && !document.hidden) parado = Math.max(parado, t - tCuadro); tCuadro = t; });
   document.addEventListener('visibilitychange', () => { tCuadro = 0; });
   function estado() {
-    const e = { seg: Math.round((Date.now() - T0) / 1000) };
+    const e = { v: version, seg: Math.round((Date.now() - T0) / 1000) }; // v: con qué versión pasó (un cierre se manda ya con la siguiente)
     try {
       e.fps = fps; e.paron = Math.round(parado); e.pantalla = innerWidth + 'x' + innerHeight + '@' + devicePixelRatio;
       if (performance.memory) e.memMB = Math.round(performance.memory.usedJSHeapSize / 1048576);
