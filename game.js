@@ -229,7 +229,12 @@ function canvasTex(w, h, draw, rep = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
   if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8; return t;
+  t.anisotropy = 8; t.vw = { draw, w, h }; return t; // r128: las texturas no tienen userData
+}
+// vuelve a dibujar una textura a más resolución (k veces) con su misma función de dibujo
+function redrawTex(t, k) {
+  const c = t.image, { draw, w, h } = t.vw; c.width = w * k; c.height = h * k;
+  const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); draw(g, w, h); t.needsUpdate = true;
 }
 const noise = (g, w, h, n, a, sz = 3) => { for (let i = 0; i < n; i++) { const k = Math.random(); g.fillStyle = `rgba(${k < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, sz, sz); } };
 function stoneWall(g, w, h, base) {
@@ -300,6 +305,31 @@ const groundTex = canvasTex(256, 256, g => {
 groundTex.repeat.set(1, 1);
 const grassTex = canvasTex(128, 128, g => { g.fillStyle = '#5f8a3a'; g.fillRect(0, 0, 128, 128); noise(g, 128, 128, 2000, .15, 2); });
 
+
+// ---------- fotos de verdad (Poly Haven, CC0; ver CREDITOS.md) ----------
+// Se dibujan dentro de las mismas texturas de antes: las fachadas siguen con sus ventanas, puertas y rejas.
+function photoTextures() {
+  const names = ['empedrado', 'revoco', 'granito', 'ladrillo', 'tejado', 'asfalto', 'acera', 'tierra', 'hierba'];
+  Promise.all(names.map(n => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'tex/' + n + '.webp'; }))).then(ims => {
+    const P = {}; names.forEach((n, i) => { if (ims[i]) P[n] = ims[i]; });
+    const tile = (g, im, w, h, n) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) g.drawImage(im, i * w / n, j * h / n, w / n + .5, h / n + .5); };
+    // fondo de fachada: la foto tiñe el color de siempre (cal, ocre) o lo sustituye (granito, ladrillo)
+    const plaster = (base, k) => g => { g.fillStyle = base; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'overlay'; g.globalAlpha = k; g.drawImage(P.revoco, 0, 0, 256, 256); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
+    if (P.revoco) { FAC.cal.bg = plaster('#f5f2ea', .75); FAC.ocre.bg = plaster('#e4c591', .8); }
+    if (P.granito) FAC.granito.bg = g => { g.drawImage(P.granito, 0, 0, 256, 256); g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(118,110,96,1)'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'source-over'; };
+    if (P.ladrillo) FAC.ladrillo.bg = g => tile(g, P.ladrillo, 256, 256, 2);
+    for (const k in facTex) { redrawTex(facTex[k].up, 2); redrawTex(facTex[k].gr, 2); }
+    // suelos y tejados: la foto repetida según lo que mide cada textura en el mundo
+    const photo = (t, im, n, size, after) => { if (!im) return; const c = t.image; c.width = c.height = size; const g = c.getContext('2d'); tile(g, im, size, size, n); if (after) after(g, size); t.needsUpdate = true; };
+    const lift = (rgba) => (g, sz) => { g.globalCompositeOperation = 'screen'; g.fillStyle = rgba; g.fillRect(0, 0, sz, sz); g.globalCompositeOperation = 'source-over'; };
+    photo(asphaltTex, P.asfalto, 3, 1024);
+    photo(settsTex, P.empedrado, 1, 1024);
+    photo(walkTex, P.acera, 2, 1024, lift('rgba(40,38,34,1)'));
+    photo(roofTex, P.tejado, 2, 1024);
+    photo(grassTex, P.hierba, 2, 512);
+    if (P.tierra) { const c = groundTex.image; c.width = c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#c4b68a'; g.fillRect(0, 0, 1024, 1024); g.globalAlpha = .4; tile(g, P.tierra, 1024, 1024, 4); g.globalAlpha = 1; groundTex.needsUpdate = true; } // campo: foto suave, sin manchas
+  });
+}
 const mat = (o = {}) => new THREE.MeshLambertMaterial(Object.assign({ vertexColors: true }, o));
 const matV = mat();
 const matRoof = mat({ map: roofTex });
@@ -9025,7 +9055,7 @@ async function boot() {
   const go = $('go');
   try {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
-    skinLoad(); kcarLoad(); // personas y coches con modelo llegan mientras se monta el pueblo
+    skinLoad(); kcarLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
     const res = await fetch('data.json'); const data = await res.json();
     $('load').textContent = 'Levantando casas…';
     await new Promise(r => setTimeout(r, 30));

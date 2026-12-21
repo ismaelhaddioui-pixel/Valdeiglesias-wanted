@@ -19,3 +19,8 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - Plantas y número de plantas: Dirección General del Catastro (INSPIRE, municipio 28133), en `data.json` → `cat`.
   Reutilización libre citando la fuente.
+
+## Texturas de foto (Poly Haven, CC0)
+
+- https://polyhaven.com, licencia CC0 1.0. Están en `tex/` (WebP, 1024 px): adoquín, revoco, granito, ladrillo,
+  teja, asfalto, acera, tierra y hierba. Se dibujan dentro de las texturas que ya tenía el juego.
