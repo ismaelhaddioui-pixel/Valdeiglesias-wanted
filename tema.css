@@ -102,9 +102,28 @@ body{color:var(--crema)}
 
 /* móvil: el minimapa algo más pequeño */
 @media (max-width:720px){
-  #radar{width:190px!important;height:116px!important}
-  #street{font-size:22px!important}
-  #speed{font-size:42px!important}
   #ovPause .ppanel{width:100%!important}
 }
 #start #keys,#start #keys *{justify-content:flex-start!important;text-align:left!important}
+/* móvil y tablet: el minimapa conserva su forma (360×220) y cabe a la izquierda de la misión */
+body.touch #radar{width:112px!important;height:68px!important;border-bottom-width:2px!important}
+body.touch #street{font-size:14px!important;max-width:115px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.touch #place{font-size:9px!important;letter-spacing:.1em!important;margin-bottom:2px;max-width:115px}
+body.touch #mis .tm{font-size:20px!important}
+body.touch #mis .t{font-size:12px!important}
+body.touch #mis:not(:empty){padding:6px 28px 7px 10px!important}
+body.touch #speed{font-size:40px!important}
+body.touch #speed small{font-size:16px!important}
+/* pantallas bajas (móvil en horizontal): inicio compacto y con scroll desde arriba, sin cortar el título */
+#start{justify-content:safe center!important;overflow-y:auto}
+@media (max-height:520px){
+  #start{justify-content:flex-start!important;padding-top:max(14px,env(safe-area-inset-top))!important;padding-bottom:40px!important}
+  #start h1{font-size:min(18vh,11vw)!important}
+  #start p{font-size:15px!important;margin:6px 0!important}
+  #pname{font-size:16px;margin:2px 0 8px;padding:5px 4px!important}
+  #go{font-size:22px!important;min-height:46px!important;padding:6px 50px 6px 18px!important}
+  #attr{position:static!important;margin-top:12px}
+}
+@media (orientation:landscape){
+  body.touch #mis,body.dpad.touch #mis{left:calc(max(12px,env(safe-area-inset-left)) + 122px)!important}
+}
