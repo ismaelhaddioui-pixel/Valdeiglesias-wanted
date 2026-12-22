@@ -99,7 +99,7 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
   Las texturas de los vecinos se reducen a 512 en el móvil (`texMovil()`); úsala con cualquier modelo nuevo que traiga texturas de 1024.
 - Rendimiento (míralo con `npm run perf -- --perfil`, y con `--raiz=` para comparar con otra copia del repo):
   - Al principio de `game.js` se cambia `updateMatrixWorld`: en cada fotograma se saltan los objetos escondidos y los que no se han movido.
-    Por eso no escondas nada de lo que dependa otra cosa visible (por ejemplo `sun.target`, hacia donde apunta el sol).
+    Por eso no escondas nada de lo que dependa otra cosa visible (por ejemplo `sun.target`, hacia donde apunta el sol). La prueba de humo avisa si algo queda mal colocado.
   - Lo que se repite por todo el mapa (árboles, rocas, viñas) va con `instParcelas()`: una malla por parcela de 400 m, para no pintar lo que no se ve.
   - Las luces de los locales (`LUCES`) solo se encienden dentro. Una luz de punto encendida la calcula cada píxel de la calle.
   - En lo que corre en cada fotograma, usa `setHTML(el, html)` para el HUD (solo escribe si cambia) y no crees listas ni funciones.

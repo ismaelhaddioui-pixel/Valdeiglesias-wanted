@@ -264,7 +264,7 @@ const scene = new THREE.Scene();
   O3.updateMatrix = function () {
     const p = this.position, q = this.quaternion, e = this.scale, m = this._ult || (this._ult = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 0, sx: 0, sy: 0, sz: 0, padre: null });
     m.x = p.x; m.y = p.y; m.z = p.z; m.qx = q.x; m.qy = q.y; m.qz = q.z; m.qw = q.w; m.sx = e.x; m.sy = e.y; m.sz = e.z; m.padre = this.parent;
-    compone.call(this);
+    compone.call(this); this._pend = true; // marca propia: getWorldPosition() y parecidos quitan la de Three.js sin avisar a los hijos
   };
   scene.updateMatrixWorld = function (force) { repaso = true; try { O3.updateMatrixWorld.call(this, force); } finally { repaso = false; } };
   O3.updateMatrixWorld = function (force) {

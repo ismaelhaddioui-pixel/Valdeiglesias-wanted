@@ -54,9 +54,22 @@ paso('partida empezada');
 const res = await page.evaluate(async () => {
   const g = window.__game, fallos = [], espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const prueba = async (n, f) => { try { await f(); } catch (e) { fallos.push(`${n}: ${e.message}`); } };
+  // game.js solo recoloca lo que ha cambiado: aquí se comprueba que todo lo visible (y hacia donde apunta el sol) está en su sitio
+  const colocados = (donde) => {
+    const M = new THREE.Matrix4(), mal = new Set();
+    g.scene.updateMatrixWorld();
+    const mira = (o, padre) => {
+      const real = padre.clone().multiply(o.matrixAutoUpdate ? M.compose(o.position, o.quaternion, o.scale) : o.matrix);
+      if (real.elements.some((v, i) => Math.abs(v - o.matrixWorld.elements[i]) > 0.01)) mal.add(o.name || o.type);
+      for (const h of o.children) if (h.visible) mira(h, real);
+    };
+    for (const o of g.scene.children) if (o.visible || o === g.sun.target) mira(o, g.scene.matrixWorld);
+    if (mal.size) fallos.push(`${donde}: objetos mal colocados (${[...mal].slice(0, 5).join(', ')})`);
+  };
+  colocados('calle');
   const salas = Object.keys(g.ROOMS);
-  for (const id of salas) await prueba(`interior ${id}`, async () => { g.enterRoom(id); await espera(120); g.exitRoom(); await espera(60); });
-  for (const m of g.MISSIONS) await prueba(`misión ${m.id}`, async () => { (m.side ? g.startSide : g.startMission)(m.id); await espera(200); });
+  for (const id of salas) await prueba(`interior ${id}`, async () => { g.enterRoom(id); await espera(120); colocados(`interior ${id}`); g.exitRoom(); await espera(60); });
+  for (const m of g.MISSIONS) await prueba(`misión ${m.id}`, async () => { (m.side ? g.startSide : g.startMission)(m.id); await espera(200); colocados(`misión ${m.id}`); });
   for (const h of [0, 0.25, 0.5, 0.75]) await prueba(`hora ${h}`, async () => { g.setClock(h); await espera(150); });
   await prueba('mapa', async () => { g.toggleMap(); await espera(300); g.toggleMap(); });
   await prueba('móvil', async () => { g.openPhone(); await espera(300); });
