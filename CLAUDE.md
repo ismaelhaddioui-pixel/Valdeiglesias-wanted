@@ -51,8 +51,9 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     32 música de club generada (`CLUB`), cabina de DJ y baile con ritmo, La Nave con Dani Bao, anfiteatro nuevo y liga SMVfree,
     Pinchegram con publicaciones e historias, salseos, pádel y baloncesto jugables (`mg28`), alcoholemia y multas (`fineDlg`) ·
     33 Gusap y Petamóvil (dry++), animación al consumir, fiestas y peñas (Morada y Amarilla), techo y luz de lo de Gary,
-    seguridad de coches y registro en Talleres, permiso de armas, Champi, El Primillo, Fuki, Martín y Rafi, Armando y los afters.
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **34**: crea `buildBlock34()` (llámalo en `boot()`) y `updBlock34(dt)` (llámalo en `update(dt)`).
+    seguridad de coches y registro en Talleres, permiso de armas, Champi, El Primillo, Fuki, Martín y Rafi, Armando y los afters ·
+    34 La Avispa y su misión (el Zumbido, enfermedad inventada; si la pillas, a los dos días se acaba la partida).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **35**: crea `buildBlock35()` (llámalo en `boot()`) y `updBlock35(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.

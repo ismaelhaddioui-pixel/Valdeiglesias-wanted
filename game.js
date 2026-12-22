@@ -3331,7 +3331,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -10741,19 +10741,36 @@ function gusOpts(k) {
 const PETA = { st: null };
 function petaEta() { const s = PETA.eta; return s > 90 ? `Estoy en ${Math.ceil(s / 60) + Math.floor(mr(0, 9))} minutos, rey` : `Estoy en ${Math.floor(mr(11, 59))} segundos, rey`; }
 function buildPeta() {
-  const g = new THREE.Group(), G = new GB();
-  G.box(0, .25, 0, .22, .3, .75, 1, 0, col('#c62828')); G.box(0, .55, -.1, .2, .1, .35, 1, 0, col('#111')); G.box(0, .85, .55, .25, .05, .05, 1, 0, col('#333'));
-  for (const z of [-.55, .55]) G.box(0, 0, z, .06, .45, .22, 1, 0, col('#111'));
-  const m = addMesh(G, matV); scene.remove(m); g.add(m);
-  const p = personMesh('#2e7d32', SKINS[2] || SKINS[0], '#212121', '#111', { cap: '#111' }); p.position.set(0, .35, -.1); g.add(p);
+  // Petamóvil viene en un coche mediano gris
+  const g = new THREE.Group(), car = new THREE.Mesh(carGeo2('#8a8d91', 'civil'), matCar); car.castShadow = true; g.add(car);
+  const piv = new THREE.Group(); piv.position.set(0, .8, 1.02); g.add(piv);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.66, .05, 1.08), new THREE.MeshStandardMaterial({ color: 0x8a8d91, metalness: .5, roughness: .45 })); hood.position.set(0, .03, .54); piv.add(hood);
+  const eng = new THREE.Mesh(new THREE.BoxGeometry(1.2, .25, .8), new THREE.MeshStandardMaterial({ color: 0x2a2a2a })); eng.position.set(0, .7, 1.55); g.add(eng);
+  const bag = new THREE.Mesh(new THREE.BoxGeometry(.18, .08, .14), new THREE.MeshStandardMaterial({ color: 0x3a7d2a })); bag.position.set(.2, .86, 1.5); bag.visible = false; g.add(bag);
+  const drv = personMesh('#2e7d32', SKINS[2] || SKINS[0], '#212121', '#111', { cap: '#111' }); drv.position.set(.38, .25, -.1); drv.scale.setScalar(.9); g.add(drv);
+  const walk = personMesh('#2e7d32', SKINS[2] || SKINS[0], '#212121', '#111', { cap: '#111' }); walk.visible = false; g.add(walk);
   const s = textSprite('Petamóvil', .35, '#9eff9e', 'rgba(0,0,0,.65)'); s.position.y = 2.6; g.add(s);
-  g.visible = false; scene.add(g); PETA.g = g;
-  PETA.door = { get x() { return PETA.x; }, get z() { return PETA.z; }, r: 2.4, get label() { return PETA.st === 'wait' ? 'Saludar a Petamóvil y coger lo tuyo' : 'Petamóvil'; }, short: 'PETA', act: petaMeet };
+  g.visible = false; scene.add(g); Object.assign(PETA, { g, piv, bag, drv, walk, label: s });
+  PETA.door = { get x() { return PETA.x; }, get z() { return PETA.z; }, r: 3.2, get label() { return PETA.st === 'wait' ? 'Saludar a Petamóvil y coger lo tuyo' : 'Petamóvil'; }, short: 'PETA', act: petaMeet };
+}
+// la animación: baja del coche, abre el capó, saca la bolsita y te la da
+function petaHood(done) {
+  PETA.anim = { t: 0, done }; PETA.st = 'anim';
+  const p = { x: PETA.x, z: PETA.z, y: hgt(PETA.x, PETA.z) + .6 }, yaw = PETA.g.rotation.y;
+  playCine([orbitShot(p, 5.2, 2.2, yaw + .5, yaw - .35, 4.6, 'Petamóvil', pickM(['Qué pasa rey 👑 Un segundito…', 'Esto va en el capó, que ahí no mira nadie.', 'Dry++, lo mejor del pueblo. Mira qué olor.']))], () => {});
+}
+function updPetaAnim(dt) {
+  const A = PETA.anim; if (!A) return; A.t += dt; const t = A.t, W = PETA.walk;
+  if (t < .2) { PETA.drv.visible = false; W.visible = true; PETA.label.visible = false; }
+  const k = clamp(t / 1.2, 0, 1); W.position.set(.95 + k * .1, 0, -.2 + k * 2.4); W.rotation.y = k < 1 ? 0 : Math.PI; animWalk(W, t * 9, k < 1 ? 1 : 0);
+  PETA.piv.rotation.x = -1.15 * (t < 1.2 ? 0 : t < 2 ? (t - 1.2) / .8 : t < 3.4 ? 1 : t < 4 ? 1 - (t - 3.4) / .6 : 0);
+  PETA.bag.visible = t > 2 && t < 4.3; if (t > 2.6) PETA.bag.position.set(.2 + Math.min(1, (t - 2.6) / .8) * .8, .86 + Math.sin(Math.min(1, (t - 2.6) / .8) * 3.1) * .3, 1.5 + Math.min(1, (t - 2.6) / .8) * .9);
+  if (t > 4.6) { PETA.anim = null; PETA.bag.visible = false; PETA.bag.position.set(.2, .86, 1.5); W.visible = false; PETA.drv.visible = true; PETA.label.visible = true; PETA.piv.rotation.x = 0; PETA.st = 'wait'; if (A.done) A.done(); }
 }
 function petaCall(n) {
   if (S.inside) return gusSay('peta', 0, 'Rey, sal a la calle que no subo a casas. Avísame cuando estés fuera.');
   PETA.n = n; PETA.st = 'come'; const a = Math.random() * 6.28, d = mr(140, 220);
-  const p = roadPointNear({ x: player.x + Math.cos(a) * d, z: player.z + Math.sin(a) * d }); PETA.x = p.x; PETA.z = p.z; PETA.eta = d / 7;
+  const p = roadPointNear({ x: player.x + Math.cos(a) * d, z: player.z + Math.sin(a) * d }); PETA.x = p.x; PETA.z = p.z; PETA.eta = d / 12;
   PETA.g.visible = true; gusSay('peta', 0, petaEta()); if (!DOORS.includes(PETA.door)) DOORS.push(PETA.door);
 }
 function petaMeet() {
@@ -10761,19 +10778,19 @@ function petaMeet() {
   const pr = PETA.n * 15;
   openDlg({ name: 'Petamóvil', text: `Qué pasa rey 👑 Aquí lo tienes: ${PETA.n} de dry++. ${pr} €, rapidito que hay ojos.`, opts: [['Saludarle y coger (pagar ' + pr + ' €)', () => {
     if (S.money < pr) return dlgText('Petamóvil', 'Rey, sin pasta no hay dry++. Te lo guardo otro día.');
-    S.money -= pr; updMoney(); addItem('drypp', PETA.n); frAdd('peta', .5); save(); closeDlg(); hint('Choque de manos disimulado… Dry++ al inventario', 2.5); petaLeave(false);
+    S.money -= pr; updMoney(); closeDlg(); petaHood(() => { addItem('drypp', PETA.n); frAdd('peta', .5); save(); hint('Choque de manos disimulado… Dry++ al inventario', 2.5); petaLeave(false); });
   }], ['Al final no', () => { closeDlg(); gusSay('peta', 0, 'Me haces venir pa\' nada, rey… 😒'); petaLeave(false); }]] });
 }
 function petaLeave(run) { PETA.st = run ? 'run' : 'go'; PETA.t = 0; const a = Math.atan2(PETA.z - player.z, PETA.x - player.x); PETA.dx = Math.cos(a); PETA.dz = Math.sin(a); }
 function updPeta(dt) {
-  if (!PETA.st) return; const g = PETA.g;
+  if (!PETA.st) return; const g = PETA.g; if (PETA.st === 'anim') { updPetaAnim(dt); return; }
   const cops = brawlers.filter(b => b.cop && b.st !== 'down' && b.st !== 'stun');
   const near = cops.find(b => Math.hypot(b.x - PETA.x, b.z - PETA.z) < 30) || (policeSeen(PETA.x, PETA.z, 28) ? {} : null);
-  if (near && (PETA.st === 'come' || PETA.st === 'wait')) { petaLeave(true); banner('¡LA POLI!', 'Petamóvil sale volando. Hazte el loco…', 2.5); gusSay('peta', 0, 'POLI POLI, me piro rey 🏍💨'); PETA.heat = Math.hypot(player.x - PETA.x, player.z - PETA.z) < 9 ? 5 : 0; }
+  if (near && (PETA.st === 'come' || PETA.st === 'wait')) { petaLeave(true); banner('¡LA POLI!', 'Petamóvil sale volando. Hazte el loco…', 2.5); gusSay('peta', 0, 'POLI POLI, me piro rey 🚗💨'); PETA.heat = Math.hypot(player.x - PETA.x, player.z - PETA.z) < 9 ? 5 : 0; }
   if (PETA.st === 'come') {
-    const dx = player.x - PETA.x, dz = player.z - PETA.z, d = Math.hypot(dx, dz); PETA.eta = d / 7;
+    const dx = player.x - PETA.x, dz = player.z - PETA.z, d = Math.hypot(dx, dz); PETA.eta = d / 12;
     if (S.inside) { PETA.waitIn = (PETA.waitIn || 0) + dt; if (PETA.waitIn > 40) { gusSay('peta', 0, 'Rey, no te veo. Me piro, ya me escribes.'); petaLeave(false); } }
-    if (d > 3) { PETA.x += dx / d * dt * 9; PETA.z += dz / d * dt * 9; } else { PETA.st = 'wait'; PETA.t = 0; hint('Petamóvil ha llegado: para y salúdale', 2.5); gusSay('peta', 0, 'Estoy aquí, rey 👋'); }
+    if (d > 4.5) { PETA.x += dx / d * dt * 12; PETA.z += dz / d * dt * 12; } else { PETA.st = 'wait'; PETA.t = 0; hint('Petamóvil ha llegado: para y salúdale', 2.5); gusSay('peta', 0, 'Estoy aquí, rey 👋'); }
     g.rotation.y = Math.atan2(dx, dz);
   } else if (PETA.st === 'wait') { PETA.t += dt; if (PETA.t > 60) { gusSay('peta', 0, 'Rey, me piro, que me estoy quemando aquí.'); petaLeave(false); } }
   else { PETA.t += dt; const sp = PETA.st === 'run' ? 16 : 9; PETA.x += PETA.dx * sp * dt; PETA.z += PETA.dz * sp * dt; g.rotation.y = Math.atan2(PETA.dx, PETA.dz);
@@ -10787,7 +10804,7 @@ function updPeta(dt) {
 function actDumb(who) {
   const drugs = Object.keys(S.inv).filter(isDrug), arms = Object.keys(S.weap).filter(k => S.weap[k] && k !== 'puno');
   const frisk = () => drugs.length || arms.length ? fineDlg(who, fineItems({ drugs, arms }), { drugs, arms }) : dlgPlain(who, 'Todo en orden. Pero le tenemos fichado, ¿eh?');
-  openDlg({ name: who, text: 'Eh, usted. ¿Conoce al de la moto que acaba de salir pitando?', opts: [
+  openDlg({ name: who, text: 'Eh, usted. ¿Conoce al del coche gris que acaba de salir pitando?', opts: [
     ['«¿Qué moto? Yo estaba mirando el móvil»', () => Math.random() < .65 ? dlgPlain(who, 'Ya… Circule.') : (dlgText(who, 'No me convence. Vamos a echar un vistazo.'), setTimeout(frisk, 1200))],
     ['«Es mi primo, me traía las llaves»', () => Math.random() < .35 ? dlgPlain(who, 'Pues dígale a su primo que vaya más despacio.') : (dlgText(who, '¿Las llaves? A ver esos bolsillos.'), setTimeout(frisk, 1200))],
     ['Echar a correr', () => { closeDlg(); setWanted(Math.max(S.wanted, 2)); }]] });
@@ -11077,6 +11094,92 @@ function buildBlock33() {
 }
 function updBlock33(dt) { updPeta(dt); updPuffs(dt); updFiestas(dt); updGary(dt); updAlarms(dt); updPeople33(dt); updAfter(); }
 
+// =====================================================================
+//  BLOQUE 34 · La Avispa (personaje inventado) y su misión: la fiesta
+//  gorda del Lillo's, el tussi, ligar, la noche juntos y «el Zumbido»,
+//  una enfermedad inventada del juego (no es real)
+// =====================================================================
+const AVI = { npc: null };
+function buildAvispa() {
+  const b = POI.corredera || POI.ayto, p = roadPointNear({ x: b.x - 6, z: b.z + 10 });
+  const c = mkChar({ id: 'avispa', name: 'La Avispa', x: p.x, z: p.z, look: ['#ff4fa3', pickM(SKINS), '#111111', '#2b1d14'],
+    lines: ['¿Qué miras? Ya sé que tengo buen culo. Puedes seguir mirando, eh.', 'Me llaman La Avispa. Ya te imaginarás por qué.', 'Cuando voy pasada me pongo muy perra, aviso. Luego no me digas que no te lo dije.', 'Dicen cosas de mí por el pueblo… que hablen, que para eso están.', 'Este finde hay fiesta gorda en el Lillo\'s. ¿Vienes o qué?'],
+    extra: () => [['¿Es verdad lo que dicen de ti?', () => dlgText('La Avispa', pickM(['¿Lo del Zumbido? Jajaja. Eso es lo que dicen los que no han probado. ¿Quieres comprobarlo tú?', 'El pueblo habla mucho y sabe poco, guapo.']))]] });
+  c.nextWp = cc => ({ x: cc.hx + mr(-3, 3), z: cc.hz + mr(-3, 3) });
+  // en la fiesta gorda del Lillo's
+  const R = ROOMS.lillos; if (R) { const o = roomNPC('lillos', R.ox + 1.6, R.oz + .8, Math.PI * .8, ['#ff4fa3', SKINS[0], '#111111', '#2b1d14'], 'La Avispa', { dance: true }); o.g.visible = false; AVI.npc = o; }
+  // la misión la da Daperez, que lo sabe todo
+  addSideQ21({ id: 'avispa', giver: 'daperez', name: 'El Zumbido de La Avispa', pay: 0,
+    offer: 'Exclusiva gorda: por el pueblo se dice que La Avispa tiene «el Zumbido». Sí, esa enfermedad rara que te deja oyendo abejas y que dicen que no tiene cura. Yo necesito saber si es verdad. Este finde hay fiesta gorda en el Lillo\'s. Pilla tussi, que si no esa fiesta no se aguanta, lígatela… y luego me cuentas. Pero cuidado, eh. Si es verdad, te la juegas.',
+    steps: [
+      { txt: 'Pilla tussi para la fiesta (Jareto o Papi lo tienen)', custom: { upd: () => (S.inv.tussi || 0) > 0 } },
+      { txt: 'Ve a la fiesta gorda del Lillo\'s, de noche (de 23:00 a 5:00)', custom: { upd: () => S.inside === 'lillos' && (gHour() >= 23 || gHour() < 5) } },
+      { txt: 'Busca a La Avispa en la pista y lígatela', custom: { upd: () => !!S.aviNight } },
+      { to: 'salud', txt: 'Ve al Centro de Salud a hacerte la prueba del Zumbido', k: 1, done: '' },
+    ], after: () => aviResult() });
+  if (AVI.npc) AVI.npc.talk = aviTalk;
+}
+function aviTalk() {
+  const m = S.mission && S.mission.id === 'avispa';
+  if (!m || S.aviNight) return openDlg({ name: 'La Avispa', text: pickM(['¡Esta noche se sale! ¿Bailas o qué?', 'Jajaja, ¿tú qué miras? Ven aquí.', 'Me encanta esta canción. ¡Súbela, David!']), opts: [['Bailar con ella', () => { closeDlg(); danceMini28('la pista del Lillo\'s, con La Avispa', 'La Avispa'); }], ['Luego', closeDlg]] });
+  const high = fxS.list.some(f => f.id === 'tussi');
+  if (!high) return openDlg({ name: 'La Avispa', text: '¿Tú vas así, a pelo? Qué aburrido. Ponte a tono primero y luego hablamos, guapo.', opts: [['Tomarme el tussi', () => { closeDlg(); useItem('tussi'); setTimeout(() => hint('Todo rosa… ahora sí. Vuelve a hablar con La Avispa', 3), 1500); }], ['Vale', closeDlg]] });
+  let score = 0, round = 0;
+  const R3 = [
+    ['La Avispa te mira de arriba abajo: «¿Y tú qué, de qué vas?»', [['«Vengo a verte bailar, no te voy a engañar»', 2], ['«Pues aquí, de tranquis, mirando el ambiente»', 1], ['«¿Es verdad lo del Zumbido?»', -2]]],
+    ['«Me han dicho que tú también vas pasado esta noche… ¿qué llevas?»', [['«Lo mismo que tú. ¿Compartimos el resto?»', 2], ['«Solo un poquito, lo justo»', 1], ['«Nada, yo estoy sano»', -1]]],
+    ['Se te acerca mucho al oído: «Cuando voy así me pongo muy perra, ¿lo sabías?»', [['«Me lo imaginaba. Y me encanta»', 2], ['«Jaja, pues ya somos dos»', 1], ['«Eh… vale…»', 0]]],
+  ];
+  const step = () => {
+    if (round >= R3.length) {
+      if (score >= 4) return openDlg({ name: 'La Avispa', text: 'Se termina la copa de un trago, te coge de la mano y te suelta: «Esto está muy lleno. ¿Nos vamos tú y yo a otro sitio?»', opts: [['Irte con ella', () => aviNight()], ['Mejor no (te la juegas…)', () => { dlgText('La Avispa', 'Tú te lo pierdes, guapo.'); }]] });
+      return openDlg({ name: 'La Avispa', text: '«Mira, eres majo, pero hoy no.» Se da la vuelta y se va a bailar con otro. Vuelve a intentarlo otra noche.', opts: [['Vaya…', closeDlg]] });
+    }
+    const [t, ops] = R3[round]; openDlg({ name: 'La Avispa', text: t, opts: [...ops].sort(() => Math.random() - .5).map(([s, v]) => [s, () => { score += v; round++; step(); }]) });
+  };
+  step();
+}
+function aviNight() {
+  closeDlg(); $('fade').classList.add('on');
+  setTimeout(() => {
+    exitRoom(); skipHours(4); S.aviNight = 1; S.aviHad = 1;
+    if (Math.random() < .5) S.zumbido = S.dayN; // te la juegas: 50 %
+    save(); $('fade').classList.remove('on');
+    banner('PASÁIS LA NOCHE JUNTOS', 'Por la mañana ella ya no está. Solo te queda un ligero pitido en los oídos… ¿o son imaginaciones?', 4.5);
+    pgPost('daperez', '👀 Anoche alguien salió del Lillo\'s con La Avispa… Mañana más.', 'story');
+  }, 1000);
+}
+function aviResult() {
+  const pos = S.zumbido !== undefined && S.zumbido !== null;
+  if (pos) { S.zumbidoKnown = 1; save(); openDlg({ name: 'Centro de Salud', text: `Resultado de la prueba: POSITIVO en Zumbido.\n\nLo siento mucho. No hay tratamiento. Los síntomas avanzan rápido: le quedan unas ${Math.max(1, (S.zumbido + 2 - S.dayN) * 24 - Math.floor(gHour()))} horas. Aproveche el tiempo.`, opts: [['…', closeDlg]] }); pgPost('daperez', '🐝 Era verdad. Lo del Zumbido de La Avispa era verdad. Qué pena…', 'post'); }
+  else { S.fame = (S.fame || 0) + 15; save(); openDlg({ name: 'Centro de Salud', text: 'Resultado de la prueba: NEGATIVO. Está usted perfectamente.\n\n(Y por lo visto, lo del Zumbido de La Avispa era un bulo. La enfermera se ríe: «Este pueblo…»)', opts: [['¡Menos mal!', closeDlg]] }); pgPost('daperez', '🐝 BULO DESMONTADO: lo del Zumbido de La Avispa era mentira. Os lo confirmo yo.', 'post'); }
+}
+// el Zumbido: síntomas y final de la partida
+let zumT = 0;
+function updAvispa(dt) {
+  if (AVI.npc) { const h = gHour(), d = (S.dayN || 0) % 7, party = (h >= 23 || h < 5) && (d === 4 || d === 5 || (d === 6 && h < 5)); AVI.npc.g.visible = !!(party || (S.mission && S.mission.id === 'avispa' && (h >= 23 || h < 5))); }
+  const c = chr('avispa'); if (c && c.g) { const day = gHour() >= 11 && gHour() < 22; c.g.visible = day; c.hidden = !day; }
+  if (S.zumbido === undefined || S.zumbido === null || S.dead) return;
+  const left = (S.zumbido + 2 - S.dayN) * 24 - gHour();
+  zumT -= dt; if (zumT <= 0) { zumT = mr(40, 80); if (left < 40) { hint(pickM(['Bzzzzzz… el pitido en los oídos no para', 'Te arde la frente. Bzzzz…', 'Ves borroso y oyes abejas que no están']), 3); if (S.snd) beep(1400 + Math.random() * 300, .6, 'sine', .04); S.hp = Math.max(5, S.hp - 6); } }
+  if (left <= 0) zumDeath();
+}
+function zumDeath() {
+  S.dead = 1; save(); try { cloudPush(); } catch (e) { }
+  let ov = $('dead34'); if (!ov) { ov = document.createElement('div'); ov.id = 'dead34'; ov.style.cssText = 'position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;font-family:inherit'; document.body.appendChild(ov); }
+  ov.innerHTML = '<div style="font-size:42px;font-weight:800;letter-spacing:2px">HAS MUERTO</div><div style="font-size:17px;max-width:420px;color:#ddd">El Zumbido no perdona. Dos días después de aquella noche con La Avispa, San Martín se queda sin ti.<br><br>Esta partida ha terminado.</div><button id="dead34b" style="font-size:18px;padding:12px 22px;border-radius:12px;border:none;background:#ff2fb4;color:#fff;font-family:inherit">Empezar una partida nueva</button>';
+  $('dead34b').onclick = async () => { try { localStorage.setItem('valdeiglesias', JSON.stringify({ ts: Date.now() })); await cloudPush(); } catch (e) { } location.reload(); };
+}
+function buildBlock34() {
+  const KEYS = ['aviNight', 'aviHad', 'zumbido', 'zumbidoKnown', 'dead'];
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  buildAvispa(); hookSalseoChars();
+  if (S.dead) setTimeout(zumDeath, 500);
+  if (window.__game) Object.assign(window.__game, { aviTalk, aviNight, aviResult, zumDeath, AVI });
+}
+function updBlock34(dt) { updAvispa(dt); }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -11113,7 +11216,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
