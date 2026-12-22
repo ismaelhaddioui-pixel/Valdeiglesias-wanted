@@ -11095,35 +11095,28 @@ function buildBlock33() {
 function updBlock33(dt) { updPeta(dt); updPuffs(dt); updFiestas(dt); updGary(dt); updAlarms(dt); updPeople33(dt); updAfter(); }
 
 // =====================================================================
-//  BLOQUE 34 · La Avispa (personaje inventado) y su misión: la fiesta
-//  gorda del Lillo's, el tussi, ligar, la noche juntos y «el Zumbido»,
-//  una enfermedad inventada del juego (no es real)
+//  BLOQUE 34 · La Avispa (personaje inventado). Solo se la puede ligar
+//  una vez y en una ocasión muy especial: la noche de fiestas en el
+//  Lillo's. Si te pega «el Zumbido» (enfermedad inventada, no es real),
+//  Daperez te avisa por Gusap: Paco Alexis tiene la cura… si le encuentras
 // =====================================================================
-const AVI = { npc: null };
+const AVI = { npc: null, hunt: null };
+const AVI_ZONAS = [['castillo', 'por el castillo'], ['estacion', 'por el parque de la Estación'], ['corredera', 'por la Corredera'], ['barrio', 'por El Barrio'], ['salud', 'cerca del Centro de Salud'], ['anfi', 'por el anfiteatro'], ['ayto', 'por la Plaza Real'], ['gc', 'cerca del cuartel, el muy loco'], ['bola', 'por el Parque de la Bola'], ['chopera', 'por la Chopera']];
 function buildAvispa() {
   const b = POI.corredera || POI.ayto, p = roadPointNear({ x: b.x - 6, z: b.z + 10 });
   const c = mkChar({ id: 'avispa', name: 'La Avispa', x: p.x, z: p.z, look: ['#ff4fa3', pickM(SKINS), '#111111', '#2b1d14'],
-    lines: ['¿Qué miras? Ya sé que tengo buen culo. Puedes seguir mirando, eh.', 'Me llaman La Avispa. Ya te imaginarás por qué.', 'Cuando voy pasada me pongo muy perra, aviso. Luego no me digas que no te lo dije.', 'Dicen cosas de mí por el pueblo… que hablen, que para eso están.', 'Este finde hay fiesta gorda en el Lillo\'s. ¿Vienes o qué?'],
-    extra: () => [['¿Es verdad lo que dicen de ti?', () => dlgText('La Avispa', pickM(['¿Lo del Zumbido? Jajaja. Eso es lo que dicen los que no han probado. ¿Quieres comprobarlo tú?', 'El pueblo habla mucho y sabe poco, guapo.']))]] });
+    lines: ['¿Qué miras? Ya sé que tengo buen culo. Puedes seguir mirando, eh.', 'Me llaman La Avispa. Ya te imaginarás por qué.', 'Cuando voy pasada me pongo muy perra, aviso. Luego no me digas que no te lo dije.', 'Dicen cosas de mí por el pueblo… que hablen, que para eso están.', 'Yo solo salgo de verdad en fiestas. El resto del año, tranquilita.'],
+    extra: () => [['¿Es verdad lo que dicen de ti?', () => dlgText('La Avispa', pickM(['¿Lo del Zumbido? Jajaja. Eso es lo que dicen los que no han probado.', 'El pueblo habla mucho y sabe poco, guapo.']))]] });
   c.nextWp = cc => ({ x: cc.hx + mr(-3, 3), z: cc.hz + mr(-3, 3) });
-  // en la fiesta gorda del Lillo's
-  const R = ROOMS.lillos; if (R) { const o = roomNPC('lillos', R.ox + 1.6, R.oz + .8, Math.PI * .8, ['#ff4fa3', SKINS[0], '#111111', '#2b1d14'], 'La Avispa', { dance: true }); o.g.visible = false; AVI.npc = o; }
-  // la misión la da Daperez, que lo sabe todo
-  addSideQ21({ id: 'avispa', giver: 'daperez', name: 'El Zumbido de La Avispa', pay: 0,
-    offer: 'Exclusiva gorda: por el pueblo se dice que La Avispa tiene «el Zumbido». Sí, esa enfermedad rara que te deja oyendo abejas y que dicen que no tiene cura. Yo necesito saber si es verdad. Este finde hay fiesta gorda en el Lillo\'s. Pilla tussi, que si no esa fiesta no se aguanta, lígatela… y luego me cuentas. Pero cuidado, eh. Si es verdad, te la juegas.',
-    steps: [
-      { txt: 'Pilla tussi para la fiesta (Jareto o Papi lo tienen)', custom: { upd: () => (S.inv.tussi || 0) > 0 } },
-      { txt: 'Ve a la fiesta gorda del Lillo\'s, de noche (de 23:00 a 5:00)', custom: { upd: () => S.inside === 'lillos' && (gHour() >= 23 || gHour() < 5) } },
-      { txt: 'Busca a La Avispa en la pista y lígatela', custom: { upd: () => !!S.aviNight } },
-      { to: 'salud', txt: 'Ve al Centro de Salud a hacerte la prueba del Zumbido', k: 1, done: '' },
-    ], after: () => aviResult() });
-  if (AVI.npc) AVI.npc.talk = aviTalk;
+  const R = ROOMS.lillos; if (R) { const o = roomNPC('lillos', R.ox + 1.6, R.oz + .8, Math.PI * .8, ['#ff4fa3', SKINS[0], '#111111', '#2b1d14'], 'La Avispa', { dance: true }); o.g.visible = false; o.talk = aviTalk; AVI.npc = o; }
+  // en el Centro de Salud te puedes hacer la prueba
+  const s = POI.salud; if (s) DOORS.push({ x: s.x + 3, z: s.z + 10, r: 2.5, get label() { return S.aviHad ? 'Hacerte la prueba del Zumbido' : 'Centro de Salud'; }, short: 'PRUEBA', act: () => S.aviHad ? aviTest() : hint('Centro de Salud. Hoy no te toca nada', 2) });
+  GUS_C.daperez = { n: 'Daperez', c: '#34495e', av: 'D', ok: () => !!S.aviHad };
 }
+function aviSpecial() { const h = gHour(); return !!fiestaNow() && (h >= 23 || h < 5) && !S.aviHad; }
 function aviTalk() {
-  const m = S.mission && S.mission.id === 'avispa';
-  if (!m || S.aviNight) return openDlg({ name: 'La Avispa', text: pickM(['¡Esta noche se sale! ¿Bailas o qué?', 'Jajaja, ¿tú qué miras? Ven aquí.', 'Me encanta esta canción. ¡Súbela, David!']), opts: [['Bailar con ella', () => { closeDlg(); danceMini28('la pista del Lillo\'s, con La Avispa', 'La Avispa'); }], ['Luego', closeDlg]] });
-  const high = fxS.list.some(f => f.id === 'tussi');
-  if (!high) return openDlg({ name: 'La Avispa', text: '¿Tú vas así, a pelo? Qué aburrido. Ponte a tono primero y luego hablamos, guapo.', opts: [['Tomarme el tussi', () => { closeDlg(); useItem('tussi'); setTimeout(() => hint('Todo rosa… ahora sí. Vuelve a hablar con La Avispa', 3), 1500); }], ['Vale', closeDlg]] });
+  if (S.aviHad) return openDlg({ name: 'La Avispa', text: pickM(['Lo de aquella noche fue lo que fue. No se repite, guapo.', '¿Otra vez tú? Jajaja. Ni lo sueñes.']), opts: [['Vale', closeDlg]] });
+  if (!fxS.list.some(f => f.id === 'tussi')) return openDlg({ name: 'La Avispa', text: '¿Tú vas así, a pelo, en plenas fiestas? Qué aburrido. Ponte a tono primero y luego hablamos, guapo.', opts: [...(S.inv.tussi ? [['Tomarme el tussi', () => { closeDlg(); useItem('tussi'); setTimeout(() => hint('Todo rosa… ahora sí. Vuelve a hablar con La Avispa', 3), 1500); }]] : []), ['Bailar con ella', () => { closeDlg(); danceMini28('la pista del Lillo\'s, con La Avispa', 'La Avispa'); }], ['Vale', closeDlg]] });
   let score = 0, round = 0;
   const R3 = [
     ['La Avispa te mira de arriba abajo: «¿Y tú qué, de qué vas?»', [['«Vengo a verte bailar, no te voy a engañar»', 2], ['«Pues aquí, de tranquis, mirando el ambiente»', 1], ['«¿Es verdad lo del Zumbido?»', -2]]],
@@ -11132,8 +11125,8 @@ function aviTalk() {
   ];
   const step = () => {
     if (round >= R3.length) {
-      if (score >= 4) return openDlg({ name: 'La Avispa', text: 'Se termina la copa de un trago, te coge de la mano y te suelta: «Esto está muy lleno. ¿Nos vamos tú y yo a otro sitio?»', opts: [['Irte con ella', () => aviNight()], ['Mejor no (te la juegas…)', () => { dlgText('La Avispa', 'Tú te lo pierdes, guapo.'); }]] });
-      return openDlg({ name: 'La Avispa', text: '«Mira, eres majo, pero hoy no.» Se da la vuelta y se va a bailar con otro. Vuelve a intentarlo otra noche.', opts: [['Vaya…', closeDlg]] });
+      if (score >= 4) return openDlg({ name: 'La Avispa', text: 'Se termina la copa de un trago, te coge de la mano y te suelta: «Esto está muy lleno. ¿Nos vamos tú y yo a otro sitio?»', opts: [['Irte con ella', () => aviNight()], ['Mejor no', () => dlgText('La Avispa', 'Tú te lo pierdes, guapo. Y esto no se repite.')]] });
+      return openDlg({ name: 'La Avispa', text: '«Mira, eres majo, pero hoy no.» Se da la vuelta y se va a bailar con otro.', opts: [['Vaya…', closeDlg]] });
     }
     const [t, ops] = R3[round]; openDlg({ name: 'La Avispa', text: t, opts: [...ops].sort(() => Math.random() - .5).map(([s, v]) => [s, () => { score += v; round++; step(); }]) });
   };
@@ -11142,41 +11135,89 @@ function aviTalk() {
 function aviNight() {
   closeDlg(); $('fade').classList.add('on');
   setTimeout(() => {
-    exitRoom(); skipHours(4); S.aviNight = 1; S.aviHad = 1;
-    if (Math.random() < .5) S.zumbido = S.dayN; // te la juegas: 50 %
+    exitRoom(); skipHours(4); S.aviHad = 1;
+    if (Math.random() < .5) { S.zumbido = S.dayN; S.zumbidoAt = absHour(); } // te la juegas: 50 %
     save(); $('fade').classList.remove('on');
-    banner('PASÁIS LA NOCHE JUNTOS', 'Por la mañana ella ya no está. Solo te queda un ligero pitido en los oídos… ¿o son imaginaciones?', 4.5);
-    pgPost('daperez', '👀 Anoche alguien salió del Lillo\'s con La Avispa… Mañana más.', 'story');
+    banner('PASÁIS LA NOCHE JUNTOS', 'Por la mañana ella ya no está. Solo te queda un pitido en los oídos… ¿o son imaginaciones?', 4.5);
+    setTimeout(() => pgPost('daperez', '🐝 EXCLUSIVA: anoche alguien salió del Lillo\'s con La Avispa en plenas fiestas… y ya sabéis lo que se dice del Zumbido 👀', 'post'), 6000);
+    setTimeout(aviHuntStart, 14000);
   }, 1000);
 }
-function aviResult() {
-  const pos = S.zumbido !== undefined && S.zumbido !== null;
-  if (pos) { S.zumbidoKnown = 1; save(); openDlg({ name: 'Centro de Salud', text: `Resultado de la prueba: POSITIVO en Zumbido.\n\nLo siento mucho. No hay tratamiento. Los síntomas avanzan rápido: le quedan unas ${Math.max(1, (S.zumbido + 2 - S.dayN) * 24 - Math.floor(gHour()))} horas. Aproveche el tiempo.`, opts: [['…', closeDlg]] }); pgPost('daperez', '🐝 Era verdad. Lo del Zumbido de La Avispa era verdad. Qué pena…', 'post'); }
-  else { S.fame = (S.fame || 0) + 15; save(); openDlg({ name: 'Centro de Salud', text: 'Resultado de la prueba: NEGATIVO. Está usted perfectamente.\n\n(Y por lo visto, lo del Zumbido de La Avispa era un bulo. La enfermera se ríe: «Este pueblo…»)', opts: [['¡Menos mal!', closeDlg]] }); pgPost('daperez', '🐝 BULO DESMONTADO: lo del Zumbido de La Avispa era mentira. Os lo confirmo yo.', 'post'); }
+function aviHuntStart() {
+  const ok = AVI_ZONAS.filter(([k]) => POI[k]), [k, zona] = pickM(ok), b = POI[k];
+  S.zumHunt = { k, zona, dl: absHour() + 20, x: b.x + mr(-14, 14), z: b.z + mr(-14, 14) }; save();
+  gusSay('daperez', 0, `Tío, te he visto salir con La Avispa… Si te ha pegado el Zumbido, escucha: Paco Alexis tiene la cura. Pero no está en el parque como siempre, anda por ahí metiéndose coca a muerte. Me han dicho que lo han visto ${zona}. Tienes unas 20 horas. CORRE.`);
+  banner('GUSAP DE DAPEREZ', 'Paco Alexis tiene la cura. Búscale ' + zona, 4); aviHuntSpawn();
 }
-// el Zumbido: síntomas y final de la partida
+function aviHuntSpawn() {
+  const H = S.zumHunt; if (!H || AVI.hunt) return; const p = roadPointNear({ x: H.x, z: H.z });
+  const c = mkChar({ id: 'alexis_coca', name: 'Paco Alexis (hasta arriba)', x: p.x, z: p.z, look: ['#2c3e50', '#c68a5e', '#7f6a55', '#111'],
+    lines: ['¡¡SNIF!! ¿Qué? ¿QUÉ? Estoy perfectamente.', 'Una más y lo dejo. Mentira. ¡¡SNIF!!', '¡Tengo el corazón a doscientos! ¡Me encanta!'],
+    extra: () => [['¿Tienes la cura del Zumbido?', aviCure]] });
+  c.wob = true; c.nextWp = cc => ({ x: cc.hx + mr(-3, 3), z: cc.hz + mr(-3, 3) }); AVI.hunt = c;
+  const a = chr('alexis'); if (a && a.g) { a.g.visible = false; a.hidden = true; }
+}
+function aviCure() {
+  const inf = S.zumbido !== undefined && S.zumbido !== null;
+  openDlg({ name: 'Paco Alexis', text: inf ? '¡¡SNIF!! ¿El Zumbido? ¿La Avispa? Jajaja, otro más… Toma, toma, esto es lo que hay. Bébetelo de un trago y no preguntes qué lleva. ¡¡SNIF!! Justo a tiempo, chaval.' : '¿Tú? Tú no tienes nada, chaval, te lo veo en la cara. Pero ya que estás… ¡¡SNIF!! ¿Te pongo una?', opts: [['Tomarte la cura', () => { S.zumbido = null; S.zumHunt = null; save(); closeDlg(); fxS.list = fxS.list.filter(f => f.id !== 'zumbido'); zumState(false); const c = AVI.hunt; if (c && c.g) playCine([faceShot(c, 3, 'Paco Alexis', '¡¡SNIF!! De un trago. Así. Ya está, ya está… ¡te has salvado, chaval!')], () => {}); else fade(); banner('¡CURADO!', 'Paco Alexis te ha salvado la vida (y sigue a lo suyo)', 3.5); setTimeout(aviHuntEnd, 3500); pgPost('daperez', '🙏 Me dicen que el del Zumbido se ha salvado. Paco Alexis, héroe del pueblo (a su manera).', 'story'); }]] });
+}
+function aviHuntEnd() { if (AVI.hunt) { AVI.hunt.g.visible = false; AVI.hunt.hidden = true; AVI.hunt = null; } S.zumHunt = null; const a = chr('alexis'); if (a && a.g) { a.g.visible = true; a.hidden = false; } save(); }
+function aviTest() {
+  const inf = S.zumbido !== undefined && S.zumbido !== null;
+  openDlg({ name: 'Centro de Salud', text: inf ? 'Resultado: POSITIVO en Zumbido. Aquí no tenemos tratamiento… pero por el pueblo se dice que hay alguien que sí. Dese prisa.' : 'Resultado: NEGATIVO. Está usted perfectamente. Lo del Zumbido de La Avispa… aquí ya no sabemos qué creer.', opts: [['Vale', closeDlg]] });
+}
 let zumT = 0;
 function updAvispa(dt) {
-  if (AVI.npc) { const h = gHour(), d = (S.dayN || 0) % 7, party = (h >= 23 || h < 5) && (d === 4 || d === 5 || (d === 6 && h < 5)); AVI.npc.g.visible = !!(party || (S.mission && S.mission.id === 'avispa' && (h >= 23 || h < 5))); }
+  if (AVI.npc) AVI.npc.g.visible = aviSpecial();
   const c = chr('avispa'); if (c && c.g) { const day = gHour() >= 11 && gHour() < 22; c.g.visible = day; c.hidden = !day; }
-  if (S.zumbido === undefined || S.zumbido === null || S.dead) return;
-  const left = (S.zumbido + 2 - S.dayN) * 24 - gHour();
-  zumT -= dt; if (zumT <= 0) { zumT = mr(40, 80); if (left < 40) { hint(pickM(['Bzzzzzz… el pitido en los oídos no para', 'Te arde la frente. Bzzzz…', 'Ves borroso y oyes abejas que no están']), 3); if (S.snd) beep(1400 + Math.random() * 300, .6, 'sine', .04); S.hp = Math.max(5, S.hp - 6); } }
-  if (left <= 0) zumDeath();
+  updDeathAnim(dt); if (S.dead) return;
+  const H = S.zumHunt; if (H && !AVI.hunt) aviHuntSpawn();
+  if (H) { const left = H.dl - absHour(); let el = $('zum34'); if (!el) { el = document.createElement('div'); el.id = 'zum34'; el.style.cssText = 'position:fixed;top:118px;left:50%;transform:translateX(-50%);z-index:6;background:#000c;color:#ffd23f;border:1px solid #ffd23f;border-radius:10px;padding:5px 12px;font-size:14px;pointer-events:none'; document.body.appendChild(el); }
+    el.style.display = 'block'; el.textContent = `🐝 Encuentra a Paco Alexis (${H.zona}) · quedan ${Math.max(0, Math.floor(left))} h ${Math.max(0, Math.floor((left % 1) * 60))} min`;
+    if (left <= 0) { const inf = S.zumbido !== undefined && S.zumbido !== null; el.style.display = 'none'; aviHuntEnd(); if (inf) return zumDeathAnim(); hint('Se acabó el tiempo… pero parece que tú no tenías nada. Menuda suerte.', 4); } }
+  else { const el = $('zum34'); if (el) el.style.display = 'none'; }
+  if (S.zumbido === undefined || S.zumbido === null) { zumState(false); return; }
+  zumState(true);
+  if (!fxS.list.some(f => f.id === 'zumbido')) { FX.zumbido.msg = pickM(['Bzzzzzz… el pitido en los oídos no para', 'Te arde la frente. Bzzzz…', 'Ves borroso y oyes abejas que no están', 'Te tiemblan las piernas. El Zumbido avanza']); addFx('zumbido'); }
+  zumT -= dt; if (zumT <= 0) { zumT = mr(30, 60); if (S.snd) beep(1400 + Math.random() * 300, .6, 'sine', .04); S.hp = Math.max(5, S.hp - 4); }
+  if (!H && S.zumbido !== null && absHour() > (S.zumbidoAt || 0) + 30) zumDeathAnim();
+}
+FX.zumbido = { dur: 70, wob: .35, sat: .7, blur: .5, spd: .85, col: 'rgba(255,210,0,.10)', tox: 0, msg: '' };
+function zumState(on) {
+  let el = $('zst34'); if (!el) { el = document.createElement('div'); el.id = 'zst34'; el.innerHTML = '🐝 <b>ENFERMO · ZUMBIDO</b><small>Fiebre, pitidos, vas más lento</small>'; el.style.cssText = 'position:fixed;right:12px;top:200px;z-index:6;background:#2b2200e6;color:#ffd23f;border:1px solid #ffd23f;border-radius:12px;padding:6px 10px;font-size:13px;pointer-events:none;display:none;animation:zst34 1.2s ease-in-out infinite alternate'; document.body.appendChild(el);
+    const st = document.createElement('style'); st.textContent = '#zst34 small{display:block;color:#f5e6a8;font-size:11px}@keyframes zst34{to{box-shadow:0 0 14px #ffd23f}}'; document.head.appendChild(st); }
+  el.style.display = on && !S.dead ? 'block' : 'none';
+}
+// la animación final: te caes al suelo rodeado de un enjambre y se funde a negro
+function zumDeathAnim() {
+  if (AVI.dying) return; AVI.dying = 1; S.dead = 1; save(); zumState(false); const z = $('zum34'); if (z) z.style.display = 'none';
+  if (player.car) try { enterExit(); } catch (e) { } if (S.inside) try { exitRoom(); } catch (e) { }
+  const n = 90, pos = new Float32Array(n * 3), ph = []; for (let i = 0; i < n; i++) ph.push([Math.random() * 6.28, mr(.4, 1.6), mr(.2, 1.8), mr(2, 5)]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const sw = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffd23f, size: .09 })); scene.add(sw); AVI.swarm = { sw, ph, t: 0 };
+  const p = { x: player.x, z: player.z, y: player.y + .1 };
+  playCine([orbitShot(p, 3.4, .9, player.yaw + .6, player.yaw + 2.2, 3.2, null, 'Bzzzzzzz… bzzzzzzzzzzz…'), orbitShot(p, 2.2, 1.8, player.yaw + 2.2, player.yaw + 2.8, 3, null, 'Ya no oyes nada más que el Zumbido.')], () => { $('fade').classList.add('on'); setTimeout(() => { $('fade').classList.remove('on'); zumDeath(); }, 1200); });
+  if (S.snd) for (let i = 0; i < 12; i++) setTimeout(() => beep(1200 + Math.random() * 500, .5, 'sawtooth', .03), i * 400);
+}
+function updDeathAnim(dt) {
+  const A = AVI.swarm; if (!A) return; A.t += dt;
+  player.g.rotation.x = -Math.min(1, A.t / 1.4) * Math.PI / 2; player.g.position.y = player.y + Math.min(1, A.t / 1.4) * .25;
+  const a = A.sw.geometry.attributes.position; for (let i = 0; i < A.ph.length; i++) { const [o, r, h, s] = A.ph[i], k = o + A.t * s; a.array[i * 3] = player.x + Math.cos(k) * r; a.array[i * 3 + 1] = player.y + h + Math.sin(k * 3) * .15; a.array[i * 3 + 2] = player.z + Math.sin(k) * r; } a.needsUpdate = true;
+  if (A.t > 9) { scene.remove(A.sw); A.sw.geometry.dispose(); AVI.swarm = null; }
 }
 function zumDeath() {
   S.dead = 1; save(); try { cloudPush(); } catch (e) { }
   let ov = $('dead34'); if (!ov) { ov = document.createElement('div'); ov.id = 'dead34'; ov.style.cssText = 'position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;font-family:inherit'; document.body.appendChild(ov); }
-  ov.innerHTML = '<div style="font-size:42px;font-weight:800;letter-spacing:2px">HAS MUERTO</div><div style="font-size:17px;max-width:420px;color:#ddd">El Zumbido no perdona. Dos días después de aquella noche con La Avispa, San Martín se queda sin ti.<br><br>Esta partida ha terminado.</div><button id="dead34b" style="font-size:18px;padding:12px 22px;border-radius:12px;border:none;background:#ff2fb4;color:#fff;font-family:inherit">Empezar una partida nueva</button>';
+  ov.innerHTML = '<div style="font-size:42px;font-weight:800;letter-spacing:2px">HAS MUERTO</div><div style="font-size:17px;max-width:420px;color:#ddd">El Zumbido no perdona. No encontraste a Paco Alexis a tiempo y San Martín se queda sin ti.<br><br>Esta partida ha terminado.</div><button id="dead34b" style="font-size:18px;padding:12px 22px;border-radius:12px;border:none;background:#ff2fb4;color:#fff;font-family:inherit">Empezar una partida nueva</button>';
   $('dead34b').onclick = async () => { try { localStorage.setItem('valdeiglesias', JSON.stringify({ ts: Date.now() })); await cloudPush(); } catch (e) { } location.reload(); };
 }
 function buildBlock34() {
-  const KEYS = ['aviNight', 'aviHad', 'zumbido', 'zumbidoKnown', 'dead'];
+  const KEYS = ['aviHad', 'zumbido', 'zumbidoAt', 'zumHunt', 'dead'];
   try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
   const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
   buildAvispa(); hookSalseoChars();
   if (S.dead) setTimeout(zumDeath, 500);
-  if (window.__game) Object.assign(window.__game, { aviTalk, aviNight, aviResult, zumDeath, AVI });
+  if (window.__game) Object.assign(window.__game, { aviTalk, aviNight, aviHuntStart, aviCure, zumDeath, zumDeathAnim, AVI });
 }
 function updBlock34(dt) { updAvispa(dt); }
 

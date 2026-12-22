@@ -52,7 +52,8 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     Pinchegram con publicaciones e historias, salseos, pádel y baloncesto jugables (`mg28`), alcoholemia y multas (`fineDlg`) ·
     33 Gusap y Petamóvil (dry++), animación al consumir, fiestas y peñas (Morada y Amarilla), techo y luz de lo de Gary,
     seguridad de coches y registro en Talleres, permiso de armas, Champi, El Primillo, Fuki, Martín y Rafi, Armando y los afters ·
-    34 La Avispa y su misión (el Zumbido, enfermedad inventada; si la pillas, a los dos días se acaba la partida).
+    34 La Avispa (solo se la liga una vez, en fiestas en el Lillo's); el Zumbido, enfermedad inventada: Daperez avisa por Gusap,
+    Paco Alexis tiene la cura en un sitio al azar y hay 20 horas para encontrarle; si no, animación final y se acaba la partida.
   - No hay bloque 24. Si añades uno nuevo, el siguiente es el **35**: crea `buildBlock35()` (llámalo en `boot()`) y `updBlock35(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
