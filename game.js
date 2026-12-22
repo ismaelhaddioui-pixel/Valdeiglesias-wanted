@@ -3350,7 +3350,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -12904,6 +12904,182 @@ function buildBlock42() {
 }
 function updBlock42(dt) { updCampillo42(dt); }
 
+// =====================================================================
+//  BLOQUE 43 · aparecer en tu casa, garaje por dentro con tu colección,
+//  el coche robado sale igual que lo guardaste, Desguace El Chatarras
+//  (registra robados) y licencia de armas: una vez, teórico y práctico
+// =====================================================================
+
+// ---------- 1 · cómo es un coche (para guardarlo y sacarlo igual) ----------
+function carLook43(c) {
+  if (!c) return null;
+  if (c.real) return { real: c.real };
+  if (c.street) { const i = STREET.list.findIndex(m => m.geo === c.mesh.geometry); if (i >= 0) return { s: i }; }
+  const cg = c.mesh.geometry.userData && c.mesh.geometry.userData.cg; return { col: (cg && cg[0]) || c.col || '#888', v: (cg && cg[1]) || c.vk || 'civil' };
+}
+function applyLook43(car, L) {
+  if (!car || !L) return;
+  if (L.real && REAL.m && REAL.m[L.real]) { realUse(car, L.real); return; }
+  if (L.s !== undefined && STREET.list[L.s]) { const m = STREET.list[L.s]; car.mesh.geometry = m.geo; car.mesh.material = m.mat; car.street = 1; return; }
+  if (L.col) { car.mesh.geometry = carGeo2(L.col, L.v === 'van' ? 'van' : L.v || 'civil'); car.col = L.col; }
+}
+function hookCars43() {
+  // al guardar un robado en el garaje: apunta su modelo y color de verdad
+  const oU = updGarages;
+  updGarages = function (dt) {
+    const pc = player.car, before = new Set(Object.keys(S.cars)), look = pc && carLook43(pc), col = pc && (pc.col || null);
+    oU(dt);
+    for (const k of Object.keys(S.cars)) if (!before.has(k) && k.startsWith('robado')) { S.cars[k].look = look; if (col) S.cars[k].color = col; save(); }
+    if (pc && pc.ownId && S.cars[pc.ownId] && !S.cars[pc.ownId].look) { S.cars[pc.ownId].look = look; }
+  };
+  const oS = spawnOwned;
+  spawnOwned = function (id, x0, z0) { const had = ownedCars[id] && cars.includes(ownedCars[id]); oS(id, x0, z0); const st = S.cars[id], car = ownedCars[id]; if (!had && st && st.look && car) applyLook43(car, st.look); };
+}
+
+// ---------- 2 · empezar en tu casa ----------
+function homeSpot43() {
+  const own = PROPS.filter(p => p.kind === 'casa' && S.props && S.props[p.id] && p.x !== undefined).sort((a, b) => (b.price || 0) - (a.price || 0));
+  if (own.length) return { x: own[0].x, z: own[0].z, n: own[0].name };
+  const d = POI.d_casa; return d ? { x: d.x, z: d.z, n: 'tu casa' } : null;
+}
+const SP43 = { done: false };
+function updSpawn43() {
+  if (SP43.done || !running) return; SP43.done = true;
+  if (!S.chap || S.inside || player.car) return; // partida nueva: empieza la historia donde toca
+  const h = homeSpot43(); if (!h) return;
+  player.x = h.x; player.z = h.z; player.y = hgt(h.x, h.z); player.vx = player.vz = 0; camS.x = player.x - 5; camS.z = player.z; camS.y = player.y + 3;
+  setTimeout(() => hint('Apareces en ' + (h.n === 'tu casa' ? 'tu casa, debajo de Hogares' : h.n.toLowerCase()), 3), 4500);
+}
+
+// ---------- 3 · el garaje por dentro, con toda tu colección ----------
+const GAR43 = { meshes: [], pr: null };
+function buildGarage43() {
+  const R = roomShell('garaje43', 50, 26, 14, '#3a3f45', '#5b6066', '#2a2d31'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  // suelo de resina con plazas pintadas
+  for (let i = 0; i <= 5; i++) { G.box(ox - 12.5 + i * 5, y + .01, oz - 3.8, .05, .01, 2.6, 1, 0, col('#f5d000')); G.box(ox - 12.5 + i * 5, y + .01, oz + 1.6, .05, .01, 2.6, 1, 0, col('#f5d000')); }
+  // banco de trabajo, estanterías, ruedas y herramientas
+  G.box(ox + 11.5, y, oz + 5, 1.2, .9, .5, 1, 0, col('#6d4c41')); for (let k = 0; k < 4; k++) G.box(ox + 12.6, y + .4 + k * .6, oz - 2 + k * .3, .3, .05, 1.6, 1, 0, col('#455a64'));
+  for (let k = 0; k < 4; k++) { const t = new THREE.Mesh(new THREE.TorusGeometry(.34, .14, 8, 14), new THREE.MeshLambertMaterial({ color: 0x111111 })); t.position.set(ox - 12.4, y + .5 + k * .32, oz + 5); t.rotation.y = Math.PI / 2; t.rotation.x = Math.PI / 2; scene.add(t); }
+  // focos
+  for (let i = 0; i < 5; i++) G.box(ox - 10 + i * 5, y + 3.3, oz - 1, 1.4, .06, .2, 1, 0, col('#ffffff'));
+  wallSign('TU COLECCIÓN', ox, y + 2.6, oz - 6.97, 0, 3, .7, '#ffd54f', '#212121');
+  finishRoom(R); ROOM_NAMES.garaje43 = 'Tu garaje';
+}
+function garageSlots43() { const R = ROOMS.garaje43, out = []; for (const z of [-3.8, 1.6]) for (let i = 0; i < 5; i++) out.push({ x: R.ox - 10 + i * 5, z: R.oz + z, yaw: z < 0 ? 0 : Math.PI }); return out; }
+function fillGarage43() {
+  for (const m of GAR43.meshes) scene.remove(m); GAR43.meshes = [];
+  for (let i = DOORS.length - 1; i >= 0; i--) if (DOORS[i].gar43) DOORS.splice(i, 1);
+  const ids = Object.keys(S.cars), slots = garageSlots43();
+  ids.slice(0, slots.length).forEach((id, i) => {
+    const st = S.cars[id], c0 = CARSHOP.find(q => q.id === id), L = st.look || (c0 ? { col: c0.color, v: c0.v } : { col: st.color || '#888', v: st.v });
+    let geo, mat = matCar;
+    if (L.real && REAL.m && REAL.m[L.real]) { geo = REAL.m[L.real].geo; mat = REAL.m[L.real].mat; }
+    else if (L.s !== undefined && STREET.list[L.s]) { geo = STREET.list[L.s].geo; mat = STREET.list[L.s].mat; }
+    else geo = carGeo2(L.col || '#888', L.v === 'van' ? 'van' : 'civil');
+    const m = new THREE.Mesh(geo, mat), s = slots[i]; m.position.set(s.x, IY, s.z); m.rotation.y = s.yaw; scene.add(m); GAR43.meshes.push(m);
+    const mods = st.mods ? Object.keys(st.mods).filter(k => st.mods[k]).length : 0;
+    const lb = textSprite(st.n + (mods ? ` · ${mods} mejora${mods > 1 ? 's' : ''}` : ''), .32, '#fff', 'rgba(0,0,0,.65)'); lb.position.set(s.x, IY + 2.3, s.z); scene.add(lb); GAR43.meshes.push(lb);
+    DOORS.push({ gar43: 1, room: 'garaje43', x: s.x + (s.yaw ? -1.6 : 1.6), z: s.z, r: 1.5, label: 'Sacar: ' + st.n, short: 'SACAR', act: () => { const pr = GAR43.pr; exitRoom(); if (pr) setTimeout(() => spawnOwned(id, pr.x, pr.z), 300); } });
+  });
+  if (ids.length > slots.length) hint(`Caben ${slots.length} a la vista; el resto sale desde la lista de la puerta`, 3);
+}
+function hookGarage43() {
+  const o = propDlg;
+  propDlg = function (pr) {
+    if (pr.kind !== 'garaje' || !S.props[pr.id]) return o(pr);
+    const n = Object.keys(S.cars).length;
+    openDlg({ name: pr.name, text: n ? `Tienes ${n} coche${n > 1 ? 's' : ''} en tu colección.` : 'El garaje está vacío. Compra coches en Talleres Pasa y Monta o aparca aquí uno robado.',
+      opts: [['Entrar a ver la colección', () => { closeDlg(); GAR43.pr = pr; fillGarage43(); enterRoom('garaje43'); }], ...(n ? [['Sacar un coche (lista)', () => { closeDlg(); o(pr); }]] : []), ['Cerrar', closeDlg]] });
+  };
+  for (const pr of PROPS) { const d = DOORS.find(q => q.id === 'prop_' + pr.id); if (d) d.act = () => propDlg(pr); }
+}
+
+// ---------- 4 · Talleres Pasa y Monta ya no registra robados; Desguace El Chatarras sí ----------
+function hookTalleres43() {
+  const o = dealerDlg;
+  dealerDlg = () => { o(); const c = player.car; if (!c || c.mine || c.bike) return;
+    const O = $('dlgO'); for (const b of [...O.querySelectorAll('button')]) if (/^Registrar a mi nombre/.test(b.textContent)) b.remove();
+    dlgText('Talleres Pasa y Monta', 'Ese coche no tiene papeles… y aquí somos legales, chaval. Coches robados no. Pregunta en el Desguace El Chatarras, que allí no hacen preguntas.');
+  };
+  const d = DOORS.find(q => q.id === 'dealer'); if (d) d.act = () => dealerDlg();
+}
+function buildChatarras43() {
+  const base = DOORS_POS.nave || POI.supeco || POI.ayto, p = roadPointNear({ x: base.x - 70, z: base.z - 40 }), y = hgt(p.x, p.z), G = new GB();
+  const bx = p.x + 9, bz = p.z;
+  G.box(bx, y, bz, 6, 4.2, 5, 1, 0, col('#8d8f91'), col('#5f6163')); G.box(bx, y + 4.2, bz, 6.3, .2, 5.3, 1, 0, col('#6b3b2a'));
+  for (let i = 0; i < 6; i++) G.box(bx + mr(-5, 5), y, bz + mr(6, 9), 1.1, .6 + mr(0, .5), .7, 1, 0, col(pickM(['#7a4a2a', '#555', '#8b0000', '#2e4053']))); // chatarra
+  addMesh(G, matV); addBld({ x: bx, z: bz, hw: 6, hd: 5, c: 1, s: 0, top: y + 4.4 });
+  const sp = textSprite('DESGUACE EL CHATARRAS', .9, '#ffd54f', 'rgba(40,30,20,.95)'); const m = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6 * sp.scale.y / sp.scale.x), new THREE.MeshBasicMaterial({ map: sp.material.map, transparent: true })); m.position.set(bx - 6.05, y + 3.3, bz); m.rotation.y = -Math.PI / 2; scene.add(m);
+  const dx = bx - 7.2;
+  DOORS.push({ id: 'chatarras', x: dx, z: bz, r: 3, label: 'Desguace El Chatarras (papeles para coches robados)', short: 'VER', act: chatarrasDlg43 });
+  POI.d_chatarras = { id: 'd_chatarras', name: 'Desguace El Chatarras', x: dx, z: bz, kind: 'shop', rp: { x: dx, z: bz } };
+}
+function chatarrasDlg43() {
+  const c = player.car;
+  if (!c || c.bike) return openDlg({ name: 'El Chatarras', text: 'Tráeme el coche que quieras «legalizar». Lo meto en el sistema, le cambio el bastidor y sale con papeles a tu nombre. Sin preguntas.', opts: [['Vale', closeDlg]] });
+  if (c.mine) return openDlg({ name: 'El Chatarras', text: 'Ese ya es tuyo, figura. ¿Me vas a hacer perder el tiempo?', opts: [['Perdona', closeDlg]] });
+  const pr = Math.round(regPrice(c) * 1.3);
+  openDlg({ name: 'El Chatarras', text: `Bonito trasto… ¿de quién era? Bah, me da igual. Te lo pongo a tu nombre por ${pr} €: bastidor nuevo, papeles y matrícula.`, opts: [
+    [`Registrarlo (${pr} €)`, () => { if (!buy(pr)) return; const id = 'reg' + Date.now(); S.cars[id] = { n: c.police ? 'Patrulla «reformada»' : 'Coche con papeles del Chatarras', color: c.col || '#888', v: c.vk === 'van' ? 'van' : undefined, look: carLook43(c) }; c.mine = true; c.keep = true; c.ownId = id; ownedCars[id] = c; const lb = textSprite(S.cars[id].n, .35, '#9eff9e', 'rgba(0,0,0,.6)'); lb.position.y = 2.4; c.mesh.add(lb); c.label = lb; save(); closeDlg(); banner('COCHE REGISTRADO', 'El Chatarras le ha dado papeles nuevos. Ya sale en tus garajes', 3.5); }],
+    ['Nada', closeDlg]] });
+}
+
+// ---------- 5 · licencia de armas: una sola vez, teórico y práctico ----------
+function hookLicencia43() {
+  armasDlg43 = function () {
+    if (S.licArmas) return openDlg({ name: 'Guardia Civil', text: 'Usted ya tiene licencia y no se puede volver a examinar. Recuerde: como mucho dos armas encima. Si le pillamos con más, se la retiramos.', opts: [['Entendido', closeDlg]] });
+    if (S.licDone && !S.licQuit) return openDlg({ name: 'Guardia Civil', text: 'Usted ya se examinó. La licencia solo se saca una vez.', opts: [['Vale', closeDlg]] });
+    const txt = S.licQuit ? 'Le retiramos la licencia. Para recuperarla, otra vez: examen teórico, práctico en la galería de tiro y 300 € de tasas.' : 'Permiso de armas: examen teórico (3 preguntas) y práctico en la galería de tiro. 300 € de tasas. Solo hay una oportunidad. ¿Empezamos?';
+    openDlg({ name: 'Guardia Civil', text: txt, opts: [['Examinarme (300 €)', () => {
+      if (S.money < 300) return dlgText('Guardia Civil', 'Primero las tasas: 300 €.'); S.money -= 300; updMoney(); S.licDone = 1; S.licQuit = 0; save();
+      let ok = 0, i = 0; const q = () => {
+        if (i >= QUIZ33.length) { if (ok < 3) { save(); return dlgPlain('Guardia Civil', `Suspendido en el teórico (${ok}/3). Lo siento: solo había una oportunidad.`); }
+          return openDlg({ name: 'Guardia Civil', text: 'Teórico aprobado. Ahora, el práctico: galería de tiro. Diez dianas, necesita acertar siete.', opts: [['A la galería', () => { closeDlg(); range43(); }]] }); }
+        const [t, a] = QUIZ33[i]; openDlg({ name: 'Examen teórico · ' + (i + 1) + '/3', text: t, opts: [...a].sort(() => Math.random() - .5).map(([s, v]) => [s, () => { ok += v; i++; q(); }]) });
+      }; q(); }], ['Ahora no', closeDlg]] });
+  };
+  const d = DOORS.find(q => q.id === 'gc_armas'); if (d) d.act = () => armasDlg43();
+  // si te pillan con más de dos armas, te la quitan (y puedes volver a examinarte)
+  const oI = fineItems;
+  fineItems = o => { const had = S.licArmas && o && o.arms && o.arms.length > 2; const r = oI(o); if (had) { S.licArmas = 0; S.licQuit = 1; save(); setTimeout(() => hint('Te han retirado la licencia de armas', 3.5), 1200); } return r; };
+}
+let armasDlg43 = null;
+function range43() {
+  mgStart('Examen práctico · galería de tiro', {
+    init() { Object.assign(this, { n: 0, hit: 0, t: 0, tg: null, life: 0, fin: false });
+      $('m8Ctl').innerHTML = ''; $('m8M').textContent = 'Toca o haz clic en las dianas antes de que se escondan. Necesitas 7 de 10.';
+      const c = $('m8C'); c.onpointerdown = e => { if (this.fin || !this.tg) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, T = this.tg;
+        if (S.snd) beep(140, .06, 'square', .06); camShake = .15;
+        if (Math.hypot((x - T.x) * r.width, (y - T.y) * r.height) < T.r * r.height) { this.hit++; this.tg = null; uiSnd('pickup'); } }; },
+    step(dt) {
+      if (this.fin) return; this.t += dt; $('m8S').textContent = `${this.hit}/${this.n} aciertos`;
+      if (this.tg) { this.life -= dt; if (this.life <= 0) this.tg = null; }
+      if (!this.tg && this.t > .6) { if (this.n >= 10) { this.fin = true; const ok = this.hit >= 7; $('m8M').textContent = ok ? `¡${this.hit}/10! Aprobado.` : `${this.hit}/10. Suspendido.`; setTimeout(() => { mgEnd(false); rangeResult43(ok); }, 1500); return; }
+        this.n++; this.t = 0; this.life = 1.6 - this.n * .07; this.tg = { x: mr(.15, .85), y: mr(.25, .8), r: .085 }; }
+    },
+    draw(g, w, h) {
+      g.fillStyle = '#3e3328'; g.fillRect(0, 0, w, h); g.fillStyle = '#5d4b3a'; g.fillRect(0, h * .85, w, h * .15);
+      for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#4a3d30' : '#433629'; g.fillRect(i * w / 6, 0, w / 6, h * .85); }
+      const T = this.tg; if (T) { const R = T.r * h; for (const [k, c] of [[1, '#fff'], [.75, '#d32f2f'], [.5, '#fff'], [.25, '#d32f2f']]) { g.fillStyle = c; g.beginPath(); g.arc(T.x * w, T.y * h, R * k, 0, 7); g.fill(); } }
+      g.fillStyle = '#fff'; g.font = `bold ${h * .06}px "Barlow Condensed", sans-serif`; g.textAlign = 'left'; g.fillText(`Diana ${this.n}/10 · aciertos ${this.hit}`, 14, h * .08);
+    },
+    done() { },
+  });
+}
+function rangeResult43(ok) {
+  if (ok) { S.licArmas = 1; save(); banner('LICENCIA DE ARMAS', 'Teórico y práctico aprobados: hasta dos armas', 3.5); dlgPlain('Guardia Civil', 'Aprobado. Aquí tiene su licencia. Con cabeza, ¿eh?'); }
+  else { save(); dlgPlain('Guardia Civil', 'Suspendido en el práctico. Solo había una oportunidad. Si algún día le retiran la licencia a alguien… bueno, ya me entiende.'); }
+}
+
+function buildBlock43() {
+  const KEYS = ['licDone', 'licQuit']; try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  if (S.licArmas) S.licDone = 1;
+  hookCars43(); buildGarage43(); hookGarage43(); hookTalleres43(); buildChatarras43(); hookLicencia43();
+  if (window.__game) Object.assign(window.__game, { carLook43, fillGarage43, GAR43, chatarrasDlg43, range43, homeSpot43, armasDlg: () => armasDlg43() });
+}
+function updBlock43(dt) { updSpawn43(); }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -12954,7 +13130,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
