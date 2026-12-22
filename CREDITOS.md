@@ -83,3 +83,6 @@ Todo lo que viene de fuera es gratis y de uso libre.
 - Coches (`src/game/vehicle.ts`): algoritmo de "vehículo de rayos" (RaycastVehicle de Bullet / cannon-es, MIT),
   reescrito para Havok. Valores de partida tomados de pmndrs/racing-game (MIT, © Poimandres) y ajustados con pruebas.
 - Sketchbook (swift502, MIT): referencia para subir y bajar del coche y la cámara de conducción (sin copiar código).
+
+## Radios de internet (bloque 37)
+Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales que se escuchan en directo desde sus propios servidores (Radio Record, Hot 97, Hot 107.9, Powerhitz, LOS40, Latina, Afrobeat N1 FM, bigFM, Trap Radio, 24Dubstep.pl, SomaFM). No se guarda ni se copia nada en el repo.

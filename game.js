@@ -3332,7 +3332,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -11777,6 +11777,94 @@ function updBlock36(dt) {
   const c = player.car; if (c && c !== tuneChk) { tuneChk = c; if (!c.bike) applyMods(c); }
 }
 
+// ---------------------------------------------------------------------
+//  BLOQUE 37 · RADIOS REALES (trap, rap de EEUU, reggaetón, afro y techno)
+//  Emisoras de internet en directo (no se guarda nada en el repo: se escuchan desde su servidor).
+//  Todas probadas en HTTPS.
+// ---------------------------------------------------------------------
+const RR37 = 'https://radiorecord.hostingradio.ru/', STW37 = 'https://playerservices.streamtheworld.com/api/livestream-redirect/';
+const RADIOS37 = [
+  ['Trap', 'Trap Radio · Solo trap (Italia)', 'https://trapradio.streamingmedia.it/play', 'Trap y nada más que trap'],
+  ['Trap', 'Record Trap · Trap y bass (Rusia)', RR37 + 'trap96.aacp', 'Trap con mucho bajo'],
+  ['Trap', 'Record Phonk · Phonk (Rusia)', RR37 + 'phonk96.aacp', 'Phonk para derrapar'],
+  ['Trap', 'DropZone · Dubstep y bass (Polonia)', 'https://stream.24dubstep.pl/listen/dubstep/mp3_best', 'Dubstep y bass sin anuncios'],
+  ['Rap de EEUU', 'Hot 97 · Hip-hop de Nueva York', STW37 + 'WQHTFM.mp3', 'La de Nueva York, en directo'],
+  ['Rap de EEUU', 'Hot 107.9 · Hip-hop de Atlanta', STW37 + 'WHTAFM.mp3', 'Atlanta, la cuna del trap, en directo'],
+  ['Rap de EEUU', 'Powerhitz 1Power · Hip-hop y R&B (EEUU)', 'https://live.powerhitz.com/1power', 'Hip-hop y R&B de EEUU'],
+  ['Rap de EEUU', 'Hot 108 Jamz · Hip-hop (EEUU)', 'https://live.powerhitz.com/hot108', 'Hip-hop de EEUU sin parar'],
+  ['Rap de EEUU', 'Record Rap Hits · Rap', RR37 + 'rap96.aacp', 'Los temazos de rap'],
+  ['Rap de EEUU', 'Record Rap Classics · Rap de siempre', RR37 + 'rapclassics96.aacp', 'Clásicos del rap'],
+  ['Reggaetón', 'LOS40 Urban · Reggaetón y urbano (España)', STW37 + 'LOS40_URBAN.mp3', 'Reggaetón y urbano, en directo desde Madrid'],
+  ['Reggaetón', 'Latina Reggaeton · Solo reggaetón (Francia)', 'https://latinareggaeton.ice.infomaniak.ch/latinareggaeton.mp3', 'Solo reggaetón'],
+  ['Reggaetón', 'LOS40 · Éxitos (España)', STW37 + 'LOS40.mp3', 'Los éxitos, en directo desde Madrid'],
+  ['Afro', 'Afrobeat N1 FM · Afrobeats (Sudáfrica)', 'https://streamer.radio.co/s919e54210/listen', 'Afrobeats desde Sudáfrica'],
+  ['Afro', 'bigFM Afrobeats · Afrobeats y dancehall (Alemania)', 'https://audiotainment-sw.streamabc.net/atsw-dancehall-mp3-128-6852241', 'Afrobeats y dancehall'],
+  ['Afro', 'Record Afro · Afro house (Rusia)', RR37 + 'afro96.aacp', 'Afro house'],
+  ['Techno', 'Record Techno · Techno (Rusia)', RR37 + 'techno96.aacp', 'Techno duro'],
+  ['Techno', 'Record Minimal · Minimal techno', RR37 + 'mini96.aacp', 'Minimal techno'],
+  ['Techno', 'Record Tech House · Tech house', RR37 + 'techouse96.aacp', 'Tech house'],
+  ['Techno', 'Record Hypnotic · Techno hipnótico', RR37 + 'hypno96.aacp', 'Techno hipnótico'],
+  ['Techno', 'Record Deep · Deep house', RR37 + 'deep96.aacp', 'Deep house'],
+  ['Techno', 'Record Rave · Rave', RR37 + 'rave96.aacp', 'Rave'],
+  ['Techno', 'Record Trancemission · Trance', RR37 + 'tm96.aacp', 'Trance'],
+  ['Techno', 'LOS40 Dance · Electrónica (España)', STW37 + 'LOS40_DANCE.mp3', 'Electrónica, en directo desde Madrid'],
+  ['Techno', 'SomaFM DEF CON · Electrónica oscura (EEUU)', 'https://ice1.somafm.com/defcon-128-mp3', 'Electrónica oscura para hackers'],
+  ['Techno', 'SomaFM Beat Blender · Deep house y downtempo (EEUU)', 'https://ice1.somafm.com/beatblender-128-mp3', 'Deep house y downtempo'],
+  ['Techno', 'SomaFM The Trip · Progressive (EEUU)', 'https://ice1.somafm.com/thetrip-128-mp3', 'Progressive house y trance'],
+];
+const LIVE37 = { failT: 0, was: false };
+function live37(st) { return st && st.live && st.g37; }
+function addRadios37() {
+  const i = RADIO.findIndex(r => r.mine);
+  RADIO.splice(i < 0 ? RADIO.length : i, 0, ...RADIOS37.map(([g, n, url, d]) => ({ n, live: url, g37: g, desc: d, dj: [] })));
+  const oSet = setRadio;
+  setRadio = function (k) {
+    const st = RADIO[k];
+    if (!live37(st)) return oSet(k);
+    radioI = k; if (radioT) { clearInterval(radioT); radioT = null; } radioAudio.pause(); radioNow = ''; radioWant = true; $('bRadio').classList.add('on');
+    hint(st.n, 2.2); radioAudio.src = st.live; LIVE37.was = false; nowPlaying(st.desc + ' · en directo');
+    if (S.snd && (player.car || S.radioFoot) && !S.inside) radioAudio.play().catch(() => { });
+    try { renderRadioApp && renderRadioApp(); } catch (e) { }
+  };
+  const oNext = nextTrack;
+  nextTrack = function () { const st = RADIO[radioI]; if (live37(st)) { radioAudio.src = st.live; if (S.snd && (player.car || S.radioFoot) && !S.inside) radioAudio.play().catch(() => { }); return; } return oNext(); };
+  radioAudio.addEventListener('error', () => {
+    const st = RADIO[radioI]; if (!live37(st)) return; const now = performance.now();
+    if (now - LIVE37.failT > 8000) { LIVE37.failT = now; hint(`${st.n.split(' · ')[0]} no conecta ahora mismo. Prueba otra emisora`, 3.5); }
+  });
+  // apagar al entrar en un sitio o en un minijuego, y volver a conectar al salir (en directo, sin retraso)
+  const oUpd = updRadio;
+  updRadio = function (dt) {
+    const st = RADIO[radioI];
+    if (live37(st)) {
+      const audible = (!!player.car || !!S.radioFoot) && !S.inside && !cine && !mini && !mg && !(typeof MG !== 'undefined' && MG.on) && S.snd;
+      if (!audible && !radioAudio.paused) { radioAudio.pause(); LIVE37.was = true; }
+      else if (audible && radioAudio.paused && LIVE37.was) { LIVE37.was = false; radioAudio.src = st.live; radioAudio.play().catch(() => { }); }
+      return;
+    }
+    return oUpd(dt);
+  };
+  // la lista del móvil, separada por estilos
+  const oRender = renderRadioApp;
+  renderRadioApp = function () {
+    oRender(); const L = $('radioL'); if (!L) return;
+    const btns = [...L.children].slice(0, RADIO.length); let last = null;
+    RADIO.forEach((st, i) => {
+      const g = st.g37 || null; if (g && g !== last && btns[i]) { const h = document.createElement('div'); h.className = 'rg37'; h.textContent = g; L.insertBefore(h, btns[i]); }
+      last = g;
+    });
+    if (!$('rgCred37')) { const c = document.createElement('div'); c.className = 'jrow'; c.id = 'rgCred37'; c.innerHTML = '<small>Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales de internet, en directo. Si una no suena, puede que esté caída o que tu conexión vaya justa.</small>'; L.append(c); }
+  };
+  const st = document.createElement('style'); st.textContent = '.rg37{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ff9fd6;margin:8px 0 2px}';
+  document.head.appendChild(st);
+}
+
+function buildBlock37() {
+  addRadios37();
+  if (window.__game) Object.assign(window.__game, { RADIOS37, setRadio: k => setRadio(k), RADIO });
+}
+function updBlock37(dt) { }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -11813,7 +11901,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
