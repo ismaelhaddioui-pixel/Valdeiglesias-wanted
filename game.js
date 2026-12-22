@@ -11631,16 +11631,26 @@ function gasStations() {
   return out;
 }
 function buildGas() {
-  for (const s of gasStations()) { const { x, z } = s.p, y = hgt(x, z), G = new GB(); const ox = x + 7, oz = z;
+  // cada pieza apoyada en su suelo (antes todo tomaba la altura de la carretera y en cuesta quedaba flotando)
+  const Y = (x, z) => hgt(x, z);
+  const wallPlane = (map, w, x, y, z, ry, asp) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / asp), new THREE.MeshBasicMaterial({ map, transparent: true })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
+  for (const s of gasStations()) { const { x, z } = s.p, G = new GB(); const ox = x + 7, oz = z, y = Y(ox, oz);
+    // losa de hormigón para que no quede nada colgando
+    const yl = Math.min(Y(ox - 4, oz - 7), Y(ox + 20, oz + 5), Y(ox - 4, oz + 5), Y(ox + 20, oz - 7), y);
+    G.box(ox + 8, yl - .4, oz - 1, 12.5, y - yl + .45, 6.5, 1, 0, col('#9e9e9e'), col('#bdbdbd'));
     for (const [dx, dz] of [[-4, -3], [4, -3], [-4, 3], [4, 3]]) G.box(ox + dx, y, oz + dz, .15, 4.6, .15, 1, 0, col('#eeeeee'));
     G.box(ox, y + 4.6, oz, 5, .35, 4, 1, 0, col(s.c), col('#fafafa')); // marquesina
     for (const dz of [-1.6, 1.6]) { G.box(ox, y, oz + dz, .45, 1.6, .3, 1, 0, col('#eceff1')); G.box(ox, y + 1.1, oz + dz, .46, .25, .31, 1, 0, col(s.c)); }
-    // lavadero
+    // lavadero (3 boxes), a la misma altura que la losa
     for (let i = 0; i < 3; i++) { const lx = ox + 12 + i * 3.6; G.box(lx, y, oz - 4, .1, 3.2, 2.6, 1, 0, col('#b0bec5')); G.box(lx + 1.8, y + 3.2, oz - 4, 1.9, .2, 2.7, 1, 0, col('#1565c0')); }
     addMesh(G, matV);
-    const sp = textSprite(s.brand, .8, '#fff', s.c); sp.position.set(ox, y + 6, oz); scene.add(sp); const lv = textSprite('LAVADERO', .5, '#fff', 'rgba(21,101,192,.9)'); lv.position.set(ox + 17, y + 4.2, oz - 4); scene.add(lv);
+    // carteles pegados a la marquesina y al tejado del lavadero, no en el aire
+    const sp = textSprite(s.brand, .8, '#fff', s.c), asp = sp.scale.x / sp.scale.y;
+    wallPlane(sp.material.map, 3.6, ox, y + 4.95, oz + 4.02, 0, asp); wallPlane(sp.material.map, 3.6, ox, y + 4.95, oz - 4.02, Math.PI, asp);
+    const lv = textSprite('LAVADERO', .5, '#fff', 'rgba(21,101,192,.9)'), la = lv.scale.x / lv.scale.y;
+    wallPlane(lv.material.map, 3, ox + 17, y + 3.62, oz - 1.28, 0, la);
     s.pump = { x: ox, z: oz }; s.wash = { x: ox + 17, z: oz - 4 }; GAS.st.push(s);
-    DOORS.push({ x: ox, z: oz, r: 5, get label() { return player.car ? 'Echar gasolina' : s.n; }, short: 'GASOLINA', act: () => gasDlg(s) });
+    DOORS.push({ x: ox, z: oz, r: 5, get label() { return 'Comprar un bidón de gasolina (15 €)'; }, short: 'BIDÓN', act: () => gasDlg(s) });
     POI['gas_' + s.brand.toLowerCase()] = { id: 'gas_' + s.brand.toLowerCase(), name: s.n, x: ox, z: oz, kind: 'shop', rp: s.p };
     buildLavaderoGang(s);
   }
@@ -11670,7 +11680,7 @@ let fuelEl = null, fuelWarn = 0;
 function updFuel(dt) {
   const c = player.car; if (!fuelEl) { fuelEl = document.createElement('div'); fuelEl.id = 'fuel36'; fuelEl.style.cssText = 'position:fixed;left:14px;bottom:205px;z-index:6;background:#000a;color:#fff;border-radius:10px;padding:4px 8px;font-size:12px;pointer-events:none;display:none;min-width:110px'; document.body.appendChild(fuelEl); }
   if (!c || c.bike || c.isTruck || c.police) { fuelEl.style.display = 'none'; return; }
-  const sp = Math.hypot(c.vx, c.vz); let f = fuelOf(c); f = Math.max(0, f - sp * dt * .028 * (c.mods && c.mods.turbo ? 1.3 : 1)); c.fuel = f;
+  const sp = Math.hypot(c.vx, c.vz); let f = fuelOf(c); f = Math.max(0, f - sp * dt * .0055 * (c.mods && c.mods.turbo ? 1.3 : 1)); c.fuel = f;
   if (c.ownId && S.cars[c.ownId]) S.cars[c.ownId].fuel = f; if (c === jaki) S.jakiFuel = f;
   if (c.base === undefined) c.base = { acc: c.acc, max: c.max };
   if (f <= 0) { if (!c.dry) { c.dry = true; c.acc = .4; c.max = 3; banner('¡SIN GASOLINA!', 'El coche se arrastra. Busca una gasolinera (Carrefour o Repsol)', 3.5); } }
@@ -13080,6 +13090,77 @@ function buildBlock43() {
 }
 function updBlock43(dt) { updSpawn43(); }
 
+// =====================================================================
+//  BLOQUE 44 · gasolineras y lavaderos que funcionan de verdad
+//  (repostar desde el coche, bidón de gasolina, lavar el coche)
+// =====================================================================
+Object.assign(ITEMS, { bidon: { n: 'Bidón de gasolina (5 L)', p: 15, k: 'otro' } });
+function gasNear44(c) {
+  for (const s of GAS.st) {
+    if (Math.hypot(c.x - s.pump.x, c.z - s.pump.z) < 6.5) return { s, k: 'pump' };
+    if (Math.hypot(c.x - (s.wash.x - 1.8), c.z - s.wash.z) < 7) return { s, k: 'wash' };
+  }
+  return null;
+}
+function hookGas44() {
+  // desde dentro del coche: E (o el botón) reposta o lava, en vez de bajarte
+  const oF = findInteract;
+  findInteract = function () {
+    const c = player.car;
+    if (c && !c.bike && !S.inside && Math.hypot(c.vx, c.vz) < 2.5) {
+      const n = gasNear44(c);
+      if (n && n.k === 'pump') return { label: `Echar gasolina (${Math.round(fuelOf(c))} %)`, short: 'GASOLINA', act: () => gasDlg(n.s) };
+      if (n && n.k === 'wash') return { label: 'Lavar el coche (5 €)', short: 'LAVAR', act: () => washCar44(n.s, c) };
+    }
+    return oF();
+  };
+  // a pie en la gasolinera: comprar un bidón
+  const oG = gasDlg;
+  gasDlg = function (s) {
+    if (player.car) return oG(s);
+    openDlg({ name: s.n, text: 'Sin coche no hay surtidor… pero te puedo vender un bidón de 5 litros para llevarlo a pie hasta el coche.', opts: [
+      ['Comprar un bidón (15 €)', () => { if (!buy(15)) return; addItem('bidon'); save(); dlgText(s.n, 'Ahí tienes. Úsalo desde la mochila cuando estés dentro del coche.'); }], ['Nada', closeDlg]] });
+  };
+  for (const d of DOORS) if (d.short === 'BIDÓN') { const st = GAS.st.find(s => s.pump.x === d.x && s.pump.z === d.z); if (st) d.act = () => gasDlg(st); }
+  // usar el bidón dentro del coche
+  const oU = useItem;
+  useItem = function (id) {
+    if (id !== 'bidon') return oU(id);
+    const c = player.car; if (!c || c.bike) return hint('El bidón se usa dentro del coche', 2.5);
+    S.inv.bidon--; if (!S.inv.bidon) delete S.inv.bidon; c.fuel = Math.min(100, fuelOf(c) + 25); if (c.ownId && S.cars[c.ownId]) S.cars[c.ownId].fuel = c.fuel; if (c === jaki) S.jakiFuel = c.fuel; save();
+    hint(`Echas el bidón: depósito al ${Math.round(c.fuel)} %`, 2.5); if (S.snd) beep(200, .5, 'sawtooth', .02);
+  };
+}
+// lavado: espuma, cepillos y agua, con la cámara alrededor
+function washCar44(s, c) {
+  if (!buy(5)) return hint('Lavar cuesta 5 €', 2);
+  c.vx = c.vz = 0; const y = hgt(c.x, c.z), G = new THREE.Group(); scene.add(G);
+  const foamM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85 }), waterM = new THREE.MeshBasicMaterial({ color: 0x81d4fa, transparent: true, opacity: .5 });
+  const brushes = []; for (const sd of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1.9, 12), new THREE.MeshLambertMaterial({ color: 0x1e88e5 })); b.position.set(c.x + Math.cos(c.yaw) * sd * 1.5, y + 1, c.z - Math.sin(c.yaw) * sd * 1.5); G.add(b); brushes.push(b); }
+  const foam = []; for (let i = 0; i < 40; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(mr(.1, .22), 6, 5), foamM); f.visible = false; G.add(f); foam.push(f); }
+  const drops = []; for (let i = 0; i < 30; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(.03, .25, .03), waterM); d.visible = false; G.add(d); drops.push(d); }
+  const t0 = performance.now(), dur = 6000; if (S.snd) for (let i = 0; i < 10; i++) setTimeout(() => beep(90 + Math.random() * 40, .5, 'sawtooth', .015), i * 550);
+  const id = setInterval(() => {
+    const k = (performance.now() - t0) / dur;
+    for (const b of brushes) b.rotation.y += .4;
+    const along = Math.sin(k * Math.PI * 3) * 2; for (const [i, b] of brushes.entries()) { const sd = i ? 1 : -1; b.position.set(c.x + Math.cos(c.yaw) * sd * 1.5 + Math.sin(c.yaw) * along, y + 1, c.z - Math.sin(c.yaw) * sd * 1.5 + Math.cos(c.yaw) * along); }
+    foam.forEach((f, i) => { f.visible = k < .65 && i < k * 90; if (f.visible && !f.userData.p) f.userData.p = [mr(-1, 1), mr(.6, 1.5), mr(-2, 2)]; if (f.userData.p) { const [a, h, b] = f.userData.p; f.position.set(c.x + Math.cos(c.yaw) * a + Math.sin(c.yaw) * b, y + h, c.z - Math.sin(c.yaw) * a + Math.cos(c.yaw) * b); } });
+    drops.forEach(d => { d.visible = k > .55; if (d.visible) { if (!d.userData.y || d.position.y < y) { d.userData.y = 1; d.position.set(c.x + mr(-1.2, 1.2), y + 2.8, c.z + mr(-2, 2)); } d.position.y -= .25; } });
+    if (k >= 1) { clearInterval(id); scene.remove(G); }
+  }, 40);
+  playCine([orbitShot({ x: c.x, z: c.z, y: y + .6 }, 6, 2, c.yaw, c.yaw + 2.4, dur / 1000, null, 'Espuma, cepillos y agua a presión…')], () => {
+    c.clean44 = performance.now(); S.fame = (S.fame || 0) + 2; save();
+    const L = LAV.groups.find(g => g.s === s);
+    hint(L && L.on ? 'Coche como nuevo. Los chavales del lavadero te aplauden desde las sillas' : 'Coche como nuevo. Brilla que da gusto', 3);
+  });
+}
+function buildBlock44() {
+  hookGas44();
+  // el lavadero también funciona de día: a pie te dice que entres con el coche
+  for (const d of DOORS) if (d.short === 'LAVADERO') { const oa = d.act; d.act = () => { const L = LAV.groups.find(g => Math.hypot(g.s.wash.x - d.x, g.s.wash.z + 4 - d.z) < 1); if (L && L.on) return oa(); hint('Entra con el coche en el lavadero y pulsa E para lavarlo (5 €)', 3); }; }
+  if (window.__game) Object.assign(window.__game, { gasNear44, washCar44 });
+}
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -13130,7 +13211,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
