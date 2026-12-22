@@ -3332,7 +3332,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -11777,6 +11777,169 @@ function updBlock36(dt) {
   const c = player.car; if (c && c !== tuneChk) { tuneChk = c; if (!c.bike) applyMods(c); }
 }
 
+// ---------------------------------------------------------------------
+//  BLOQUE 37 · RADIOS REALES (trap, rap de EEUU, reggaetón, afro y techno) Y APP SPOTIFY
+//  Emisoras de internet en directo (no se guarda nada en el repo: se escuchan desde su servidor).
+//  Todas probadas en HTTPS. La app Spotify del móvil usa el reproductor oficial de Spotify (embed).
+// ---------------------------------------------------------------------
+const RR37 = 'https://radiorecord.hostingradio.ru/', STW37 = 'https://playerservices.streamtheworld.com/api/livestream-redirect/';
+const RADIOS37 = [
+  ['Trap', 'Trap Radio · Solo trap (Italia)', 'https://trapradio.streamingmedia.it/play', 'Trap y nada más que trap'],
+  ['Trap', 'Record Trap · Trap y bass (Rusia)', RR37 + 'trap96.aacp', 'Trap con mucho bajo'],
+  ['Trap', 'Record Phonk · Phonk (Rusia)', RR37 + 'phonk96.aacp', 'Phonk para derrapar'],
+  ['Trap', 'DropZone · Dubstep y bass (Polonia)', 'https://stream.24dubstep.pl/listen/dubstep/mp3_best', 'Dubstep y bass sin anuncios'],
+  ['Rap de EEUU', 'Hot 97 · Hip-hop de Nueva York', STW37 + 'WQHTFM.mp3', 'La de Nueva York, en directo'],
+  ['Rap de EEUU', 'Hot 107.9 · Hip-hop de Atlanta', STW37 + 'WHTAFM.mp3', 'Atlanta, la cuna del trap, en directo'],
+  ['Rap de EEUU', 'Powerhitz 1Power · Hip-hop y R&B (EEUU)', 'https://live.powerhitz.com/1power', 'Hip-hop y R&B de EEUU'],
+  ['Rap de EEUU', 'Hot 108 Jamz · Hip-hop (EEUU)', 'https://live.powerhitz.com/hot108', 'Hip-hop de EEUU sin parar'],
+  ['Rap de EEUU', 'Record Rap Hits · Rap', RR37 + 'rap96.aacp', 'Los temazos de rap'],
+  ['Rap de EEUU', 'Record Rap Classics · Rap de siempre', RR37 + 'rapclassics96.aacp', 'Clásicos del rap'],
+  ['Reggaetón', 'LOS40 Urban · Reggaetón y urbano (España)', STW37 + 'LOS40_URBAN.mp3', 'Reggaetón y urbano, en directo desde Madrid'],
+  ['Reggaetón', 'Latina Reggaeton · Solo reggaetón (Francia)', 'https://latinareggaeton.ice.infomaniak.ch/latinareggaeton.mp3', 'Solo reggaetón'],
+  ['Reggaetón', 'LOS40 · Éxitos (España)', STW37 + 'LOS40.mp3', 'Los éxitos, en directo desde Madrid'],
+  ['Afro', 'Afrobeat N1 FM · Afrobeats (Sudáfrica)', 'https://streamer.radio.co/s919e54210/listen', 'Afrobeats desde Sudáfrica'],
+  ['Afro', 'bigFM Afrobeats · Afrobeats y dancehall (Alemania)', 'https://audiotainment-sw.streamabc.net/atsw-dancehall-mp3-128-6852241', 'Afrobeats y dancehall'],
+  ['Afro', 'Record Afro · Afro house (Rusia)', RR37 + 'afro96.aacp', 'Afro house'],
+  ['Techno', 'Record Techno · Techno (Rusia)', RR37 + 'techno96.aacp', 'Techno duro'],
+  ['Techno', 'Record Minimal · Minimal techno', RR37 + 'mini96.aacp', 'Minimal techno'],
+  ['Techno', 'Record Tech House · Tech house', RR37 + 'techouse96.aacp', 'Tech house'],
+  ['Techno', 'Record Hypnotic · Techno hipnótico', RR37 + 'hypno96.aacp', 'Techno hipnótico'],
+  ['Techno', 'Record Deep · Deep house', RR37 + 'deep96.aacp', 'Deep house'],
+  ['Techno', 'Record Rave · Rave', RR37 + 'rave96.aacp', 'Rave'],
+  ['Techno', 'Record Trancemission · Trance', RR37 + 'tm96.aacp', 'Trance'],
+  ['Techno', 'LOS40 Dance · Electrónica (España)', STW37 + 'LOS40_DANCE.mp3', 'Electrónica, en directo desde Madrid'],
+  ['Techno', 'SomaFM DEF CON · Electrónica oscura (EEUU)', 'https://ice1.somafm.com/defcon-128-mp3', 'Electrónica oscura para hackers'],
+  ['Techno', 'SomaFM Beat Blender · Deep house y downtempo (EEUU)', 'https://ice1.somafm.com/beatblender-128-mp3', 'Deep house y downtempo'],
+  ['Techno', 'SomaFM The Trip · Progressive (EEUU)', 'https://ice1.somafm.com/thetrip-128-mp3', 'Progressive house y trance'],
+];
+const LIVE37 = { failT: 0, was: false };
+function live37(st) { return st && st.live && st.g37; }
+function addRadios37() {
+  const i = RADIO.findIndex(r => r.mine);
+  RADIO.splice(i < 0 ? RADIO.length : i, 0, ...RADIOS37.map(([g, n, url, d]) => ({ n, live: url, g37: g, desc: d, dj: [] })));
+  const oSet = setRadio;
+  setRadio = function (k) {
+    const st = RADIO[k];
+    if (!live37(st)) return oSet(k);
+    if (typeof spotStop37 === 'function' && SPOT37.on) spotStop37(true);
+    radioI = k; if (radioT) { clearInterval(radioT); radioT = null; } radioAudio.pause(); radioNow = ''; radioWant = true; $('bRadio').classList.add('on');
+    hint(st.n, 2.2); radioAudio.src = st.live; LIVE37.was = false; nowPlaying(st.desc + ' · en directo');
+    if (S.snd && (player.car || S.radioFoot) && !S.inside) radioAudio.play().catch(() => { });
+    try { renderRadioApp && renderRadioApp(); } catch (e) { }
+  };
+  const oNext = nextTrack;
+  nextTrack = function () { const st = RADIO[radioI]; if (live37(st)) { radioAudio.src = st.live; if (S.snd && (player.car || S.radioFoot) && !S.inside) radioAudio.play().catch(() => { }); return; } return oNext(); };
+  radioAudio.addEventListener('error', () => {
+    const st = RADIO[radioI]; if (!live37(st)) return; const now = performance.now();
+    if (now - LIVE37.failT > 8000) { LIVE37.failT = now; hint(`${st.n.split(' · ')[0]} no conecta ahora mismo. Prueba otra emisora`, 3.5); }
+  });
+  // apagar al entrar en un sitio o en un minijuego, y volver a conectar al salir (en directo, sin retraso)
+  const oUpd = updRadio;
+  updRadio = function (dt) {
+    const st = RADIO[radioI];
+    if (live37(st)) {
+      const audible = (!!player.car || !!S.radioFoot) && !S.inside && !cine && !mini && !mg && !(typeof MG !== 'undefined' && MG.on) && S.snd && !SPOT37.on;
+      if (!audible && !radioAudio.paused) { radioAudio.pause(); LIVE37.was = true; }
+      else if (audible && radioAudio.paused && LIVE37.was) { LIVE37.was = false; radioAudio.src = st.live; radioAudio.play().catch(() => { }); }
+      return;
+    }
+    return oUpd(dt);
+  };
+  // la lista del móvil, separada por estilos
+  const oRender = renderRadioApp;
+  renderRadioApp = function () {
+    oRender(); const L = $('radioL'); if (!L) return;
+    const btns = [...L.children].slice(0, RADIO.length); let last = null;
+    RADIO.forEach((st, i) => {
+      const g = st.g37 || null; if (g && g !== last && btns[i]) { const h = document.createElement('div'); h.className = 'rg37'; h.textContent = g; L.insertBefore(h, btns[i]); }
+      last = g;
+    });
+    if (!$('rgCred37')) { const c = document.createElement('div'); c.className = 'jrow'; c.id = 'rgCred37'; c.innerHTML = '<small>Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales de internet, en directo. Si una no suena, puede que esté caída o que tu conexión vaya justa.</small>'; L.append(c); }
+  };
+  const st = document.createElement('style'); st.textContent = '.rg37{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ff9fd6;margin:8px 0 2px}';
+  document.head.appendChild(st);
+}
+
+// ---------- app Spotify ----------
+const SPOT37 = { on: false, url: '' };
+const SPOT_LISTAS = [
+  ['RapCaviar', 'Rap y trap de EEUU', 'playlist', '37i9dQZF1DX0XUsuxWHRQd'],
+  ['Get Turnt', 'Trap para venirse arriba', 'playlist', '37i9dQZF1DWY4xHQp97fN6'],
+  ['Gold School', 'Rap de siempre', 'playlist', '37i9dQZF1DWVA1Gq4XHa6U'],
+  ['Baila Reggaeton', 'Reggaetón', 'playlist', '37i9dQZF1DWY7IeIP1cdjF'],
+  ['Viva Latino', 'Lo latino que más suena', 'playlist', '37i9dQZF1DX10zKzsJ2jva'],
+  ['African Heat', 'Afrobeats', 'playlist', '37i9dQZF1DWYkaDif7Ztbp'],
+  ['Techno Bunker', 'Techno', 'playlist', '37i9dQZF1DX6J5NfMJS675'],
+  ['Éxitos España', 'Lo que suena en España', 'playlist', '37i9dQZF1DXaxEKcoCdWHD'],
+  ["Today's Top Hits", 'Éxitos del mundo', 'playlist', '37i9dQZF1DXcBWIGoYBM5M'],
+];
+function spotParse(s) {
+  s = (s || '').trim();
+  let m = s.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]{10,40})/);
+  if (!m) m = s.match(/^spotify:(playlist|album|track|artist|episode|show):([A-Za-z0-9]{10,40})$/);
+  return m ? { type: m[1], id: m[2] } : null;
+}
+function spotUI37() {
+  if ($('phSpot')) return;
+  const home = document.querySelector('#phHome .app[data-app="radio"]');
+  if (home) { const b = document.createElement('button'); b.className = 'app'; b.id = 'appSpot'; b.innerHTML = '<i style="background:#1db954">♫</i>Spotify'; b.onclick = () => phoneApp('spotify'); home.after(b); }
+  const v = document.createElement('div'); v.className = 'phv'; v.id = 'phSpot'; v.style.display = 'none';
+  v.innerHTML = '<div class="phh">Spotify</div><div class="sp37t">Pega el enlace de una lista, álbum o canción de Spotify (en la app: Compartir → Copiar enlace).</div>'
+    + '<div style="display:flex;gap:6px"><input id="spIn" placeholder="https://open.spotify.com/…" autocomplete="off"><button class="sb" id="spGo" style="width:auto;padding:0 12px">Poner</button></div>'
+    + '<div class="sp37t" id="spNow"></div><div id="spL" class="jl"></div>'
+    + '<div class="sp37t">Si tienes la sesión de Spotify abierta en este navegador suenan las canciones enteras (Premium) y, si no, Spotify solo deja escuchar trozos de 30 segundos. Dale al ▶ del reproductor de arriba.</div>'
+    + '<button class="sb" id="spStop">Quitar el reproductor</button><button class="sb" data-app="home" id="spBack">Inicio</button>';
+  $('phCole').after(v);
+  const mini = document.createElement('div'); mini.id = 'spMini'; mini.innerHTML = '<button id="spX" title="Quitar">✕</button><button id="spHide" title="Encoger">–</button><div id="spF"></div>';
+  document.body.appendChild(mini);
+  const st = document.createElement('style'); st.textContent = `.sp37t{font-size:12px;color:#bbb;line-height:1.35}#spIn{flex:1;min-width:0;background:#1b1b1b;color:#fff;border:1px solid #1db954;border-radius:10px;padding:8px;font-size:14px;font-family:inherit}
+#spL .sb{text-align:left}#spL .sb small{display:block;color:#9ad9ae;font-size:11px}
+#spMini{position:fixed;top:calc(env(safe-area-inset-top) + 72px);left:50%;transform:translateX(-50%);z-index:45;width:min(340px,92vw);display:none;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px #000a;background:#121212}
+#spMini.on{display:block}#spMini iframe{display:block;width:100%;height:80px;border:0}
+#spMini.small{width:92px}#spMini.small iframe{height:80px;width:340px;margin-left:-6px}
+#spMini button{position:absolute;top:2px;z-index:2;width:22px;height:22px;border-radius:50%;border:none;background:#000b;color:#fff;font-size:12px;line-height:22px;padding:0}#spX{right:2px}#spHide{right:28px}`;
+  document.head.appendChild(st);
+  $('spGo').onclick = () => { const p = spotParse($('spIn').value); if (!p) { hint('Ese enlace no parece de Spotify. Cópialo desde Compartir → Copiar enlace', 3.5); return; } spotPlay37(p.type, p.id, 'Tu enlace'); };
+  $('spIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('spGo').click(); });
+  $('spIn').addEventListener('keyup', e => e.stopPropagation());
+  $('spStop').onclick = () => { spotStop37(); spotRender37(); };
+  $('spBack').onclick = () => phoneApp('home');
+  $('spX').onclick = () => { spotStop37(); spotRender37(); };
+  $('spHide').onclick = () => mini.classList.toggle('small');
+}
+function spotRender37() {
+  const L = $('spL'); if (!L) return; L.innerHTML = '';
+  for (const [n, d, type, id] of SPOT_LISTAS) { const b = document.createElement('button'); b.className = 'sb' + (SPOT37.url.includes(id) ? ' sel' : ''); b.innerHTML = `${n}<small>${d}</small>`; b.onclick = () => spotPlay37(type, id, n); L.append(b); }
+  let last = null; try { last = JSON.parse(localStorage.getItem('vw_spot') || 'null'); } catch (e) { }
+  if (last && last.n === 'Tu enlace') { const b = document.createElement('button'); b.className = 'sb'; b.innerHTML = `Lo último que pusiste<small>${last.type}</small>`; b.onclick = () => spotPlay37(last.type, last.id, 'Tu enlace'); L.prepend(b); }
+  $('spNow').textContent = SPOT37.on ? '► Sonando en el reproductor de arriba: ' + SPOT37.name : 'No está sonando nada';
+}
+function spotPlay37(type, id, name) {
+  if (radioI) setRadio(0);
+  const url = `https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0`;
+  SPOT37.on = true; SPOT37.url = url; SPOT37.name = name;
+  $('spF').innerHTML = `<iframe src="${url}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify"></iframe>`;
+  $('spMini').classList.add('on'); $('spMini').classList.remove('small');
+  try { localStorage.setItem('vw_spot', JSON.stringify({ type, id, n: name })); } catch (e) { }
+  hint('Spotify listo: dale al ▶ del reproductor de arriba', 3); spotRender37();
+}
+function spotStop37(quiet) {
+  SPOT37.on = false; SPOT37.url = ''; const f = $('spF'); if (f) f.innerHTML = ''; const m = $('spMini'); if (m) m.classList.remove('on');
+  if (!quiet) hint('Spotify quitado', 1.5);
+}
+function hookPhone37() {
+  spotUI37(); const o = phoneApp;
+  phoneApp = a => { if (a === 'spotify') { for (const v of document.querySelectorAll('#phone .phv')) v.style.display = 'none'; phone.app = 'spotify'; $('phSpot').style.display = 'flex'; spotRender37(); return; } $('phSpot').style.display = 'none'; o(a); };
+}
+
+function buildBlock37() {
+  addRadios37(); hookPhone37();
+  if (window.__game) Object.assign(window.__game, { RADIOS37, SPOT37, spotParse, spotPlay37, spotStop37, setRadio: k => setRadio(k), RADIO });
+}
+function updBlock37(dt) {
+  const m = $('spMini'); if (m && SPOT37.on) { const hide = !!(typeof MG !== 'undefined' && MG.on) || !!cine; m.style.visibility = hide ? 'hidden' : ''; }
+}
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -11813,7 +11976,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
