@@ -62,8 +62,11 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     37 radios reales de internet en directo (`RADIOS37`: trap, rap de EEUU, reggaetón, afro y techno; van en `RADIO` con `live` y `g37`) ·
     38 saltos de verdad: agarrarse a bordes y subir (`ledge38`, `startMantle38`), trepar muros (`startWall38`), saltar sobre coches
     (`carTopAt`), salto con carrerilla y control en el aire; los tejados a dos aguas guardan `eave`/`rh` y `roofH()` da su altura en cada punto.
-    Mamelo y Jareto venden dentro de sus casas (`homeIn38`).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **39**: crea `buildBlock39()` (llámalo en `boot()`) y `updBlock39(dt)` (llámalo en `update(dt)`).
+    Mamelo y Jareto venden dentro de sus casas (`homeIn38`) ·
+    39 comercios sin repetir (`PLACE_DUP39`: los de `PLACES` que ya existían con otro nombre) y cada comercio pegado a la fachada de su edificio
+    (`attachDoors39`: puerta y cartel en la pared, no flotando); casa nueva de Mamelo en la calle de detrás de la plaza de toros
+    (paredes negras con LED, tele gigante con vídeo, simulador de carreras `raceSim39`, cabina de DJ, cafetera y vitrinas).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **40**: crea `buildBlock40()` (llámalo en `boot()`) y `updBlock40(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.

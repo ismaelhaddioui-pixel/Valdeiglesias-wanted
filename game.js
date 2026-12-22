@@ -3334,7 +3334,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -6961,21 +6961,12 @@ function buildSuper(id, idx, name, c1, c2, wx, wz) {
 
 // ---------- casas de Mamelo (lujo) y Jareto (humilde) ----------
 function buildDealerHouses() {
-  { const R = roomShell('h_mamelo', 21, 12, 9, '#f5f5f5', '#e8e8e8', '#ffffff'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
-    G.box(ox, y, oz + .5, 3.2, .02, 2, 1, 0, col('#d4af37')); // alfombra dorada
-    sofa(G, ox - 1.5, oz - 3.6, 0, '#fafafa', 1.6); sofa(G, ox + 2.2, oz - 3.6, 0, '#fafafa', 1.2);
-    G.box(ox - .3, y, oz - 1.6, 1, .38, .5, 1, 0, col('#111'), col('#d4af37')); // mesa de centro negra y oro
-    G.box(ox, y + 1.2, oz + 4.45, 2.2, 1.25, .05, 1, 0, col('#111')); G.box(ox, y + 1.2, oz + 4.42, 2.05, 1.12, .01, 1, 0, col('#0d47a1')); // tele enorme
-    G.box(ox + 4.5, y, oz + 2, .9, .95, .5, 1, 0, col('#111'), col('#333')); G.box(ox + 4.2, y + .95, oz + 2, .25, .03, .25, 1, 0, col('#666')); G.box(ox + 4.8, y + .95, oz + 2, .25, .03, .25, 1, 0, col('#666')); // platos de DJ
-    G.box(ox - 5.5, y, oz + 1, .5, 1.4, 1.6, 1, 0, col('#0277bd'), col('#4fc3f7')); // acuario
-    for (const x of [-4.8, 4.9]) G.box(ox + x, y, oz - 3.9, .3, 1.8, .3, 1, 0, col('#d4af37')); // columnas doradas
-    G.box(ox - 2.8, y + 2.2, oz - 4.47, 1.2, .8, .02, 1, 0, col('#d4af37')); G.box(ox - 2.8, y + 2.2, oz - 4.45, 1.05, .68, .01, 1, 0, col('#311b92')); // disco de oro
-    finishRoom(R); glow(ox, IY + 3.38, oz, 2, .4);
-    for (const [c, z] of [[0xff00c8, -4.45], [0x00e5ff, 4.45]]) { const n = new THREE.Mesh(new THREE.PlaneGeometry(11.6, .06), new THREE.MeshBasicMaterial({ color: c })); n.position.set(ox, y + 3.1, oz + z); if (z > 0) n.rotation.y = Math.PI; scene.add(n); }
-    wallSign('MAMELO\nRESIDENT DJ', ox + 2.5, y + 2.4, oz - 4.47, 0, 2, .8, '#ffd700', '#111');
-    DOORS.push({ room: 'h_mamelo', x: ox + 4.5, z: oz + 1.2, r: 1.3, label: 'Pinchar en los platos de Mamelo', short: 'PINCHAR', act: () => { addParty(3, 'Te marcas un set en casa de Mamelo'); hint('Mamelo: «¡Eh, eh! ¡Que eso vale más que tu coche!»', 2.5); } });
+  { const R = roomShell('h_mamelo', 21, 16, 11, '#0d0d0d', '#111111', '#0a0a0a'), G = R.G, ox = R.ox, oz = R.oz, y = IY, HW = 8, HD = 5.5;
+    buildMameloHouse39(R, G, ox, oz, y, HW, HD); finishRoom(R);
     ROOM_NAMES.h_mamelo = 'Casa de Mamelo';
-    const m = chr('mamelo'); const p = m ? { x: m.hx + 4, z: m.hz + 3 } : roadPointNear(POI.toros);
+    // vive en la calle de detrás de la plaza de toros, no en la misma plaza
+    const m = chr('mamelo'); const p0 = m ? { x: m.hx + 4, z: m.hz + 3 } : roadPointNear(POI.toros);
+    const p = mameloSpot39(p0);
     placeDoor('h_mamelo', p.x, p.z, 'Entrar en casa de Mamelo', 'ENTRAR', () => enterRoom('h_mamelo'), 'CASA DE MAMELO', 'rgba(20,20,20,.9)'); }
   { const R = roomShell('h_jareto', 22, 8, 6, '#cfc6b0', '#8d7f67', '#e8e2d0'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
     sofa(G, ox - 1.5, oz - 2.4, 0, '#5d4e37', 1); G.box(ox - 1.5, y + .43, oz - 2.25, .9, .03, .3, 1, 0, col('#7a6a4a'));
@@ -8431,6 +8422,7 @@ function buildPlaces() {
   buildTemplates();
   let n = 0;
   for (const [name, lat, lon, k] of PLACES) {
+    if (PLACE_DUP39.has(name)) { n++; continue; } // el mismo local ya existe con otro nombre
     const x = (lon - LON0) * KX, z = -(lat - LAT0) * KZ, rp = roadPointNear({ x, z });
     if (DOORS.some(d => !d.room && Math.hypot(d.x - rp.x, d.z - rp.z) < 4.5)) { // ya hay un local justo ahí: se desplaza un poco
       const r = nearSeg(rp.x, rp.z, 20, s => s.drive); if (r) { rp.x += r.s.dx * 5; rp.z += r.s.dz * 5; } }
@@ -11964,9 +11956,9 @@ function homeIn38(id, room, dx, dz) {
   c.nextWp = cc => ({ x: cc.hx + mr(-.6, .6), z: cc.hz + mr(-.4, .4) }); c.g.position.set(c.x, IY + .08, c.z);
 }
 function dealersHome38() {
-  if (!(PARTY.djNow && PARTY.djNow.mamelo)) homeIn38('mamelo', 'h_mamelo', -1, -1);
+  if (!(PARTY.djNow && PARTY.djNow.mamelo)) homeIn38('mamelo', 'h_mamelo', 2.6, -2.5);
   homeIn38('jareto', 'h_jareto', -.8, -.6);
-  const oFree = freeDJ; freeDJ = k => { oFree(k); if (k === 'mamelo') homeIn38('mamelo', 'h_mamelo', -1, -1); };
+  const oFree = freeDJ; freeDJ = k => { oFree(k); if (k === 'mamelo') homeIn38('mamelo', 'h_mamelo', 2.6, -2.5); };
 }
 
 function buildBlock38() {
@@ -11974,6 +11966,264 @@ function buildBlock38() {
   if (window.__game) Object.assign(window.__game, { ledge38, topAt38, updClimb38, inp, doJump: () => doJump(), roofAt, carTopAt });
 }
 function updBlock38(dt) { updClimb38(dt); }
+
+// =====================================================================
+//  BLOQUE 39 · comercios sin repetir y pegados a su edificio,
+//  y la casa nueva de Mamelo (calle de detrás de la plaza de toros)
+// =====================================================================
+
+// ---------- 1 · comercios repetidos con otro nombre ----------
+// Son el mismo sitio que uno que ya estaba con el nombre que puso Ismael:
+//  Café Burguer El Castillo = Burguer El Castillo · Pak España Döner Kebab = el Kebab de Otmane ·
+//  Restaurante 7 Capillas = Hacienda La Coracera · Bar El Burladero = Bar Las Vegas (mismo portal)
+const PLACE_DUP39 = new Set(['Café Burguer El Castillo', 'Pak España Döner Kebab', 'Restaurante 7 Capillas', 'Bar El Burladero']);
+
+// ---------- 2 · cada comercio en la fachada de su edificio ----------
+const ATTACH39 = { n: 0, signs: [] };
+function wallNear39(x, z, R, skip) {
+  let best = null;
+  bGrid.each(x - R, z - R, x + R, z + R, b => {
+    if (b.top === undefined || b.hw < 1.5 || b.hd < 1.5 || (skip && skip(b))) return;
+    const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c;
+    const inX = Math.abs(lx) <= b.hw, inZ = Math.abs(lz) <= b.hd;
+    let cx, cz, nx, nz;
+    if (inX && inZ) { // dentro: a la pared más cercana
+      const px = b.hw - Math.abs(lx), pz = b.hd - Math.abs(lz);
+      if (px < pz) { cx = Math.sign(lx) * b.hw; cz = lz; nx = Math.sign(lx); nz = 0; } else { cx = lx; cz = Math.sign(lz) * b.hd; nx = 0; nz = Math.sign(lz); }
+    } else if (Math.abs(lx) - b.hw > Math.abs(lz) - b.hd) { cx = Math.sign(lx) * b.hw; cz = clamp(lz, -b.hd + .9, b.hd - .9); nx = Math.sign(lx); nz = 0; }
+    else { cx = clamp(lx, -b.hw + .9, b.hw - .9); cz = Math.sign(lz) * b.hd; nx = 0; nz = Math.sign(lz); }
+    const wx = b.x + cx * b.c - cz * b.s, wz = b.z + cx * b.s + cz * b.c, d = Math.hypot(wx - x, wz - z);
+    if (d <= R && (!best || d < best.d)) best = { b, d, lx: cx, lz: cz, nx, nz, wx, wz, Nx: nx * b.c - nz * b.s, Nz: nx * b.s + nz * b.c };
+  });
+  return best;
+}
+function blockedAt39(x, z) { let hit = false; bGrid.each(x - 2, z - 2, x + 2, z + 2, b => { if (hit || b.top === undefined) return; const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; if (Math.abs(lx) < b.hw + .3 && Math.abs(lz) < b.hd + .3) hit = true; }); return hit; }
+function attachDoors39() {
+  const used = new Map(); // edificio -> puntos de la fachada ya ocupados
+  const skipId = id => !id || /^(prop_|bus_|pena|carpa)/.test(id);
+  const list = DOORS.filter(d => !d.room && d.g && !skipId(d.id) && d.x !== undefined);
+  for (const d of list) {
+    const W = wallNear39(d.x, d.z, 14); if (!W) continue;
+    const b = W.b, taken = used.get(b) || [];
+    // deslizar por la fachada si ya hay otro local justo ahí
+    const along = W.nx ? 'lz' : 'lx', lim = (W.nx ? b.hd : b.hw) - .9;
+    let pos = W[along], ok = false;
+    for (const off of [0, 3.5, -3.5, 7, -7, 10.5, -10.5]) {
+      const v = pos + off; if (Math.abs(v) > lim) continue;
+      if (taken.some(t => Math.abs(t - v) < 3.2)) continue;
+      pos = v; ok = true; break;
+    }
+    if (!ok) continue;
+    const lx = W.nx ? W.lx : pos, lz = W.nx ? pos : W.lz;
+    const wx = b.x + lx * b.c - lz * b.s, wz = b.z + lx * b.s + lz * b.c;
+    const px = wx + W.Nx * 1.1, pz = wz + W.Nz * 1.1;
+    if (blockedAt39(px, pz)) continue;
+    taken.push(pos); used.set(b, taken);
+    // puerta en la acera, pegada a la fachada
+    d.x = px; d.z = pz; if (d.id) { DOORS_POS[d.id] = { x: px, z: pz }; const q = POI['d_' + d.id]; if (q) { q.x = px; q.z = pz; q.rp = DOORS_POS[d.id]; } const q2 = POI[d.id]; if (q2 && q2.rp) { q2.x = px; q2.z = pz; } }
+    const gy = hgt(px, pz), ry = Math.atan2(W.Nx, W.Nz);
+    d.g.position.set(px, gy, pz);
+    // el cartel pasa de flotar a estar colgado en la pared, encima de una puerta
+    const sp = d.g.children.find(c => c.isSprite);
+    if (sp) {
+      d.g.remove(sp); const sw = Math.min(4.2, sp.scale.x * 1.05), sh = sw * (sp.scale.y / sp.scale.x);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: sp.material.map, transparent: true }));
+      m.position.set(wx + W.Nx * .07, gy + 2.55 + sh / 2, wz + W.Nz * .07); m.rotation.y = ry; scene.add(m); ATTACH39.signs.push(m);
+    }
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, .08), new THREE.MeshLambertMaterial({ color: 0x3b2a1e }));
+    door.position.set(wx + W.Nx * .04, gy + 1.15, wz + W.Nz * .04); door.rotation.y = ry; scene.add(door);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.45, .05), new THREE.MeshLambertMaterial({ color: 0xd9d2c3 }));
+    frame.position.set(wx + W.Nx * .02, gy + 1.2, wz + W.Nz * .02); frame.rotation.y = ry; scene.add(frame);
+    ATTACH39.n++;
+  }
+}
+
+// ---------- 3 · la casa de Mamelo ----------
+function mameloSpot39(p0) {
+  const T = POI.toros, dx = p0.x - T.x, dz = p0.z - T.z, l = Math.hypot(dx, dz) || 1, d0 = l;
+  const nearJ = q => { const j = DOORS_POS.h_jareto; return j && Math.hypot(q.x - j.x, q.z - j.z) < 25; };
+  for (const dist of [45, 60, 75, 35, 90]) for (const a of [0, .35, -.35, .7, -.7]) {
+    const c = Math.cos(a), s = Math.sin(a), ux = (dx * c - dz * s) / l, uz = (dx * s + dz * c) / l;
+    const q = roadPointNear({ x: p0.x + ux * dist, z: p0.z + uz * dist });
+    if (Math.hypot(q.x - T.x, q.z - T.z) > d0 + 25 && Math.hypot(q.x - p0.x, q.z - p0.z) > 25 && !nearJ(q)) return q;
+  }
+  return p0;
+}
+const MAM39 = { leds: [], tv: null, tvC: null, tvT: 0, t: 0 };
+function buildMameloHouse39(R, G, ox, oz, y, HW, HD) {
+  const L = m => new THREE.MeshLambertMaterial(m);
+  const plane = (w, h, m, x, yy, z, ry, rx = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, yy, z); p.rotation.set(rx, ry, 0, 'YXZ'); scene.add(p); return p; };
+  // paredes negras con el mismo papel de rayas que la casa de la abuela de Gary
+  const paper = canvasTex(128, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#0b0b0b' : '#161616'; g.fillRect(i * 16, 0, 16, h); }
+    g.strokeStyle = 'rgba(212,175,55,.16)'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { g.beginPath(); for (let yy = 0; yy <= h; yy += 8) g.lineTo(i * 16 + 8 + Math.sin(yy / 14 + i) * 4, yy); g.stroke(); } });
+  paper.repeat.set(6, 1);
+  const marble = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#101010'; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.strokeStyle = `rgba(230,230,230,${.05 + Math.random() * .12})`; g.lineWidth = .6 + Math.random() * 1.6; g.beginPath(); let x = Math.random() * w, yy = Math.random() * h; g.moveTo(x, yy); for (let k = 0; k < 6; k++) { x += (Math.random() - .5) * 90; yy += (Math.random() - .3) * 60; g.lineTo(x, yy); } g.stroke(); }
+    g.strokeStyle = 'rgba(212,175,55,.25)'; g.lineWidth = 1.5; g.strokeRect(0, 0, w, h); });
+  marble.repeat.set(16 / 2, 11 / 2);
+  plane(16, 11, L({ map: marble }), ox, y + .012, oz, 0, -Math.PI / 2);
+  plane(16, 11, L({ color: 0x070707 }), ox, y + 3.39, oz, 0, Math.PI / 2);
+  const mP = L({ map: paper });
+  for (const [w, x, z, ry] of [[16, ox, oz - HD + .01, 0], [16, ox, oz + HD - .01, Math.PI], [11, ox - HW + .01, oz, Math.PI / 2], [11, ox + HW - .01, oz, -Math.PI / 2]]) plane(w, 3.38, mP, x, y + 1.69, z, ry);
+  // tiras LED rodeando todas las paredes (arriba y abajo), cambian de color
+  for (const yy of [y + 3.25, y + .08]) for (const [w, x, z, ry] of [[16, ox, oz - HD + .03, 0], [16, ox, oz + HD - .03, Math.PI], [11, ox - HW + .03, oz, Math.PI / 2], [11, ox + HW - .03, oz, -Math.PI / 2]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, .07), new THREE.MeshBasicMaterial({ color: 0xff00c8 })); m.position.set(x, yy, z); m.rotation.y = ry; scene.add(m); MAM39.leds.push(m);
+  }
+  for (const [x, z] of [[-5, -3], [5, -3], [0, 3]]) { const l = new THREE.PointLight(0xff00c8, .9 * LI, 9, 1.5); l.position.set(ox + x, y + 2.9, oz + z); scene.add(l); MAM39.leds.push(l); }
+  // tele gigante en mitad de la pared del fondo, con vídeo
+  const tc = document.createElement('canvas'); tc.width = 512; tc.height = 256; MAM39.tvC = tc; const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace; MAM39.tv = tt;
+  G.box(ox, y + .45, oz - HD + .06, 3.05, 2.55, .05, 1, 0, col('#050505'));
+  plane(5.9, 2.4, new THREE.MeshBasicMaterial({ map: tt }), ox, y + 1.72, oz - HD + .14, 0); drawTV39(0);
+  G.box(ox, y, oz - HD + .45, 2.4, .42, .32, 1, 0, col('#111'), col('#d4af37')); // mueble bajo la tele
+  // sofás de cuero blanco mirando a la tele y alfombra
+  G.box(ox, y, oz - .8, 3.4, .02, 2.1, 1, 0, col('#d4af37'));
+  sofa(G, ox - 1.6, oz + .6, Math.PI, '#f5f5f5', 1.5); sofa(G, ox + 1.7, oz + .6, Math.PI, '#f5f5f5', 1.3);
+  G.box(ox, y, oz - 1, 1, .36, .5, 1, 0, col('#0a0a0a'), col('#d4af37'));
+  for (let i = 0; i < 3; i++) G.box(ox - .5 + i * .45, y + .36, oz - 1, .06, .2, .06, 1, 0, col(['#2e7d32', '#f9a825', '#ad1457'][i])); // botellas
+  // simulador de carreras: asiento baquet, volante y tres pantallas
+  const sx = ox - HW + 2, sz = oz + 2.2;
+  G.box(sx, y, sz, .9, .08, 1.4, 1, 0, col('#222')); G.box(sx, y + .08, sz + .35, .32, .42, .32, 1, 0, col('#c62828')); G.box(sx, y + .5, sz + .62, .32, .65, .08, 1, 0, col('#b71c1c'));
+  G.box(sx, y + .08, sz - .55, .06, .62, .06, 1, 0, col('#333')); G.box(sx, y + .7, sz - .5, .2, .2, .03, 1, 0, col('#111'));
+  const simC = canvasTex(256, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a0845'); gr.addColorStop(.5, '#ff6a00'); gr.addColorStop(.51, '#1a1a1a'); gr.addColorStop(1, '#333'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#555'; g.beginPath(); g.moveTo(w * .45, h * .5); g.lineTo(w * .55, h * .5); g.lineTo(w, h); g.lineTo(0, h); g.fill(); g.strokeStyle = '#fff'; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(w / 2, h * .5); g.lineTo(w / 2, h); g.stroke(); g.fillStyle = '#e53935'; g.fillRect(w * .44, h * .72, w * .12, h * .18); }, false);
+  for (const [dx, ry] of [[-.75, .5], [0, 0], [.75, -.5]]) { G.box(sx + dx, y + .95, sz - 1.05, .38, .25, .03, 1, 0, col('#000')); plane(.72, .46, new THREE.MeshBasicMaterial({ map: simC }), sx + dx, y + 1.2, sz - 1.02 + Math.abs(dx) * .15, ry); }
+  wallSign('SIM RACING', sx, y + 2.4, oz + HD - .03, Math.PI, 1.6, .5, '#ff1744', '#111');
+  DOORS.push({ room: 'h_mamelo', x: sx, z: sz + .2, r: 1.5, label: 'Simulador de carreras', short: 'CORRER', act: simDlg39 });
+  // cabina de DJ con frontal LED
+  const bx = ox + 3.6, bz = oz + 3.2;
+  G.box(bx, y, bz, 1.4, 1, .45, 1, 0, col('#111'), col('#222'));
+  for (const dx of [-.7, .7]) { G.box(bx + dx, y + 1, bz, .3, .04, .3, 1, 0, col('#555')); }
+  G.box(bx, y + 1, bz, .25, .06, .2, 1, 0, col('#333'));
+  const fr = new THREE.Mesh(new THREE.PlaneGeometry(2.7, .5), new THREE.MeshBasicMaterial({ color: 0x00e5ff })); fr.position.set(bx, y + .55, bz - .46); fr.rotation.y = Math.PI; scene.add(fr); MAM39.leds.push(fr);
+  wallSign('MAMELO\nRESIDENT DJ', bx, y + 2.5, oz + HD - .03, Math.PI, 2, .8, '#ffd700', '#111');
+  DOORS.push({ room: 'h_mamelo', x: bx, z: bz - 1, r: 1.4, label: 'Pinchar en la cabina de Mamelo', short: 'PINCHAR', act: () => djSet28('casa de Mamelo', h => { if (h > 60) { addParty(4, 'Te marcas un set en casa de Mamelo'); hint('Mamelo: «Bueno… no ha estado mal. Para ser tú.»', 3); } else hint('Mamelo: «Quita, quita, que me espantas a los vecinos.»', 3); }) });
+  // cafetera profesional en una barra
+  const cx = ox - HW + 1.2, cz = oz - HD + 1.6;
+  G.box(cx + .6, y, cz, 1.6, .95, .45, 1, 0, col('#0a0a0a'), col('#d4af37'));
+  G.box(cx + .2, y + .95, cz, .42, .45, .28, 1, 0, col('#b0b0b0'), col('#8a8a8a')); G.box(cx + .2, y + 1.15, cz - .29, .35, .05, .02, 1, 0, col('#ff3d00'));
+  for (const dx of [-.1, .1]) G.box(cx + .2 + dx, y + 1.0, cz - .3, .025, .08, .025, 1, 0, col('#222'));
+  for (let i = 0; i < 4; i++) G.box(cx + .8 + i * .18, y + .95, cz, .05, .06, .05, 1, 0, col('#fafafa')); // tazas
+  DOORS.push({ room: 'h_mamelo', x: cx + .3, z: cz + 1, r: 1.3, label: 'Cafetera profesional', short: 'CAFÉ', act: coffee39 });
+  // vitrinas con lujos en la pared derecha
+  const vx = ox + HW - .6, glassM = new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: .18, depthWrite: false });
+  const LUX = [['#d4af37', '#ffd700'], ['#e0e0e0', '#ffffff'], ['#ff1744', '#d50000'], ['#212121', '#ffd700']];
+  for (let i = 0; i < 4; i++) {
+    const z = oz - HD + 1.6 + i * 2.1;
+    G.box(vx, y, z, .45, .9, .8, 1, 0, col('#0a0a0a'), col('#d4af37'));
+    const [c1, c2] = LUX[i]; for (let k = 0; k < 3; k++) { G.box(vx, y + .95 + k * .55, z - .45 + k * .45, .12, .12 + (k % 2) * .06, .12, 1, 0, col(k % 2 ? c2 : c1)); G.box(vx, y + .9 + k * .55, z, .4, .02, .74, 1, 0, col('#cfd8dc')); }
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.55, 1.6), glassM); gl.position.set(vx, y + 1.67, z); scene.add(gl);
+    const sl = new THREE.PointLight(0xfff3d0, .35 * LI, 2.2, 2); sl.position.set(vx - .1, y + 2.5, z); scene.add(sl);
+  }
+  DOORS.push({ room: 'h_mamelo', x: vx - 1.4, z: oz, r: 2.6, label: 'Mirar las vitrinas de lujo', short: 'MIRAR', act: vitrinas39 });
+}
+function drawTV39(t) {
+  const c = MAM39.tvC; if (!c) return; const g = c.getContext('2d'), w = c.width, h = c.height;
+  const hue = (t * 40) % 360, gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, `hsl(${hue},90%,25%)`); gr.addColorStop(1, `hsl(${(hue + 120) % 360},90%,12%)`); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  // ecualizador al ritmo
+  const n = 32; for (let i = 0; i < n; i++) { const v = (Math.sin(t * 6 + i * .7) * .5 + .5) * (Math.sin(t * 2.3 + i * .21) * .3 + .7); g.fillStyle = `hsl(${(hue + i * 8) % 360},100%,60%)`; g.fillRect(i * (w / n) + 2, h - v * h * .7, w / n - 4, v * h * .7); }
+  // focos que barren
+  for (let k = 0; k < 3; k++) { const a = Math.sin(t * 1.3 + k * 2) * .8; g.fillStyle = `rgba(255,255,255,${.06 + k * .02})`; g.beginPath(); g.moveTo(w * (.2 + k * .3), 0); g.lineTo(w * (.2 + k * .3) + Math.sin(a) * 260 - 40, h); g.lineTo(w * (.2 + k * .3) + Math.sin(a) * 260 + 40, h); g.fill(); }
+  g.textAlign = 'center'; g.font = 'bold 54px "Barlow Condensed", sans-serif'; g.fillStyle = '#fff'; g.shadowColor = '#ff00c8'; g.shadowBlur = 18; g.fillText('MAMELO', w / 2, h * .42); g.shadowBlur = 0;
+  g.font = '22px "Barlow Condensed", sans-serif'; g.fillStyle = '#ffd700'; g.fillText(['LIVE FROM IBIZA (MÁS O MENOS)', 'RESIDENT DJ · SAN MARTÍN', 'NEW SINGLE: «PERREO EN EL PANTANO»'][Math.floor(t / 4) % 3], w / 2, h * .58);
+  if (MAM39.tv) MAM39.tv.needsUpdate = true;
+}
+function coffee39() {
+  hint('La cafetera ruge como un avión… un espresso perfecto', 2.5); if (S.snd) beep(140, .6, 'sawtooth', .04);
+  addItem('cafe', 1); useItem('cafe');
+  setTimeout(() => hint(pickM(['Mamelo: «Ese café es de Italia. Bueno, de Amazon, pero italiano.»', 'Mamelo: «Cuidado con la máquina, que vale más que tu casa.»', 'Mamelo: «Tómatelo rápido y no toques nada.»']), 3), 1800);
+}
+function vitrinas39() {
+  openDlg({ name: 'Vitrinas de Mamelo', text: 'Reloj de oro de 18 quilates, unas zapatillas edición limitada que nunca se ha puesto, cadenas de oro, una botella de champán de 3 litros, gafas de sol de 900 € y un disco de oro «enmarcado» (lo ha impreso él). Mamelo te mira de reojo.',
+    opts: [['Preguntarle cuánto vale todo', () => dlgText('Mamelo', 'Más que tú, tu familia y tu coche juntos. Y no lo toques, que lo he limpiado esta mañana.')], ['Irte', closeDlg]] });
+}
+function simDlg39() {
+  openDlg({ name: 'Simulador de Mamelo', text: 'Asiento de carreras, volante con pedales y tres pantallas. Mamelo: «Ni se te ocurra rayarme el volante.»',
+    opts: [['Carrera libre (3 vueltas)', () => { closeDlg(); raceSim39(false); }], ['Echarle una carrera a Mamelo (20 €)', () => { if (S.money < 20) return dlgText('Mamelo', 'Sin 20 € no compito con pringados.'); closeDlg(); S.money -= 20; updMoney(); raceSim39(true); }], ['Nada', closeDlg]] });
+}
+// carreras en pseudo-3D (estilo recreativa): acelera solo, giras y frenas
+function raceSim39(bet) {
+  const N = 480, SEG = 200, RW = 2000, LAPS = 3, MAXV = SEG * 60, TRACK = N * SEG;
+  const segs = []; let hill = 0;
+  const plan = [[40, 0, 0], [60, 2, 20], [40, 0, -10], [70, -3, 0], [30, 0, 30], [60, 4, -20], [50, -2, 0], [40, 0, 15], [50, 3, -15], [40, 0, 0]];
+  for (const [len, c, hY] of plan) for (let i = 0; i < len && segs.length < N; i++) { const e = Math.sin(i / len * Math.PI); segs.push({ c: c * e, y1: hill, y2: (hill += hY * e * 2) }); }
+  while (segs.length < N) segs.push({ c: 0, y1: hill, y2: (hill += -hill / 40) });
+  const rivals = bet ? [{ n: 'Mamelo', col: '#ffd700', x: -.4, z: SEG * 3, v: MAXV * .86 }] : [{ n: 'Rival 1', col: '#29b6f6', x: -.5, z: SEG * 4, v: MAXV * .8 }, { n: 'Rival 2', col: '#66bb6a', x: .5, z: SEG * 7, v: MAXV * .83 }, { n: 'Rival 3', col: '#ffa726', x: 0, z: SEG * 10, v: MAXV * .78 }];
+  mgStart(bet ? 'Simulador · carrera contra Mamelo' : 'Simulador · carrera libre', {
+    init() {
+      Object.assign(this, { z: 0, v: 0, x: 0, L: 0, R: 0, B: 0, t: 0, fin: false, msg: '' });
+      $('m8Ctl').innerHTML = '<button id="rsL">◀</button><button id="rsB">FRENO</button><button id="rsR">▶</button>';
+      const hold = (id, k) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); this[k] = 1; }; b.onpointerup = b.onpointerleave = b.onpointercancel = e => { e.preventDefault(); this[k] = 0; }; };
+      hold('rsL', 'L'); hold('rsR', 'R'); hold('rsB', 'B');
+      this.key = (k, dn) => { const v = dn ? 1 : 0; if (k === 'ArrowLeft' || k === 'KeyA') this.L = v; if (k === 'ArrowRight' || k === 'KeyD') this.R = v; if (k === 'ArrowDown' || k === 'KeyS' || k === 'Space') this.B = v; };
+      $('m8M').textContent = 'Acelera solo. Gira con ◀ ▶ (o A/D, flechas) y frena con FRENO. Si te sales de la carretera vas más lento.';
+    },
+    step(dt) {
+      if (this.fin) return; this.t += dt;
+      const seg = segs[Math.floor(this.z / SEG) % N], pc = this.v / MAXV;
+      this.v += (this.B ? -MAXV * 1.2 : MAXV / 4.5) * dt;
+      if (Math.abs(this.x) > 1) this.v = Math.min(this.v, MAXV * .35);
+      this.v = clamp(this.v, 0, MAXV);
+      this.x += ((this.R - this.L) * 2.4 * pc - seg.c * .32 * pc * pc) * dt; this.x = clamp(this.x, -2.2, 2.2);
+      this.z += this.v * dt;
+      for (const r of rivals) {
+        const rs = segs[Math.floor(r.z / SEG) % N]; r.z += r.v * (1 - Math.abs(rs.c) * .04) * dt * (1 + Math.sin(this.t * .7 + r.x) * .04);
+        const dz = ((r.z - this.z) % TRACK + TRACK) % TRACK; if ((dz < SEG * .9 || dz > TRACK - 40) && Math.abs(r.x - this.x) < .45 && this.z < r.z + 1e9) { this.v *= .55; r.z += SEG * .3; if (S.snd) beep(90, .12, 'square', .05); }
+      }
+      if (this.z >= TRACK * LAPS) { this.fin = true; const place = 1 + rivals.filter(r => r.z >= TRACK * LAPS).length; this.place = place; setTimeout(() => mgEnd(false), 1800); }
+    },
+    draw(g, w, h) {
+      const camH = 1000, depth = .84, base = Math.floor(this.z / SEG), pct = (this.z % SEG) / SEG, camY = camH + lerp(segs[base % N].y1, segs[base % N].y2, pct);
+      const sky = g.createLinearGradient(0, 0, 0, h * .55); sky.addColorStop(0, '#12002b'); sky.addColorStop(1, '#ff5e3a'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffcc33'; g.beginPath(); g.arc(w / 2 - segs[base % N].c * 40, h * .5, h * .12, Math.PI, 0); g.fill();
+      let maxY = h, x = 0, dx = -segs[base % N].c * pct; const proj = [];
+      for (let n = 0; n < 160; n++) {
+        const i = (base + n) % N, s = segs[i], loop = base + n >= N * Math.ceil((base + 1) / N) ? 0 : 0, z1 = (n - pct) * SEG, z2 = z1 + SEG;
+        if (z1 <= 1) { x += dx; dx += s.c; continue; }
+        const P = (wz, wy, xo) => { const sc = depth / (wz / 1000); return { X: w / 2 + sc * (-this.x * RW - xo) * w / 2 / 1000, Y: h / 2 - sc * (wy - camY) * h / 2 / 1000, W: sc * RW * w / 2 / 1000 }; };
+        const a = P(z1, s.y1, x), b = P(z2, s.y2, x + dx); x += dx; dx += s.c; proj[n] = a;
+        if (b.Y >= maxY || b.Y >= a.Y) continue;
+        const alt = Math.floor(i / 3) % 2;
+        g.fillStyle = alt ? '#1b5e20' : '#2e7d32'; g.fillRect(0, b.Y, w, a.Y - b.Y + 1);
+        const quad = (x1, y1, w1, x2, y2, w2, c) => { y1 += 1; g.fillStyle = c; g.beginPath(); g.moveTo(x1 - w1, y1); g.lineTo(x2 - w2, y2); g.lineTo(x2 + w2, y2); g.lineTo(x1 + w1, y1); g.fill(); };
+        quad(a.X, a.Y, a.W * 1.15, b.X, b.Y, b.W * 1.15, alt ? '#e53935' : '#fafafa');
+        quad(a.X, a.Y, a.W, b.X, b.Y, b.W, alt ? '#555' : '#5c5c5c');
+        if (alt) quad(a.X, a.Y, a.W * .03, b.X, b.Y, b.W * .03, '#fff');
+        maxY = b.Y;
+      }
+      // rivales (de lejos a cerca)
+      for (const r of rivals.slice().sort((p, q) => ((q.z - this.z) % TRACK) - ((p.z - this.z) % TRACK))) {
+        const dz = ((r.z - this.z) % TRACK + TRACK) % TRACK, n = Math.floor(dz / SEG); if (n < 1 || n > 150 || !proj[n]) continue;
+        const p = proj[n], cw = p.W * .35, chh = cw * .55, cxp = p.X + r.x * p.W;
+        g.fillStyle = r.col; g.fillRect(cxp - cw / 2, p.Y - chh, cw, chh); g.fillStyle = '#111'; g.fillRect(cxp - cw * .45, p.Y - chh * .15, cw * .9, chh * .2);
+        g.fillStyle = '#fff'; g.font = `${Math.max(10, cw * .18)}px sans-serif`; g.textAlign = 'center'; g.fillText(r.n, cxp, p.Y - chh - 4);
+      }
+      // nuestro coche
+      const cw = w * .22, cy = h * .86, tilt = (this.R - this.L) * .06;
+      g.save(); g.translate(w / 2, cy); g.rotate(tilt); g.fillStyle = '#d50000'; g.fillRect(-cw / 2, -cw * .32, cw, cw * .32); g.fillStyle = '#ff5252'; g.fillRect(-cw * .3, -cw * .5, cw * .6, cw * .2); g.fillStyle = '#111'; g.fillRect(-cw * .5, -cw * .04, cw * .18, cw * .1); g.fillRect(cw * .32, -cw * .04, cw * .18, cw * .1); g.fillStyle = '#ffeb3b'; g.fillRect(-cw * .45, -cw * .26, cw * .12, cw * .06); g.fillRect(cw * .33, -cw * .26, cw * .12, cw * .06); g.restore();
+      const lap = Math.min(LAPS, Math.floor(this.z / TRACK) + 1), pos = 1 + rivals.filter(r => r.z > this.z).length;
+      g.fillStyle = '#fff'; g.font = `bold ${Math.round(h * .05)}px "Barlow Condensed", sans-serif`; g.textAlign = 'left';
+      g.fillText(`Vuelta ${lap}/${LAPS} · Posición ${pos}/${rivals.length + 1} · ${Math.round(this.v / MAXV * 240)} km/h`, 12, h * .07);
+      if (this.fin) { g.textAlign = 'center'; g.font = `bold ${Math.round(h * .1)}px "Barlow Condensed", sans-serif`; g.fillText(this.place === 1 ? '¡HAS GANADO!' : `Has quedado ${this.place}º`, w / 2, h * .4); }
+    },
+    done(quit) {
+      const won = this.place === 1;
+      if (bet) { if (won) { S.money += 40; updMoney(); hint('Ganas 40 €. Mamelo: «El volante está descalibrado, eso no cuenta.»', 4); } else hint(quit ? 'Te rindes. Mamelo se queda tus 20 €.' : 'Mamelo: «Normal. Yo entreno con pilotos de verdad. Bueno, con la consola.»', 4); }
+      else if (!quit) hint(won ? '¡Primero! El simulador de Mamelo es una pasada' : `Quedas ${this.place}º. Otra vez será`, 3);
+      save();
+    },
+  });
+}
+function updMamelo39(dt) {
+  if (S.inside !== 'h_mamelo') return; MAM39.t += dt;
+  const col = new THREE.Color().setHSL((MAM39.t * .08) % 1, 1, .55);
+  for (const m of MAM39.leds) { if (m.isLight) m.color.copy(col); else if (m.material) m.material.color.copy(col); }
+  MAM39.tvT += dt; if (MAM39.tvT > .1) { MAM39.tvT = 0; drawTV39(MAM39.t); }
+}
+
+function buildBlock39() {
+  attachDoors39();
+  if (window.__game) Object.assign(window.__game, { ATTACH39, raceSim39, PLACE_DUP39 });
+}
+function updBlock39(dt) { updMamelo39(dt); }
 
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
@@ -12011,7 +12261,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
