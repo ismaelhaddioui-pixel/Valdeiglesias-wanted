@@ -55,14 +55,17 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     34 La Avispa (solo se la liga una vez, en fiestas en el Lillo's); el Zumbido, enfermedad inventada: Daperez avisa por Gusap,
     Paco Alexis tiene la cura en un sitio al azar y hay 20 horas para encontrarle; si no, animación final y se acaba la partida ·
     35 margen de la policía al empezar (`S.grace`) y menos patrullas, los minijuegos no abren la pausa, álbum de coleccionables (`COLS`)
-    y la casa de José Ortu (pastilla «Jesús te ama», te fía y te llama para que le pagues).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **36**: crea `buildBlock36()` (llámalo en `boot()`) y `updBlock36(dt)` (llámalo en `update(dt)`).
+    y la casa de José Ortu (pastilla «Jesús te ama», te fía y te llama para que le pagues) ·
+    36 saltar (`doJump`, tecla V) y andar por tejados (`roofAt`), emboscadas/tiroteos/chivatos al llegar en las misiones (`stepGate`),
+    carpas de las peñas tras la plaza de toros, casas abandonadas del Barrio y fiesta clandestina, Hogar del Pensionista (mus, dominó,
+    siete y media), llamadas con misiones (`CALLS`: broma de Yisus, tejados), taller de Dámaso (`MODS`, homologar en Talleres) y gasolina (`GAS`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **37**: crea `buildBlock37()` (llámalo en `boot()`) y `updBlock37(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
   - `roomShell(id, índice, ancho, fondo, pared, suelo, techo)` + `finishRoom(R)`: interiores.
-    Cada interior usa un índice distinto. Ya están usados del 0 al 24 y del 26 al 46 (los locales de plantilla
-    `TPL` del bloque 25 usan del 32 al 37, 41 y 42). Para uno nuevo usa el **47** o siguientes (el 44 y 45 son las peñas y el 46 la casa de José Ortu).
+    Cada interior usa un índice distinto. Ya están usados del 0 al 24 y del 26 al 49 (los locales de plantilla
+    `TPL` del bloque 25 usan del 32 al 37, 41 y 42). Para uno nuevo usa el **50** o siguientes (44-45 peñas, 46 casa de José Ortu, 47-48 casas abandonadas, 49 Hogar del Pensionista).
   - `addChar({...})` / `mkChar({...})`: personajes con frases (`lines`) y opciones (`extra`).
   - `roomNPC(sala, x, z, giro, aspecto, nombre)`: gente dentro de los locales.
   - `SHOPS`, `ITEMS`, `WEAP`, `HOURS`: tiendas, objetos, armas y horarios.
