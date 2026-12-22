@@ -59,8 +59,7 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     36 saltar (`doJump`, tecla V) y andar por tejados (`roofAt`), emboscadas/tiroteos/chivatos al llegar en las misiones (`stepGate`),
     carpas de las peñas tras la plaza de toros, casas abandonadas del Barrio y fiesta clandestina, Hogar del Pensionista (mus, dominó,
     siete y media), llamadas con misiones (`CALLS`: broma de Yisus, tejados), taller de Dámaso (`MODS`, homologar en Talleres) y gasolina (`GAS`).
-    37 radios reales de internet en directo (`RADIOS37`: trap, rap de EEUU, reggaetón, afro y techno; van en `RADIO` con `live` y `g37`)
-    y app Spotify en el móvil (`SPOT37`: reproductor oficial de Spotify incrustado, con listas propuestas o un enlace pegado).
+    37 radios reales de internet en directo (`RADIOS37`: trap, rap de EEUU, reggaetón, afro y techno;, van en `RADIO` con `live` y `g37`).
   - No hay bloque 24. Si añades uno nuevo, el siguiente es el **38**: crea `buildBlock38()` (llámalo en `boot()`) y `updBlock38(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:

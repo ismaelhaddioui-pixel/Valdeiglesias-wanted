@@ -11778,9 +11778,9 @@ function updBlock36(dt) {
 }
 
 // ---------------------------------------------------------------------
-//  BLOQUE 37 · RADIOS REALES (trap, rap de EEUU, reggaetón, afro y techno) Y APP SPOTIFY
+//  BLOQUE 37 · RADIOS REALES (trap, rap de EEUU, reggaetón, afro y techno)
 //  Emisoras de internet en directo (no se guarda nada en el repo: se escuchan desde su servidor).
-//  Todas probadas en HTTPS. La app Spotify del móvil usa el reproductor oficial de Spotify (embed).
+//  Todas probadas en HTTPS.
 // ---------------------------------------------------------------------
 const RR37 = 'https://radiorecord.hostingradio.ru/', STW37 = 'https://playerservices.streamtheworld.com/api/livestream-redirect/';
 const RADIOS37 = [
@@ -11821,7 +11821,6 @@ function addRadios37() {
   setRadio = function (k) {
     const st = RADIO[k];
     if (!live37(st)) return oSet(k);
-    if (typeof spotStop37 === 'function' && SPOT37.on) spotStop37(true);
     radioI = k; if (radioT) { clearInterval(radioT); radioT = null; } radioAudio.pause(); radioNow = ''; radioWant = true; $('bRadio').classList.add('on');
     hint(st.n, 2.2); radioAudio.src = st.live; LIVE37.was = false; nowPlaying(st.desc + ' · en directo');
     if (S.snd && (player.car || S.radioFoot) && !S.inside) radioAudio.play().catch(() => { });
@@ -11838,7 +11837,7 @@ function addRadios37() {
   updRadio = function (dt) {
     const st = RADIO[radioI];
     if (live37(st)) {
-      const audible = (!!player.car || !!S.radioFoot) && !S.inside && !cine && !mini && !mg && !(typeof MG !== 'undefined' && MG.on) && S.snd && !SPOT37.on;
+      const audible = (!!player.car || !!S.radioFoot) && !S.inside && !cine && !mini && !mg && !(typeof MG !== 'undefined' && MG.on) && S.snd;
       if (!audible && !radioAudio.paused) { radioAudio.pause(); LIVE37.was = true; }
       else if (audible && radioAudio.paused && LIVE37.was) { LIVE37.was = false; radioAudio.src = st.live; radioAudio.play().catch(() => { }); }
       return;
@@ -11860,95 +11859,11 @@ function addRadios37() {
   document.head.appendChild(st);
 }
 
-// ---------- app Spotify ----------
-const SPOT37 = { on: false, url: '' };
-const SPOT_LISTAS = [
-  ['Trap', 'Get Turnt', 'Trap para venirse arriba', 'playlist', '37i9dQZF1DWY4xHQp97fN6'],
-  ['Trap', 'phonk', 'Phonk para derrapar', 'playlist', '37i9dQZF1DWWY64wDtewQt'],
-  ['Rap de EEUU', 'RapCaviar', 'Lo que manda en el rap de EEUU', 'playlist', '37i9dQZF1DX0XUsuxWHRQd'],
-  ['Rap de EEUU', 'Most Necessary', 'Rap nuevo de EEUU', 'playlist', '37i9dQZF1DX2RxBh64BHjQ'],
-  ['Rap de EEUU', 'New Joints', 'Lo último del hip-hop', 'playlist', '37i9dQZF1DX4SrOBCjlfVi'],
-  ['Rap de EEUU', 'Hip-Hop Controller', 'Hip-hop para jugar', 'playlist', '37i9dQZF1DWT5MrZnPU1zD'],
-  ['Rap de EEUU', 'Gold School', 'Rap de siempre', 'playlist', '37i9dQZF1DWVA1Gq4XHa6U'],
-  ["Rap de EEUU", "I Love My '90s Hip-Hop", 'Hip-hop de los 90', 'playlist', '37i9dQZF1DX186v583rmzp'],
-  ['Reggaetón', 'Baila Reggaeton', 'Reggaetón del momento', 'playlist', '37i9dQZF1DWY7IeIP1cdjF'],
-  ['Reggaetón', 'Mansión Reggaetón', 'La lista de reggaetón más escuchada', 'playlist', '37i9dQZF1DWZjqjZMudx9T'],
-  ['Reggaetón', 'Old School Reggaeton', 'Reggaetón viejo', 'playlist', '37i9dQZF1DX8SfyqmSFDwe'],
-  ['Reggaetón', 'Viva Latino', 'Lo latino que más suena', 'playlist', '37i9dQZF1DX10zKzsJ2jva'],
-  ['Afro', 'African Heat', 'Afrobeats', 'playlist', '37i9dQZF1DWYkaDif7Ztbp'],
-  ['Afro', 'Afro Hits', 'Éxitos afro', 'playlist', '37i9dQZF1DWX0o6sD1a6P5'],
-  ['Techno', 'Techno Bunker', 'Techno', 'playlist', '37i9dQZF1DX6J5NfMJS675'],
-  ['Techno', 'Housewerk', 'House y tech house', 'playlist', '37i9dQZF1DXa8NOEUWPn9W'],
-  ['Techno', 'Dance Rising', 'Electrónica nueva', 'playlist', '37i9dQZF1DX8tZsk68tuDw'],
-  ['Otras', 'Éxitos España', 'Lo que suena en España', 'playlist', '37i9dQZF1DXaxEKcoCdWHD'],
-  ['Otras', "Today's Top Hits", 'Éxitos del mundo', 'playlist', '37i9dQZF1DXcBWIGoYBM5M'],
-];
-function spotParse(s) {
-  s = (s || '').trim();
-  let m = s.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]{10,40})/);
-  if (!m) m = s.match(/^spotify:(playlist|album|track|artist|episode|show):([A-Za-z0-9]{10,40})$/);
-  return m ? { type: m[1], id: m[2] } : null;
-}
-function spotUI37() {
-  if ($('phSpot')) return;
-  const home = document.querySelector('#phHome .app[data-app="radio"]');
-  if (home) { const b = document.createElement('button'); b.className = 'app'; b.id = 'appSpot'; b.innerHTML = '<i style="background:#1db954">♫</i>Spotify'; b.onclick = () => phoneApp('spotify'); home.after(b); }
-  const v = document.createElement('div'); v.className = 'phv'; v.id = 'phSpot'; v.style.display = 'none';
-  v.innerHTML = '<div class="phh">Spotify</div><div class="sp37t">Pega el enlace de una lista, álbum o canción de Spotify (en la app: Compartir → Copiar enlace).</div>'
-    + '<div style="display:flex;gap:6px"><input id="spIn" placeholder="https://open.spotify.com/…" autocomplete="off"><button class="sb" id="spGo" style="width:auto;padding:0 12px">Poner</button></div>'
-    + '<div class="sp37t" id="spNow"></div><div id="spL" class="jl"></div>'
-    + '<div class="sp37t">Si tienes la sesión de Spotify abierta en este navegador suenan las canciones enteras (Premium) y, si no, Spotify solo deja escuchar trozos de 30 segundos. Dale al ▶ del reproductor de arriba.</div>'
-    + '<button class="sb" id="spStop">Quitar el reproductor</button><button class="sb" data-app="home" id="spBack">Inicio</button>';
-  $('phCole').after(v);
-  const mini = document.createElement('div'); mini.id = 'spMini'; mini.innerHTML = '<button id="spX" title="Quitar">✕</button><button id="spHide" title="Encoger">–</button><div id="spF"></div>';
-  document.body.appendChild(mini);
-  const st = document.createElement('style'); st.textContent = `.sp37t{font-size:12px;color:#bbb;line-height:1.35}#spIn{flex:1;min-width:0;background:#1b1b1b;color:#fff;border:1px solid #1db954;border-radius:10px;padding:8px;font-size:14px;font-family:inherit}
-#spL .sb{text-align:left}#spL .sb small{display:block;color:#9ad9ae;font-size:11px}
-#spMini{position:fixed;top:calc(env(safe-area-inset-top) + 72px);left:50%;transform:translateX(-50%);z-index:45;width:min(340px,92vw);display:none;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px #000a;background:#121212}
-#spMini.on{display:block}#spMini iframe{display:block;width:100%;height:80px;border:0}
-#spMini.small{width:92px}#spMini.small iframe{height:80px;width:340px;margin-left:-6px}
-#spMini button{position:absolute;top:2px;z-index:2;width:22px;height:22px;border-radius:50%;border:none;background:#000b;color:#fff;font-size:12px;line-height:22px;padding:0}#spX{right:2px}#spHide{right:28px}`;
-  document.head.appendChild(st);
-  $('spGo').onclick = () => { const p = spotParse($('spIn').value); if (!p) { hint('Ese enlace no parece de Spotify. Cópialo desde Compartir → Copiar enlace', 3.5); return; } spotPlay37(p.type, p.id, 'Tu enlace'); };
-  $('spIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('spGo').click(); });
-  $('spIn').addEventListener('keyup', e => e.stopPropagation());
-  $('spStop').onclick = () => { spotStop37(); spotRender37(); };
-  $('spBack').onclick = () => phoneApp('home');
-  $('spX').onclick = () => { spotStop37(); spotRender37(); };
-  $('spHide').onclick = () => mini.classList.toggle('small');
-}
-function spotRender37() {
-  const L = $('spL'); if (!L) return; L.innerHTML = '';
-  let g0 = null; for (const [g, n, d, type, id] of SPOT_LISTAS) { if (g !== g0) { g0 = g; const h = document.createElement('div'); h.className = 'rg37'; h.textContent = g; L.append(h); } const b = document.createElement('button'); b.className = 'sb' + (SPOT37.url.includes(id) ? ' sel' : ''); b.innerHTML = `${n}<small>${d}</small>`; b.onclick = () => spotPlay37(type, id, n); L.append(b); }
-  let last = null; try { last = JSON.parse(localStorage.getItem('vw_spot') || 'null'); } catch (e) { }
-  if (last && last.n === 'Tu enlace') { const b = document.createElement('button'); b.className = 'sb'; b.innerHTML = `Lo último que pusiste<small>${last.type}</small>`; b.onclick = () => spotPlay37(last.type, last.id, 'Tu enlace'); L.prepend(b); }
-  $('spNow').textContent = SPOT37.on ? '► Sonando en el reproductor de arriba: ' + SPOT37.name : 'No está sonando nada';
-}
-function spotPlay37(type, id, name) {
-  if (radioI) setRadio(0);
-  const url = `https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0`;
-  SPOT37.on = true; SPOT37.url = url; SPOT37.name = name;
-  $('spF').innerHTML = `<iframe src="${url}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify"></iframe>`;
-  $('spMini').classList.add('on'); $('spMini').classList.remove('small');
-  try { localStorage.setItem('vw_spot', JSON.stringify({ type, id, n: name })); } catch (e) { }
-  hint('Spotify listo: dale al ▶ del reproductor de arriba', 3); spotRender37();
-}
-function spotStop37(quiet) {
-  SPOT37.on = false; SPOT37.url = ''; const f = $('spF'); if (f) f.innerHTML = ''; const m = $('spMini'); if (m) m.classList.remove('on');
-  if (!quiet) hint('Spotify quitado', 1.5);
-}
-function hookPhone37() {
-  spotUI37(); const o = phoneApp;
-  phoneApp = a => { if (a === 'spotify') { for (const v of document.querySelectorAll('#phone .phv')) v.style.display = 'none'; phone.app = 'spotify'; $('phSpot').style.display = 'flex'; spotRender37(); return; } $('phSpot').style.display = 'none'; o(a); };
-}
-
 function buildBlock37() {
-  addRadios37(); hookPhone37();
-  if (window.__game) Object.assign(window.__game, { RADIOS37, SPOT37, spotParse, spotPlay37, spotStop37, setRadio: k => setRadio(k), RADIO });
+  addRadios37();
+  if (window.__game) Object.assign(window.__game, { RADIOS37, setRadio: k => setRadio(k), RADIO });
 }
-function updBlock37(dt) {
-  const m = $('spMini'); if (m && SPOT37.on) { const hide = !!(typeof MG !== 'undefined' && MG.on) || !!cine; m.style.visibility = hide ? 'hidden' : ''; }
-}
+function updBlock37(dt) { }
 
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
