@@ -11863,15 +11863,25 @@ function addRadios37() {
 // ---------- app Spotify ----------
 const SPOT37 = { on: false, url: '' };
 const SPOT_LISTAS = [
-  ['RapCaviar', 'Rap y trap de EEUU', 'playlist', '37i9dQZF1DX0XUsuxWHRQd'],
-  ['Get Turnt', 'Trap para venirse arriba', 'playlist', '37i9dQZF1DWY4xHQp97fN6'],
-  ['Gold School', 'Rap de siempre', 'playlist', '37i9dQZF1DWVA1Gq4XHa6U'],
-  ['Baila Reggaeton', 'Reggaetón', 'playlist', '37i9dQZF1DWY7IeIP1cdjF'],
-  ['Viva Latino', 'Lo latino que más suena', 'playlist', '37i9dQZF1DX10zKzsJ2jva'],
-  ['African Heat', 'Afrobeats', 'playlist', '37i9dQZF1DWYkaDif7Ztbp'],
-  ['Techno Bunker', 'Techno', 'playlist', '37i9dQZF1DX6J5NfMJS675'],
-  ['Éxitos España', 'Lo que suena en España', 'playlist', '37i9dQZF1DXaxEKcoCdWHD'],
-  ["Today's Top Hits", 'Éxitos del mundo', 'playlist', '37i9dQZF1DXcBWIGoYBM5M'],
+  ['Trap', 'Get Turnt', 'Trap para venirse arriba', 'playlist', '37i9dQZF1DWY4xHQp97fN6'],
+  ['Trap', 'phonk', 'Phonk para derrapar', 'playlist', '37i9dQZF1DWWY64wDtewQt'],
+  ['Rap de EEUU', 'RapCaviar', 'Lo que manda en el rap de EEUU', 'playlist', '37i9dQZF1DX0XUsuxWHRQd'],
+  ['Rap de EEUU', 'Most Necessary', 'Rap nuevo de EEUU', 'playlist', '37i9dQZF1DX2RxBh64BHjQ'],
+  ['Rap de EEUU', 'New Joints', 'Lo último del hip-hop', 'playlist', '37i9dQZF1DX4SrOBCjlfVi'],
+  ['Rap de EEUU', 'Hip-Hop Controller', 'Hip-hop para jugar', 'playlist', '37i9dQZF1DWT5MrZnPU1zD'],
+  ['Rap de EEUU', 'Gold School', 'Rap de siempre', 'playlist', '37i9dQZF1DWVA1Gq4XHa6U'],
+  ["Rap de EEUU", "I Love My '90s Hip-Hop", 'Hip-hop de los 90', 'playlist', '37i9dQZF1DX186v583rmzp'],
+  ['Reggaetón', 'Baila Reggaeton', 'Reggaetón del momento', 'playlist', '37i9dQZF1DWY7IeIP1cdjF'],
+  ['Reggaetón', 'Mansión Reggaetón', 'La lista de reggaetón más escuchada', 'playlist', '37i9dQZF1DWZjqjZMudx9T'],
+  ['Reggaetón', 'Old School Reggaeton', 'Reggaetón viejo', 'playlist', '37i9dQZF1DX8SfyqmSFDwe'],
+  ['Reggaetón', 'Viva Latino', 'Lo latino que más suena', 'playlist', '37i9dQZF1DX10zKzsJ2jva'],
+  ['Afro', 'African Heat', 'Afrobeats', 'playlist', '37i9dQZF1DWYkaDif7Ztbp'],
+  ['Afro', 'Afro Hits', 'Éxitos afro', 'playlist', '37i9dQZF1DWX0o6sD1a6P5'],
+  ['Techno', 'Techno Bunker', 'Techno', 'playlist', '37i9dQZF1DX6J5NfMJS675'],
+  ['Techno', 'Housewerk', 'House y tech house', 'playlist', '37i9dQZF1DXa8NOEUWPn9W'],
+  ['Techno', 'Dance Rising', 'Electrónica nueva', 'playlist', '37i9dQZF1DX8tZsk68tuDw'],
+  ['Otras', 'Éxitos España', 'Lo que suena en España', 'playlist', '37i9dQZF1DXaxEKcoCdWHD'],
+  ['Otras', "Today's Top Hits", 'Éxitos del mundo', 'playlist', '37i9dQZF1DXcBWIGoYBM5M'],
 ];
 function spotParse(s) {
   s = (s || '').trim();
@@ -11909,7 +11919,7 @@ function spotUI37() {
 }
 function spotRender37() {
   const L = $('spL'); if (!L) return; L.innerHTML = '';
-  for (const [n, d, type, id] of SPOT_LISTAS) { const b = document.createElement('button'); b.className = 'sb' + (SPOT37.url.includes(id) ? ' sel' : ''); b.innerHTML = `${n}<small>${d}</small>`; b.onclick = () => spotPlay37(type, id, n); L.append(b); }
+  let g0 = null; for (const [g, n, d, type, id] of SPOT_LISTAS) { if (g !== g0) { g0 = g; const h = document.createElement('div'); h.className = 'rg37'; h.textContent = g; L.append(h); } const b = document.createElement('button'); b.className = 'sb' + (SPOT37.url.includes(id) ? ' sel' : ''); b.innerHTML = `${n}<small>${d}</small>`; b.onclick = () => spotPlay37(type, id, n); L.append(b); }
   let last = null; try { last = JSON.parse(localStorage.getItem('vw_spot') || 'null'); } catch (e) { }
   if (last && last.n === 'Tu enlace') { const b = document.createElement('button'); b.className = 'sb'; b.innerHTML = `Lo último que pusiste<small>${last.type}</small>`; b.onclick = () => spotPlay37(last.type, last.id, 'Tu enlace'); L.prepend(b); }
   $('spNow').textContent = SPOT37.on ? '► Sonando en el reproductor de arriba: ' + SPOT37.name : 'No está sonando nada';
