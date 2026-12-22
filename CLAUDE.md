@@ -60,7 +60,7 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     35 margen de la policía al empezar (`S.grace`) y menos patrullas, los minijuegos no abren la pausa, álbum de coleccionables (`COLS`)
     y la casa de José Ortu (pastilla «Jesús te ama», te fía y te llama para que le pagues) ·
     36 saltar (`doJump`, tecla V) y andar por tejados (`roofAt`), emboscadas/tiroteos/chivatos al llegar en las misiones (`stepGate`),
-    carpas de las peñas tras la plaza de toros, casas abandonadas del Barrio y fiesta clandestina, Hogar del Pensionista (mus, dominó,
+    carpas de las peñas tras la plaza de toros, casas abandonadas del Barrio (la fiesta clandestina se quitó en el 45), Hogar del Pensionista (mus, dominó,
     siete y media), llamadas con misiones (`CALLS`: broma de Yisus, tejados), taller de Dámaso (`MODS`, homologar en Talleres) y gasolina (`GAS`).
     37 radios reales de internet en directo (`RADIOS37`: trap, rap de EEUU, reggaetón, afro y techno; van en `RADIO` con `live` y `g37`) ·
     38 saltos de verdad: agarrarse a bordes y subir (`ledge38`, `startMantle38`), trepar muros (`startWall38`), saltar sobre coches
@@ -83,7 +83,14 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     licencia de armas una sola vez (teórico + práctico en la galería de tiro `range43`), y si te la retiran puedes volver a examinarte ·
     44 gasolineras y lavaderos que funcionan: desde el coche, E reposta o lava (`findInteract` mira `gasNear44`), bidón de gasolina para ir a pie,
     lavado con animación (`washCar44`); la gasolinera y el lavadero apoyan en su suelo y la gasolina dura bastante más (solo tiene `buildBlock44`).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **45**: crea `buildBlock45()` (llámalo en `boot()`) y `updBlock45(dt)` (llámalo en `update(dt)`).
+    45 nada encima de la carretera: `freeP45`/`freeRect45` buscan sitio libre (gasolineras, Desguace El Chatarras, taller de Dámaso);
+    `reattach45` cambia un local de fachada: estanco en la Corredera Baja, la Parrilla de Corona junto a Ayu (dentro, Victor con gorra y popper),
+    Las Vegas al otro lado de la calle y La Nave en la calle de las Fraguas (solo invita Dani Bao, también por Gusap; el Porroncho no va).
+    La nave de piedra ya no tiene fiesta clandestina: ella y la casa abandonada son paranormales (`PARA45`: fantasma, pruebas que investigar).
+    Daperez y los dos Jonis van cada uno por su lado (`updTrio45`, a veces juntos en la Marquesina). Más gastos: ronda en bares, cena con los colegas,
+    Rolex y cadena en Rubí, botella VIP, directo de Daperez, invertir con Dani Bao y sobornar a la policía. Trepar edificios enteros solo en la misión
+    de Fuki (`climbMax45`). Ayub (`AYUB45`): se te acopla y puede pasar tu material (vende fatal o le roban; tú decides si cobrarle).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **46**: crea `buildBlock46()` (llámalo en `boot()`) y `updBlock46(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.

@@ -2282,7 +2282,7 @@ function updChars(frameDt) {
   for (const c of CHARS) {
     if (c.moto) { c.x = c.car.x; c.z = c.car.z; continue; }
     if ((c.room || null) !== S.inside && c.room) continue;
-    if (c.hidden) continue;
+    if (c.hidden || c.own) continue; // own: lo mueve su bloque (Ayub)
     const d = Math.hypot(player.x - c.x, player.z - c.z);
     if (d > 110) { c.lazy = (c.lazy || 0) + frameDt; if (c.lazy < .1) continue; dt = c.lazy; c.lazy = 0; } else dt = frameDt; // a lo lejos basta con moverlos 10 veces por segundo
     if (c.knock > 0) { c.knock -= dt; c.g.rotation.x = lerp(c.g.rotation.x, -Math.PI / 2, 1 - Math.exp(-8 * dt)); c.g.position.set(c.x, (c.room ? IY : hgt(c.x, c.z)) + .2, c.z); continue; }
@@ -3350,7 +3350,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -8475,7 +8475,7 @@ function buildNave() {
   for (let i = -6; i <= 6; i++) G.box(bx - ax * 10.03 + i * 2.2 * c, y0 + 4, bz - az * 10.03 + i * 2.2 * s, .06, 4, .03, c, s, col('#7a8086')); // chapa ondulada
   G.box(bx - ax * 10.05, y0, bz - az * 10.05, 2.2, 3.6, .06, c, s, col('#3d4246')); // portón
   addMesh(G, matV); addBld({ x: bx, z: bz, hw: 15, hd: 10, c, s, top: y0 + 8 });
-  const sp = textSprite('LA NAVE', 1, '#ff2fb4', 'rgba(0,0,0,.8)'); sp.position.set(bx - ax * 10.5, y0 + 5, bz - az * 10.5); scene.add(sp);
+  const sp = textSprite('LA NAVE', 1, '#ff2fb4', 'rgba(0,0,0,.8)'); sp.position.set(bx - ax * 10.5, y0 + 5, bz - az * 10.5); scene.add(sp); NAVE.sign = sp;
   placeDoor('nave', base.x, base.z, 'La Nave', 'ENTRAR', naveDoor, 'LA NAVE', 'rgba(20,0,30,.95)');
   POI.nave = { id: 'nave', name: 'La Nave', x: base.x, z: base.z, kind: 'q', rp: base };
   // dentro
@@ -8518,9 +8518,9 @@ function updNave(dt) {
   // invitaciones: cada noche, a la 1:30, un colega te puede escribir
   const ah = absHour(), key = Math.floor((ah - 1.5) / 24); const h = gHour();
   if (h >= 1.5 && h < 2 && naveChk !== key) {
-    naveChk = key; const cands = CHARS.filter(c => fr(c.id) >= 3); if (!cands.length) return;
+    naveChk = key; const cands = CHARS.filter(c => c.id === 'danibao' && fr(c.id) >= 1); if (!cands.length) return; // solo invita Dani Bao (el Porroncho no pisa La Nave)
     const c = cands.sort((a, b) => fr(b.id) - fr(a.id))[0], chance = Math.min(.9, .25 + fr(c.id) * .08 + ((S.party || 0) > 40 ? .2 : 0));
-    if (Math.random() < chance) { NAVE.inv = ah; banner(c.name, pickM(['Vente a La Nave, que esto sigue', 'Estamos en La Nave. Di que vienes conmigo', 'La Nave está reventada. Te meto yo']), 4); uiSnd('notif'); }
+    if (Math.random() < chance) { NAVE.inv = ah; gusSay('dani', 0, pickM(['Vente a La Nave, que esto sigue. Di que vas de mi parte', 'Estoy en La Nave. Te he apuntado en la puerta', 'La Nave está reventada. Te meto yo, vente'])); }
   }
 }
 function danceMini(where) {
@@ -9106,7 +9106,7 @@ function tweakPeople() {
   if (SHOPS.lillos) SHOPS.lillos.sub = 'Te atiende David';
   const nd = DOORS.find(d => d.id === 'nave'); if (nd) nd.act = () => {
     const h = gHour(), ok = NAVE.inv >= absHour() - 8 && NAVE.inv <= absHour() + 1;
-    if (!(h >= 1.5 && h < 9) || !ok) return openDlg({ name: 'La Nave', text: 'Portón cerrado. Esto es un sitio privado: solo entras si te invita alguien de dentro. Llévate bien con la gente del pueblo.', opts: [['Vale', closeDlg]] });
+    if (!(h >= 1.5 && h < 9) || !ok) return openDlg({ name: 'La Nave', text: 'Portón cerrado. Aquí solo entras si te invita Dani Bao. Llévate bien con él o escríbele por Gusap a ver si hay Nave.', opts: [['Vale', closeDlg]] });
     enterRoom('nave'); banner('LA NAVE', 'La fiesta sigue aquí', 2.5); try { addParty(10, 'Has entrado en La Nave'); } catch (e) { }
   };
 }
@@ -11024,8 +11024,7 @@ function buildAfterGary() {
 function afterNow() { const h = gHour(), d = (S.dayN || 0) % 7; return h >= 4 && h < 10 && (d === 5 || d === 6 || d === 0 || !!fiestaNow()); }
 function updAfter() {
   const on = afterNow(); for (const o of AFTER.list) { o.g.visible = on; if (!on) { o.t0 = o.t0 || o.talk; o.talk = null; } else if (!o.talk && o.t0) o.talk = o.t0; }
-  if (on && typeof NAVE !== 'undefined' && !(NAVE.inv >= absHour() - 8)) NAVE.inv = absHour(); // los afters: La Nave abierta para ti
-  if (on && S.afterHint !== S.dayN && !S.inside && gHour() >= 4 && gHour() < 5) { S.afterHint = S.dayN; gusSay('fuki', 0, '¡¡AFTER EN CASA DE LA ABUELA DE GARY O EN LA NAVE, TÚ ELIGES!! ¡¡VENTE!!'); }
+    if (on && S.afterHint !== S.dayN && !S.inside && gHour() >= 4 && gHour() < 5) { S.afterHint = S.dayN; gusSay('fuki', 0, '¡¡AFTER EN CASA DE LA ABUELA DE GARY!! ¡¡VENTE YA!!'); }
 }
 
 // ---------------------------------------------------------------------
@@ -11426,7 +11425,7 @@ function buildAbandonadas() {
     steps: [
       { txt: 'Explora la casa abandonada: salón, cocina, dormitorio y sótano', custom: { upd: () => ['salon', 'cocina', 'dormitorio', 'sotano'].every(k => S.abV && S.abV[k]) } },
       { txt: 'Explora la nave de piedra: pajar, establo y altillo (salta a las cajas para subir)', custom: { upd: () => ['pajar', 'establo', 'altillo'].every(k => S.abV && S.abV[k]) } },
-      { to: 'barrio', txt: 'Vuelve con Champi al Barrio', k: 1.2, done: 'Champi: «¡Fiu-fiu! Pues ahí se puede montar una fiesta que flipas…»' },
+      { to: 'barrio', txt: 'Vuelve con Champi al Barrio', k: 1.2, done: 'Champi: «¡Fiu-fiu! ¿Tú también has oído cosas raras ahí dentro? Yo ahí no vuelvo ni loco…»' },
     ] });
 }
 function abSpot(k, n, t) { if (!S.abV) S.abV = {}; S.abV[k] = 1; save(); dlgPlain(n, t); }
@@ -11584,7 +11583,7 @@ function updCalls(dt) {
 const MODS = { motor: ['Motor preparado', 400, '+15 % velocidad, +20 % aceleración'], turbo: ['Turbo', 600, '+25 % aceleración'], escape: ['Escape deportivo', 200, 'suena a carreras (+5 % velocidad)'], llantas: ['Llantas de aleación', 250, 'más bonito'], pintura: ['Pintura nueva', 200, 'color a elegir'], neon: ['Neón por debajo', 300, 'brilla de noche'], suspension: ['Suspensión rebajada', 250, 'más bajo y más chulo'] };
 const HOMOL = { motor: 250, turbo: 350, escape: 120, llantas: 80, pintura: 60, neon: 200, suspension: 150 };
 function buildDamaso() {
-  const F = ball.F; if (!F) return; const p = roadPointNear({ x: F.x + 8, z: F.z - F.hd - 46 }), y = hgt(p.x, p.z), G = new GB();
+  const F = ball.F; if (!F) return; const p = freeP45(roadPointNear({ x: F.x + 8, z: F.z - F.hd - 46 }), 5.5, 1.5, 4.8, 4.6), y = hgt(p.x, p.z), G = new GB(); // fuera de la carretera
   G.box(p.x + 6, y, p.z, 4, 3.6, 3.2, 1, 0, col('#5d5d5d'), col('#4a4a4a')); G.box(p.x + 2.05, y, p.z, .05, 2.8, 2.4, 1, 0, col('#263238')); // nave con persiana
   for (let i = 0; i < 6; i++) G.box(p.x + 3 + i * .8, y, p.z + 3.6, .3, .3, .3, 1, 0, col('#212121')); // neumáticos
   addMesh(G, matV); addBld({ x: p.x + 6, z: p.z, hw: 4, hd: 3.2, c: 1, s: 0, top: y + 3.6 });
@@ -11626,8 +11625,8 @@ const CHK36 = { on: false };
 // ---------------------------------------------------------------------
 const GAS = { st: [], fill: null };
 function gasStations() {
-  const out = [], sup = POI.supeco; if (sup) out.push({ n: 'Gasolinera del Carrefour', brand: 'SUPECO', c: '#1565c0', p: roadPointNear({ x: sup.x + 30, z: sup.z + 10 }) });
-  { const q = roadPointNear({ x: (-4.3794841 - LON0) * KX, z: -(40.3574222 - LAT0) * KZ }); out.push({ n: 'Repsol (M-501, hacia Pelayos)', brand: 'REPSOL', c: '#ff6d00', p: q }); } // sitio real según Google Maps
+  const out = [], sup = POI.supeco; if (sup) out.push({ n: 'Gasolinera del Carrefour', brand: 'SUPECO', c: '#1565c0', p: freeP45(roadPointNear({ x: sup.x + 30, z: sup.z + 10 }), 15, -1, 12.8, 6.8) });
+  { const q = roadPointNear({ x: (-4.3794841 - LON0) * KX, z: -(40.3574222 - LAT0) * KZ }); out.push({ n: 'Repsol (M-501, hacia Pelayos)', brand: 'REPSOL', c: '#ff6d00', p: freeP45(q, 15, -1, 12.8, 6.8) }); } // sitio real según Google Maps
   return out;
 }
 function buildGas() {
@@ -11863,7 +11862,7 @@ function doJump() {
   if (L) {
     const dh = L.H - player.y;
     if (dh <= 2.45 && (onGround || dh > -.3)) return startMantle38(L, dh < 1.3 ? .38 : .62);
-    if (onGround && L.kind === 'bld' && dh <= 13) return startWall38(L);
+    if (onGround && L.kind === 'bld' && dh <= climbMax45()) return startWall38(L); // edificios enteros solo en la misión de Fuki
   }
   if (!onGround) return;
   const run = Math.hypot(player.vx, player.vz) > 5;
@@ -11979,7 +11978,7 @@ function attachDoors39() {
 }
 
 function placeOnWall39(d, wx, wz, Nx, Nz, px, pz) {
-  d.att39 = true;
+  d.att39 = true; const W39 = d.wall39 = [];
     // puerta en la acera, pegada a la fachada
     d.x = px; d.z = pz; if (d.id) { DOORS_POS[d.id] = { x: px, z: pz }; const q = POI['d_' + d.id]; if (q) { q.x = px; q.z = pz; q.rp = DOORS_POS[d.id]; } const q2 = POI[d.id]; if (q2 && q2.rp) { q2.x = px; q2.z = pz; } }
     const gy = hgt(px, pz), ry = Math.atan2(Nx, Nz);
@@ -11987,15 +11986,15 @@ function placeOnWall39(d, wx, wz, Nx, Nz, px, pz) {
     // el cartel pasa de flotar a estar colgado en la pared, encima de una puerta
     const sp = d.g.children.find(c => c.isSprite);
     if (sp) {
-      d.g.remove(sp); const sw = Math.min(4.2, sp.scale.x * 1.05), sh = sw * (sp.scale.y / sp.scale.x);
+      d.g.remove(sp); d.sp39 = sp; const sw = Math.min(4.2, sp.scale.x * 1.05), sh = sw * (sp.scale.y / sp.scale.x);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: sp.material.map, transparent: true }));
-      m.position.set(wx + Nx * .07, gy + 2.55 + sh / 2, wz + Nz * .07); m.rotation.y = ry; scene.add(m); ATTACH39.signs.push(m);
+      m.position.set(wx + Nx * .07, gy + 2.55 + sh / 2, wz + Nz * .07); m.rotation.y = ry; scene.add(m); ATTACH39.signs.push(m); W39.push(m);
     }
-    if (!NOFRONT40.has(d.id)) { const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), new THREE.MeshLambertMaterial({ map: frontTex40(kindOf40(d)) })); f.position.set(wx + Nx * .05, gy + 1.25, wz + Nz * .05); f.rotation.y = ry; scene.add(f); ATTACH39.n++; return; }
+    if (!NOFRONT40.has(d.id)) { const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), new THREE.MeshLambertMaterial({ map: frontTex40(kindOf40(d)) })); f.position.set(wx + Nx * .05, gy + 1.25, wz + Nz * .05); f.rotation.y = ry; scene.add(f); W39.push(f); ATTACH39.n++; return; }
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, .08), new THREE.MeshLambertMaterial({ color: 0x3b2a1e }));
-    door.position.set(wx + Nx * .04, gy + 1.15, wz + Nz * .04); door.rotation.y = ry; scene.add(door);
+    door.position.set(wx + Nx * .04, gy + 1.15, wz + Nz * .04); door.rotation.y = ry; scene.add(door); W39.push(door);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.45, .05), new THREE.MeshLambertMaterial({ color: 0xd9d2c3 }));
-    frame.position.set(wx + Nx * .02, gy + 1.2, wz + Nz * .02); frame.rotation.y = ry; scene.add(frame);
+    frame.position.set(wx + Nx * .02, gy + 1.2, wz + Nz * .02); frame.rotation.y = ry; scene.add(frame); W39.push(frame);
   ATTACH39.n++;
 }
 
@@ -13014,7 +13013,7 @@ function hookTalleres43() {
   const d = DOORS.find(q => q.id === 'dealer'); if (d) d.act = () => dealerDlg();
 }
 function buildChatarras43() {
-  const base = DOORS_POS.nave || POI.supeco || POI.ayto, p = roadPointNear({ x: base.x - 70, z: base.z - 40 }), y = hgt(p.x, p.z), G = new GB();
+  const base = DOORS_POS.nave || POI.supeco || POI.ayto, p = freeP45(roadPointNear({ x: base.x - 70, z: base.z - 40 }), 9, 2, 6.8, 7.8), y = hgt(p.x, p.z), G = new GB(); // fuera de la carretera
   const bx = p.x + 9, bz = p.z;
   G.box(bx, y, bz, 6, 4.2, 5, 1, 0, col('#8d8f91'), col('#5f6163')); G.box(bx, y + 4.2, bz, 6.3, .2, 5.3, 1, 0, col('#6b3b2a'));
   for (let i = 0; i < 6; i++) G.box(bx + mr(-5, 5), y, bz + mr(6, 9), 1.1, .6 + mr(0, .5), .7, 1, 0, col(pickM(['#7a4a2a', '#555', '#8b0000', '#2e4053']))); // chatarra
@@ -13161,6 +13160,389 @@ function buildBlock44() {
   if (window.__game) Object.assign(window.__game, { gasNear44, washCar44 });
 }
 
+// =====================================================================
+//  BLOQUE 45 · Nada encima de la carretera (gasolineras, Chatarras, Dámaso), estanco en la Corredera Baja,
+//  la Parrilla de Corona junto a Ayu (con Victor dentro), Las Vegas al otro lado de la calle, La Nave en la
+//  calle de las Fraguas (solo entras si te invita Dani Bao), la nave de piedra y la casa abandonada paranormales,
+//  Daperez y los dos Jonis cada uno por su lado, más cosas en las que gastar dinero, trepar solo muros bajos
+//  (salvo en la misión de Fuki) y Ayub, el que se te acopla.
+// =====================================================================
+
+// ---------- 1 · sitios libres: ni carretera ni edificios debajo ----------
+function freeRect45(cx, cz, hw, hd) {
+  let ok = true;
+  segGrid.each(cx - hw - 8, cz - hd - 8, cx + hw + 8, cz + hd + 8, s => {
+    if (!ok) return; const m = s.w / 2 + .8, n = Math.max(1, Math.ceil(s.len / 1.5));
+    for (let i = 0; i <= n; i++) { const t = s.len * i / n, x = s.ax + s.dx * t, z = s.az + s.dz * t; if (Math.abs(x - cx) < hw + m && Math.abs(z - cz) < hd + m) { ok = false; return; } }
+  });
+  if (!ok) return false;
+  const me = { x: cx, z: cz, hw, hd, c: 1, s: 0 };
+  bGrid.each(cx - hw - 2, cz - hd - 2, cx + hw + 2, cz + hd + 2, b => { if (ok && b.top !== undefined && overlap(me, b)) ok = false; });
+  return ok;
+}
+function findFree45(x0, z0, hw, hd, R = 80) {
+  for (let r = 3; r <= R; r += 3) {
+    const n = Math.max(8, Math.round(r * 1.2));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r;
+      if (!freeRect45(x, z, hw, hd)) continue;
+      const near = nearSeg(x, z, Math.max(hw, hd) + 9, s => s.drive); if (near) return { x, z }; // y que se llegue en coche
+    }
+  }
+  return null;
+}
+// p: punto de referencia de la construcción; (ox, oz): dónde queda su centro respecto a p; hw/hd: medio tamaño
+function freeP45(p, ox, oz, hw, hd, R = 80) {
+  if (freeRect45(p.x + ox, p.z + oz, hw, hd)) return p;
+  const q = findFree45(p.x + ox, p.z + oz, hw, hd, R);
+  return q ? { x: q.x - ox, z: q.z - oz } : p;
+}
+function climbMax45() { return S.mission && S.mission.id === 'tejados' ? 13 : 4.5; }
+
+// ---------- 2 · mover un local a otra fachada ----------
+function reattach45(d, x, z, skip) {
+  if (!d) return false;
+  const W = wallNear39(x, z, 16, skip); if (!W) return false;
+  for (const m of (d.wall39 || [])) scene.remove(m);
+  if (d.sp39 && d.g && !d.g.children.includes(d.sp39)) d.g.add(d.sp39);
+  const px = W.wx + W.Nx * 1.1, pz = W.wz + W.Nz * 1.1;
+  placeOnWall39(d, W.wx, W.wz, W.Nx, W.Nz, px, pz); return true;
+}
+function relocate45() {
+  // estanco: Calle Corredera Baja, 5 (primer tramo, saliendo de la plaza de la Corredera)
+  reattach45(DOORS.find(d => d.id === 'estanco' && !d.room), -101, 117.5);
+  // la Parrilla de Corona, puerta con puerta con Alimentación Ayu
+  const pp = PLACE_DOORS.find(p => p.n === 'La Parrilla de Corona'), dp = pp && DOORS.find(d => d.id === pp.id && !d.room), ay = DOORS_POS.ayu;
+  if (dp && ay) {
+    const W = wallNear39(ay.x, ay.z, 8);
+    if (W) { const tx = -W.Nz, tz = W.Nx; for (const k of [4.5, -4.5, 8, -8]) { const x = W.wx + tx * k, z = W.wz + tz * k; if (!blockedAt39(x + W.Nx * 1.1, z + W.Nz * 1.1) && reattach45(dp, x + W.Nx * .3, z + W.Nz * .3, b => b !== W.b)) break; } }
+  }
+  // Bar Las Vegas: al otro lado de la calle
+  const dv = DOORS.find(d => d.id === 'ortiz' && !d.room);
+  if (dv) {
+    const r = nearSeg(dv.x, dv.z, 25, s => s.drive), W0 = wallNear39(dv.x, dv.z, 6);
+    if (r) {
+      const qx = r.s.ax + r.s.dx * r.t, qz = r.s.az + r.s.dz * r.t, vx = qx - dv.x, vz = qz - dv.z, L = Math.hypot(vx, vz) || 1, ux = vx / L, uz = vz / L;
+      const skip = b => b === (W0 && W0.b) || (b.x - qx) * ux + (b.z - qz) * uz < 0;
+      for (const k of [0, 5, -5, 10, -10]) {
+        const tx = qx + ux * (r.s.w / 2 + 2) + r.s.dx * k, tz = qz + uz * (r.s.w / 2 + 2) + r.s.dz * k, W = wallNear39(tx, tz, 12, skip);
+        if (W && W.Nx * ux + W.Nz * uz < -.5 && !blockedAt39(W.wx + W.Nx * 1.1, W.wz + W.Nz * 1.1) && reattach45(dv, W.wx + W.Nx * .3, W.wz + W.Nz * .3, b => b !== W.b)) break;
+      }
+    }
+  }
+  // La Nave: en la calle de arriba del estanco (Calle de las Fraguas). La de antes se queda como una nave cualquiera.
+  const dn = DOORS.find(d => d.id === 'nave' && !d.room);
+  if (dn && reattach45(dn, -86, 139)) { if (NAVE.sign) scene.remove(NAVE.sign); if (POI.nave) { POI.nave.x = dn.x; POI.nave.z = dn.z; POI.nave.rp = { x: dn.x, z: dn.z }; } }
+}
+
+// ---------- 3 · Victor, en la Parrilla de Corona ----------
+const VIC45 = { o: null, said: false };
+const VIC_L45 = ['Uy, ¿y este chico tan guapo? Siéntate aquí conmigo, anda.', '¿Un poppercito? Invita la casa, que hoy estoy generoso 😏', 'Con esa cara tú no pagas aquí, cariño. Bueno, sí pagas, pero me alegras la vista.',
+  'La gorra no me la quito ni para dormir. Es mi seña de identidad, rey.', 'Ay, no me mires así que me pongo nervioso… ¿te apetece un popper?', 'Si te aburres, ya sabes dónde estoy. Siempre aquí, en la Parrilla.'];
+function victorDlg() {
+  const n = 'Victor';
+  openDlg({ name: n, text: pickM(VIC_L45), opts: [
+    ['Coger el popper', () => {
+      if (S.vicPop === S.dayN) return dlgText(n, 'Ya te he dado uno hoy, glotón. Mañana más… o vienes a verme más tarde 😘');
+      S.vicPop = S.dayN; addItem('popper'); save(); dlgText(n, pickM(['Toma, para ti. Ya me lo agradecerás 😉', 'Ahí lo tienes. Esnifa despacio, que esto sube rápido, guapo.', 'Uno para ti y otro para mí. Así estamos en la misma onda.'])); hint('Popper al inventario', 2);
+    }],
+    ['Seguirle el rollo', () => { S.fame = (S.fame || 0) + 1; save(); dlgText(n, pickM(['¡Ay, que me lo has dicho! Ya sabía yo que tú y yo teníamos química.', 'Mira, ya me has alegrado el día. Si quieres, otro día cenamos juntos aquí.', 'Me pones colorado y todo. Con lo descarado que soy yo…'])); }],
+    ['Decirle que no te va', () => dlgText(n, pickM(['Bueno, bueno… eso dicen todos al principio 😏', 'Vale, vale, pero el popper te lo ofrezco igual, que no soy rencoroso.', 'Tú te lo pierdes, cariño. Pero amigos sí, ¿eh?']))],
+    ['Adiós', closeDlg]] });
+}
+function buildVictor45() {
+  const R = ROOMS.tpl_rest; if (!R) return;
+  const o = roomNPC('tpl_rest', R.ox - 2.4, R.oz + 1.2, 0, ['#e91e63', '#e0ac83', '#1b1b1b', '#2b1d14'], 'Victor', { look: { cap: '#111111' } });
+  const nm = textSprite('Victor', .3, '#ffe08a', 'rgba(0,0,0,.6)'); nm.position.y = 2.1; o.g.add(nm);
+  o.g.visible = false; VIC45.o = o;
+}
+function updVictor45() {
+  const o = VIC45.o; if (!o) return;
+  const on = S.inside === 'tpl_rest' && CUR_PLACE && CUR_PLACE.n === 'La Parrilla de Corona';
+  o.g.visible = on; o.talk = on ? victorDlg : null;
+  if (on && !VIC45.said) { VIC45.said = true; setTimeout(() => { if (S.inside === 'tpl_rest') hint('Victor: «¡Hombre, guapo! Ven aquí, que tengo un poppercito para ti…»', 3.5); }, 900); }
+  if (!on) VIC45.said = false;
+  if (on) { const a = Math.atan2(player.x - o.x, player.z - o.z); o.g.rotation.y = a; }
+}
+
+// ---------- 4 · La Nave: invita Dani Bao (y le puedes escribir) ----------
+function daniNaveAsk45() {
+  gusSay('dani', 1, 'Dani, ¿hay Nave esta noche?');
+  setTimeout(() => {
+    const d = (S.dayN || 0) % 7, finde = d === 4 || d === 5 || !!fiestaNow(), f = fr('danibao');
+    if (S.daniAsk45 === S.dayN) return gusSay('dani', 0, pickM(['Que ya te he dicho, pesao. Ven y punto.', 'Que síii, que estás apuntado. No me escribas más que estoy liado.']));
+    S.daniAsk45 = S.dayN;
+    const yes = f >= 1 && (finde ? Math.random() < .55 + f * .08 : Math.random() < .2 + f * .05);
+    if (yes) { const h = gHour(); NAVE.inv = absHour() + (h >= 1.5 && h < 9 ? 0 : (1.5 - h + 24) % 24); save(); gusSay('dani', 0, pickM(['Hoy sí. A partir de la 1:30 en La Nave, calle de las Fraguas. Di que vas de mi parte.', 'Vente esta noche, que te apunto. Pero no traigas a cualquiera.', 'Sí hay. Llama al portón y di que eres colega de Dani.'])); }
+    else gusSay('dani', 0, f < 1 ? 'Tú y yo no nos conocemos tanto todavía, chaval. Pásate por la obra un día.' : pickM(['Hoy no hay nada, tío. Otro día.', 'Esta noche está cerrada. Te aviso yo.', 'Hoy no, que mañana madrugo para la obra.']));
+  }, 1400);
+}
+let naveTip45 = -1;
+function updNaveInv45() {
+  // algunos días Dani te avisa él solo por la tarde
+  const h = gHour(); if (h < 21 || h >= 21.5 || naveTip45 === S.dayN) return; naveTip45 = S.dayN;
+  const d = (S.dayN || 0) % 7; if (!(d === 4 || d === 5 || fiestaNow()) || fr('danibao') < 2 || Math.random() > .4) return;
+  NAVE.inv = absHour() + (24 - h) + 1.5; gusSay('dani', 0, pickM(['Esta noche hay Nave. Estás apuntado, no me falles.', 'Oye, esta noche te meto en La Nave. A partir de la 1:30.']));
+}
+
+// ---------- 5 · la nave de piedra y la casa abandonada: sitios paranormales ----------
+const PARA45 = { ghost: null, chair: null, t: 8, on: 0, ov: null, last: null, scare: false };
+const PARA_SPOTS45 = [
+  ['aband1', 'ouija', -4, 3.2, 'el sótano', 'Una tabla de ouija en el suelo. Pones el dedo encima… y el puntero se mueve solo: V… E… T… E. Lo sueltas de golpe.'],
+  ['aband1', 'espejo', 5.5, 1.5, 'el espejo roto', 'En el polvo del espejo alguien ha escrito «NO ESTÁS SOLO». Por detrás de ti, en el reflejo, pasa una sombra. Te giras y no hay nadie.'],
+  ['aband1', 'cuna', -5, -1, 'la cuna', 'Una cuna vieja se mece sola. No hay corriente. Se para justo cuando te acercas.'],
+  ['aband2', 'pentagrama', -2, 1.5, 'el pentagrama', 'Un pentagrama pintado con algo que ya no es rojo. Alrededor, velas consumidas y una foto de 1987 con las caras rayadas.'],
+  ['aband2', 'muneca', 7.4, -3.4, 'la muñeca', 'Una muñeca de porcelana sentada mirando a la puerta. Juras que antes miraba a la pared.'],
+  ['aband2', 'grabadora', 0, 3.5, 'la grabadora', 'Una grabadora de casete. Le das al play: estática… y una voz ronca susurra tu nombre. La cinta se corta.'],
+  ['aband2', 'diario', -6.5, 3.4, 'el diario del vigilante', 'El diario del último vigilante. La última página: «Las luces se encienden solas a las 3:33. Hoy me quedo a ver quién las enciende». No hay más.'],
+];
+function ghostMesh45() {
+  const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xdfe9ff, transparent: true, opacity: .32, depthWrite: false });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.22, .42, 1.5, 10, 1, true), m); body.position.y = .95; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 10), m); head.position.y = 1.85; g.add(head);
+  const em = new THREE.MeshBasicMaterial({ color: 0x000000 }); for (const x of [-.07, .07]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 5), em); e.position.set(x, 1.88, .17); g.add(e); }
+  g.userData.m = m; g.visible = false; scene.add(g); return g;
+}
+function buildPara45() {
+  // fuera la fiesta clandestina de la nave de piedra
+  const i = CALLS.findIndex(c => c.id === 'fiesta_clan'); if (i >= 0) CALLS.splice(i, 1);
+  const j = DOORS.findIndex(d => d.room === 'aband2' && d.short === 'FIESTA'); if (j >= 0) DOORS.splice(j, 1);
+  for (const n of (AB.npcs || [])) { scene.remove(n.g); const k = inNPC.indexOf(n); if (k >= 0) inNPC.splice(k, 1); } AB.npcs = []; // sin invitados de fiesta
+  if (ROOM_NAMES.aband2) ROOM_NAMES.aband2 = 'La nave de piedra abandonada (dicen que hay algo dentro)';
+  PARA45.ghost = ghostMesh45();
+  const ch = new THREE.Mesh(new THREE.BoxGeometry(.45, .9, .45), new THREE.MeshLambertMaterial({ color: 0x4e342e })); ch.visible = false; scene.add(ch); PARA45.chair = ch;
+  for (const [room, k, dx, dz, n, t] of PARA_SPOTS45) {
+    const R = ROOMS[room]; if (!R) continue;
+    DOORS.push({ room, x: R.ox + dx, z: R.oz + dz, r: 1.3, get label() { return 'Investigar ' + n + (S.para45 && S.para45[k] ? ' ✓' : ''); }, short: 'INVESTIGAR', act: () => paraSpot45(k, n, t) });
+  }
+  const ov = document.createElement('div'); ov.id = 'para45';
+  ov.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 22%,rgba(0,0,12,.72) 62%,rgba(0,0,8,.95) 100%)';
+  if (renderer.domElement.parentNode) renderer.domElement.after(ov); else document.body.appendChild(ov); PARA45.ov = ov; // justo encima del 3D y por debajo del HUD
+}
+function paraSpot45(k, n, t) {
+  if (!S.para45) S.para45 = {}; const first = !S.para45[k]; S.para45[k] = 1; save();
+  beep(90, .5, 'sawtooth', .07); PARA45.t = Math.min(PARA45.t, 1.5); // algo se mueve justo después
+  openDlg({ name: n[0].toUpperCase() + n.slice(1), text: t, opts: [
+    ['Grabarlo con el móvil', () => { if (first) { S.fame = (S.fame || 0) + 3; } dlgText('', first ? 'Lo grabas temblando. En el vídeo se oye algo que tú no oíste en directo.' : 'Ya lo tienes grabado. Mejor no tentar a la suerte.'); paraDone45(); }],
+    ['Salir de ahí', closeDlg]] });
+}
+function paraDone45() {
+  const n = Object.keys(S.para45 || {}).length;
+  hint(`Pruebas paranormales: ${n}/${PARA_SPOTS45.length}`, 2.5);
+  if (n >= PARA_SPOTS45.length && !S.paraPaid45) { S.paraPaid45 = 1; S.money += 300; updMoney(); S.fame = (S.fame || 0) + 25; save(); banner('PRUEBAS COMPLETAS', 'Daperez te compra los vídeos por 300 €', 4); pgPost('Daperez', '🚨 EXCLUSIVA: psicofonías y una sombra en las casas abandonadas del Barrio. Vídeos de un colega valiente. NO VAYÁIS DE NOCHE 👻'); }
+}
+function updPara45(dt) {
+  const R = S.inside === 'aband1' || S.inside === 'aband2' ? ROOMS[S.inside] : null, G = PARA45.ghost;
+  if (PARA45.ov) PARA45.ov.style.opacity = R ? (Math.random() < .015 ? '1' : '.88') : '0';
+  if (!R || !G) { if (G) G.visible = false; if (PARA45.chair) PARA45.chair.visible = false; if (!R) { PARA45.last = null; PARA45.scare = false; } return; }
+  if (PARA45.last !== S.inside) { PARA45.last = S.inside; PARA45.t = mr(4, 9); hint('Hace un frío raro aquí dentro…', 2.5); }
+  const night = isNightH();
+  PARA45.t -= dt;
+  if (PARA45.on > 0) {
+    PARA45.on -= dt; const k = PARA45.on;
+    G.userData.m.opacity = .32 * Math.min(1, k * 2) * (.7 + Math.random() * .3);
+    G.position.x += (player.x - G.position.x) * dt * .25; G.position.z += (player.z - G.position.z) * dt * .25; G.rotation.y = Math.atan2(player.x - G.position.x, player.z - G.position.z);
+    G.position.y = IY + Math.sin(performance.now() / 300) * .08;
+    const c = PARA45.chair; if (c.visible) { c.position.y += dt * .35; c.rotation.y += dt * 2.2; }
+    if (k <= 0) { G.visible = false; PARA45.chair.visible = false; }
+    if (!PARA45.scare && Math.hypot(player.x - G.position.x, player.z - G.position.z) < 1.2) { PARA45.scare = true; banner('👻', '¡¡AAAH!!', 1.2); beep(60, .6, 'sawtooth', .2); beep(1400, .15, 'square', .08); if (PARA45.ov) PARA45.ov.style.opacity = '1'; G.visible = false; PARA45.on = 0; PARA45.chair.visible = false; }
+    return;
+  }
+  if (PARA45.t <= 0) {
+    PARA45.t = night ? mr(8, 16) : mr(14, 28);
+    const a = mr(0, 6.28), d = mr(3, 6); G.position.set(clamp(player.x + Math.cos(a) * d, R.ox - 6, R.ox + 6), IY, clamp(player.z + Math.sin(a) * d, R.oz - 3.5, R.oz + 3.5)); G.visible = true; PARA45.on = mr(1.6, 3.2);
+    if (Math.random() < .5) { const c = PARA45.chair; c.position.set(R.ox + mr(-4, 4), IY + .45, R.oz + mr(-2.5, 2.5)); c.rotation.set(0, 0, 0); c.visible = true; }
+    beep(70 + Math.random() * 40, 1.1, 'sine', .09);
+    hint(pickM(['…sal de aquí…', '(Se oye un susurro detrás de ti)', '…¿por qué has venido?…', '(Unos pasos en el piso de arriba. No hay piso de arriba.)', '…te estábamos esperando…']), 2.4);
+  }
+}
+
+// ---------- 6 · Daperez, Joni Porroncho y Joni: cada uno por su lado (a veces juntos en la Marquesina) ----------
+const SOLO_L45 = {
+  daperez: ['Aquí en la Plaza Real, a la caza de exclusivas. Los Jonis andarán por ahí.', 'Hoy voy solo. El contenido bueno se encuentra paseando.', 'Si ves algo raro, me escribes. Pago en likes.'],
+  joni: ['Por el parque de la Estación, de tranquis. Luego igual me junto con estos.', 'Hoy no he visto ni a Daperez ni al otro Joni. Mejor, que me ponen la cabeza loca.', '¿Has visto a mi hermano el Buca? Siempre se pierde.'],
+  jonif: ['Paseando por la Bola. Hoy cada uno va a su bola, nunca mejor dicho.', 'Directo en solitario desde el parque. Saludad, que no me ve nadie.', 'A veces nos juntamos los tres en la Marquesina. Hoy no toca.'],
+};
+function trioTogether45() { const h = gHour(); return ((S.dayN || 0) % 3 === 1 && h >= 16 && h < 21) || ((S.dayN || 0) % 7 === 5 && h >= 11 && h < 14); }
+function soloSpot45(id) {
+  const P = POI;
+  if (id === 'daperez') { const p = roadPointNear({ x: (P.ayto.x + P.iglesia.x) / 2 - 5, z: (P.ayto.z + P.iglesia.z) / 2 - 4 }); return p; }
+  if (id === 'joni') return roadPointNear(P.estacion || P.ayto);
+  return roadPointNear(P.bola || P.castillo);
+}
+function updTrio45() {
+  if (!trioBase) { const p = roadPointNear(POI.corredera); trioBase = { x: p.x, z: p.z }; }
+  if (S.mission && !S.inside) return;
+  let pl = trioPlace(); if (pl === 'day' && !trioTogether45()) pl = 'solo';
+  const offs = [[0, 0], [1.7, .7], [-1.1, 1.5]];
+  TRIO.forEach((id, i) => {
+    const c = chr(id); if (!c || c._pl === pl) return;
+    if (S.inside && (c.room === S.inside || pl === S.inside)) { if (c._pl !== undefined) return; }
+    c._pl = pl; c.wp = null; c.li = -1;
+    c.nextWp = cc => ({ x: cc.hx + mr(-1.2, 1.2), z: cc.hz + mr(-1.2, 1.2) });
+    c.lines = pl === 'solo' ? SOLO_L45[id] : TRIO_L[id][pl === 'lillos' || pl === 'cueva' ? pl : 'day'];
+    if (pl === 'home') { c.hidden = true; c.g.visible = false; return; }
+    c.hidden = false; c.g.visible = true;
+    if (pl === 'day' || pl === 'solo') {
+      delete c.room; const b = pl === 'day' ? { x: trioBase.x + offs[i][0], z: trioBase.z + offs[i][1] } : soloSpot45(id);
+      c.x = c.hx = b.x; c.z = c.hz = b.z; c.g.position.set(c.x, hgt(c.x, c.z) + .08, c.z);
+      if (pl === 'solo') c.nextWp = cc => ({ x: cc.hx + mr(-4, 4), z: cc.hz + mr(-4, 4) });
+    } else { const R = ROOMS[pl]; const o = pl === 'lillos' ? [[-4.5, -2.5], [-3.2, -1.6], [-5.4, -1.2]][i] : [[-1.5, 1], [-.4, 1.8], [-2.4, 2.1]][i]; c.room = pl; c.y0 = IY; c.x = c.hx = R.ox + o[0]; c.z = c.hz = R.oz + o[1]; c.g.position.set(c.x, IY + .08, c.z); }
+  });
+}
+
+// ---------- 7 · más cosas en las que gastar ----------
+ITEMS.rolex = { n: 'Rolex Submariner', p: 2500, k: 'otro' };
+ITEMS.cadenaoro = { n: 'Cadena de oro gorda', p: 900, k: 'otro' };
+ITEMS.botellavip = { n: 'Botella VIP con bengalas', p: 120, k: 'bebida', fx: 'alcohol' };
+const LUX45 = { rolex: 6, cadenaoro: 3 };
+function money45() {
+  const rubi = PLACE_SPEC['Joyería Relojería Rubí']; if (rubi && rubi.items) { for (const k of ['cadenaoro', 'rolex']) if (!rubi.items.includes(k)) rubi.items.push(k); rubi.sub = 'Oro, anillos y relojes de lujo'; }
+  for (const k of ['lillos', 'nave']) if (SHOPS[k] && !SHOPS[k].items.includes('botellavip')) SHOPS[k].items.push('botellavip');
+  // la barra de La Nave se rehace al pedir: añade la botella también ahí
+  const oShop = openShop; openShop = id => { if (id === 'nave' && SHOPS.nave && !SHOPS.nave.items.includes('botellavip')) SHOPS.nave.items.push('botellavip'); return oShop(id); };
+  // lucir joyas (no se gastan) y la botella VIP da fama
+  const oUse = useItem; useItem = id => {
+    if (LUX45[id] && S.inv[id]) { if (!S.luxDay) S.luxDay = {}; if (S.luxDay[id] !== S.dayN) { S.luxDay[id] = S.dayN; S.fame = (S.fame || 0) + LUX45[id]; save(); hint(`Vas luciendo ${ITEMS[id].n}. La gente te mira (+${LUX45[id]} fama)`, 2.6); } else hint('Ya lo has lucido hoy. Que no se diga que eres un fantasma.', 2.2); return; }
+    if (id === 'botellavip' && S.inv[id]) { S.fame = (S.fame || 0) + 5; S.party = (S.party || 0) + 15; banner('BOTELLA VIP', 'Bengalas, reservado y todo el mundo mirando', 2.5); }
+    return oUse(id);
+  };
+  // invitar a una ronda en los bares y a cenar en los restaurantes
+  const oTalk = placeTalk;
+  placeTalk = function (k) {
+    const p = CUR_PLACE, n = p ? p.n : '';
+    if (k === 'bar' && n !== 'Bar Araceli' && !(p && p.spec && p.spec.items)) return openDlg({ name: n || 'Bar', text: pickM(['¿Qué te pongo?', 'Dime, que hay gente esperando.', '¿Lo de siempre?']), opts: [
+      ['Pedir algo', () => { closeDlg(); oTalk(k); }],
+      ['Invitar a una ronda a todo el bar (25 €)', () => { if (!buy(25)) return; S.fame = (S.fame || 0) + 4; S.party = (S.party || 0) + 8; save(); dlgText(n, pickM(['¡Ronda pagada! ¡Todos a la salud de este!', '¡Eso es tener clase! El bar entero brinda por ti.', 'Así da gusto. Ya tienes a medio bar de tu parte.'])); }],
+      ['Nada', closeDlg]] });
+    if (k === 'rest') return openDlg({ name: n || 'Restaurante', text: pickM(['¿Mesa para cuántos?', 'Hoy tenemos chuletón, que está de muerte.', 'Pasa, pasa, que te pongo en la mejor mesa.']), opts: [
+      ['Pedir', () => { closeDlg(); oTalk(k); }],
+      ['Invitar a cenar a los colegas (60 €)', () => { if (!buy(60)) return; S.hp = 100; for (const id of FRIENDS) if (fr(id) > 0) S.friends[id] = clamp(fr(id) + .25, 0, 10); S.fame = (S.fame || 0) + 3; save(); dlgText(n, 'Os ponen una mesa larga: chuletón, croquetas, vino del pueblo… Tus colegas no paran de darte las gracias.'); }],
+      ['Nada', closeDlg]] });
+    return oTalk(k);
+  };
+  // Daperez te saca en su directo (pagando) y Dani Bao te deja invertir en su plantación
+  const dp = chr('daperez'); if (dp) { const o = dp.extra; dp.extra = c => [...(o ? o(c) : []), ['Págame un directo hablando de mí (50 €)', () => { if (S.dapeLive45 === S.dayN) return dlgText('Daperez', 'Hoy ya has salido. Mañana, que si no la peña se cansa de ti.'); if (!buy(50)) return; S.dapeLive45 = S.dayN; S.fame = (S.fame || 0) + 12; save(); pgPost('Daperez', pickM(['🔥 Hoy en el directo: el que más se mueve del pueblo. Respeto máximo.', '📢 Ojo con este, que viene pisando fuerte en San Martín.', '👑 El nuevo rey de La Marquesina. Lo digo yo.'])); dlgText('Daperez', '¡Hecho! Te saco en el directo de esta tarde. Vas a petarlo.'); }]]; }
+  const db = chr('danibao'); if (db) { const o = db.extra; db.extra = c => [...(o ? o(c) : []), S.dinv45 ? ['¿Cómo va la plantación?', () => dlgText('Dani Bao', 'Creciendo, chaval. Paciencia, que la buena tarda.')] : ['Meter dinero en tu plantación (300 €)', () => { if (fr('danibao') < 1) return dlgText('Dani Bao', 'A ti todavía no te conozco tanto para meterte en mis cosas.'); if (!buy(300)) return; S.dinv45 = { amt: 300, t: absHour() + 72 }; save(); dlgText('Dani Bao', 'Trato hecho. En tres días te digo cómo ha ido. Si sale bien, sacas más de lo que has puesto.'); }]]; }
+}
+function updMoney45() {
+  const v = S.dinv45; if (!v || absHour() < v.t) return;
+  S.dinv45 = null;
+  if (Math.random() < .25) { save(); gusSay('dani', 0, 'Chaval… los civiles me han levantado la plantación. Lo he perdido todo, lo tuyo también. Lo siento, de verdad.'); }
+  else { const w = Math.round(v.amt * mr(1.45, 1.9)); S.money += w; updMoney(); save(); gusSay('dani', 0, `Cosecha vendida. Te he dejado ${w} € de lo tuyo. Buen negocio, ¿eh?`); }
+}
+// sobornar a la policía cuando te buscan
+function bribe45() {
+  const c = 150 * S.wanted;
+  openDlg({ name: 'Agente', text: `¿Qué quieres? Estás en busca y captura. A ver si me vas a ofrecer algo…`, opts: [
+    [`Ofrecerle ${c} €`, () => { if (S.money < c) return dlgText('Agente', '¿Con eso pretendes comprarme? Al suelo.'); S.money -= c; updMoney(); if (Math.random() < .65) { setWanted(0); save(); dlgText('Agente', pickM(['Yo no te he visto. Largo.', 'Hoy has tenido suerte. Que no te vuelva a ver.', 'Esto no ha pasado, ¿estamos?'])); } else { setWanted(S.wanted + 1); save(); dlgText('Agente', '¿Intentas sobornar a un agente? Te has caído con todo el equipo. Y el dinero, para el bote.'); } }],
+    ['Nada', closeDlg]] });
+}
+
+// ---------- 8 · Ayub ----------
+const AYUB45 = { c: null, att: false, sayT: 6, moveT: 0, cd: 0, back: false };
+const AYUB_L45 = ['¿Tú también oyes zumbar las farolas? Yo sí. Siempre.', 'Me he comido un caracol crudo. Para probar. No lo recomiendo.', '¿Puedo ir contigo? No molesto. Bueno, un poco.', 'Mi madre dice que soy especial. Yo creo que es verdad.',
+  'Una vez me quedé mirando una pared tres horas. Estaba muy bien la pared.', '¿Sabes que las palomas nos vigilan? Mira esa. MÍRALA.', 'Yo antes era muy normal. Bueno, no.', 'Tengo un primo en Pelayos que habla con los perros. Dice que contestan.'];
+function ayubOpts45() {
+  const n = 'Ayub', st = S.ayub45;
+  if (st && st.st === 'ready') return [['¿Qué pasó con lo mío?', ayubResult45]];
+  const drugs = Object.keys(S.inv).filter(k => isDrug(k) && S.inv[k] > 0);
+  const o = [];
+  if (!st && drugs.length) o.push(['¿Me ayudas a pasar material?', () => ayubAsk45(drugs)]);
+  if (st && st.st === 'sell') o.push(['¿Cómo va la venta?', () => dlgText(n, pickM(['Mal, tío. Me dicen que huele raro. Lo que yo vendo, digo.', 'He vendido a uno. Bueno, se lo he regalado, pero cuenta.', 'Estoy en ello. Dame tiempo, que la gente me mira mal.']))]);
+  o.push(AYUB45.att ? ['Ayub, déjame en paz un rato', () => { ayubLeave45(true); closeDlg(); hint('Ayub: «' + pickM(['Vale… ya me voy. Pero que sepas que me duele.', 'Bueno. Me voy a hablar con las palomas, que ellas sí me escuchan.', 'Vale, vale. Hasta luego. Te sigo queriendo, ¿eh?']) + '»', 3); }] : ['Vente conmigo', () => { ayubAttach45(); dlgText(n, '¡VALE! Ya sabía yo que me querías cerca.'); }]);
+  return o;
+}
+function ayubAsk45(drugs) {
+  const n = 'Ayub';
+  if (S.ayubNo45 === S.dayN) return dlgText(n, 'Ya te he dicho que hoy no, tío. Que me rayo.');
+  if (Math.random() < .45) { S.ayubNo45 = S.dayN; save(); return dlgText(n, pickM(['No, no, no, tío… que me rayo mazo. Que si me pillan mi madre me mata. No puedo hacerlo, de verdad, no puedo.', 'Uff… es que me estoy rayando muchísimo solo de pensarlo. Me tiembla el ojo. No, tío, no puedo.', '¿Yo? ¿Vender? Me rayo, me rayo, me rayo… No. Lo siento. No puedo.'])); }
+  openDlg({ name: n, text: 'Vale… vale. Lo hago. Por ti. Pero no me metas prisa. ¿Qué me das?', opts: [...drugs.slice(0, 6).map(k => [`${ITEMS[k].n} (${S.inv[k]})`, () => {
+    const q = Math.min(10, S.inv[k]); S.inv[k] -= q; if (!S.inv[k]) delete S.inv[k];
+    const val = Math.round(q * ((typeof RETAIL27 !== 'undefined' && RETAIL27[k]) || ITEMS[k].p || 10));
+    S.ayub45 = { st: 'sell', k, q, val, t: absHour() + 3 }; save(); renderInv();
+    dlgText(n, `Me llevo ${q}. Te lo traigo vendido en un rato. Confía en mí. O no, pero confía.`);
+  }]), ['Mejor no', closeDlg]] });
+}
+function ayubResult45() {
+  const st = S.ayub45, n = 'Ayub';
+  if (st.robbed) {
+    const owe = Math.round(st.val * .5);
+    openDlg({ name: n, text: 'Tío… tío… me han robado. Unos de Pelayos. Me lo han quitado TODO. Y encima me han quitado una zapatilla. No tengo nada… ¿estás enfadado?', opts: [
+      [`Pedirle el dinero igualmente (${owe} €)`, () => { S.money += owe; updMoney(); frAdd('ayub', -2); S.ayub45 = null; S.ayubCd45 = absHour() + 24; save(); dlgText(n, 'Vale… se lo pido a mi madre. Toma. Pero esto me ha dolido más que lo de la zapatilla.'); setTimeout(() => ayubLeave45(false), 1500); }],
+      ['Perdonárselo', () => { frAdd('ayub', 2); S.ayub45 = null; S.ayubGift45 = 1; save(); dlgText(n, 'Eres… eres la mejor persona del pueblo. Te lo voy a compensar. Te lo juro por las palomas.'); }]] });
+  } else {
+    const pay = Math.max(1, Math.round(st.val * mr(.18, .32)));
+    S.money += pay; updMoney(); frAdd('ayub', .5); S.ayub45 = null; save();
+    openDlg({ name: n, text: `Lo he vendido todo. Bueno… casi regalado, que nadie me lo quería comprar. Dicen que lo vendo fatal. Toma: ${pay} €. Lo siento, tío.`, opts: [['Bueno, algo es algo', closeDlg]] });
+  }
+}
+function ayubAttach45() {
+  if (AYUB45.att) return; AYUB45.att = true; AYUB45.sayT = 5; if (!S.ayubMet) { S.ayubMet = 1; save(); }
+  banner('AYUB SE TE HA ACOPLADO', 'Te va a seguir a todas partes', 2.5);
+}
+function ayubLeave45(cool) { AYUB45.att = false; if (cool) AYUB45.cd = 90; const c = AYUB45.c; if (c) { c.hx = c.x; c.hz = c.z; } }
+function buildAyub45() {
+  const p = roadPointNear(POI.bola || POI.ayto);
+  const c = mkChar({ id: 'ayub', name: 'Ayub', x: p.x + 2, z: p.z + 2, look: ['#7b1fa2', '#c68642', '#2e7d32', '#111'], lines: AYUB_L45, extra: () => ayubOpts45() });
+  c.own = true; AYUB45.c = c;
+  GUS_C.ayub = { n: 'Ayub', c: '#7b1fa2', av: 'A', ok: () => !!S.ayubMet };
+  const oG = gusOpts; gusOpts = k => {
+    if (k === 'dani') return [...oG(k), ['¿Hay Nave esta noche?', daniNaveAsk45]];
+    if (k === 'ayub') return [['¿Dónde estás?', () => { gusSay('ayub', 1, '¿Dónde estás?'); setTimeout(() => gusSay('ayub', 0, pickM(['Detrás de ti. Es broma. ¿O no?', 'En el parque de la Bola, contando hormigas. Voy por la 300.', 'No sé. Hay un árbol. Creo que es el mismo de ayer.'])), 1200); }],
+      ['Vente para acá', () => { gusSay('ayub', 1, 'Vente para acá.'); setTimeout(() => { gusSay('ayub', 0, '¡VOY CORRIENDO! Bueno, andando rápido.'); AYUB45.back = true; AYUB45.cd = 0; }, 1200); }],
+      ['¿Cómo va lo mío?', () => { gusSay('ayub', 1, '¿Cómo va lo mío?'); setTimeout(() => gusSay('ayub', 0, S.ayub45 ? (S.ayub45.st === 'ready' ? 'Tengo que contarte algo. Ven a verme. En persona. Es serio.' : 'Estoy en ello, tío. No me presiones que me rayo.') : '¿Lo tuyo? ¿El qué? No tengo nada tuyo. ¿O sí?'), 1200); }]];
+    return oG(k);
+  };
+}
+function ayubSpot45() {
+  if (Math.random() < .5 || !S.ayubMet) { const p = roadPointNear(POI.bola || POI.ayto); return { x: p.x + mr(-4, 4), z: p.z + mr(-4, 4) }; }
+  // por el pueblo: en una calle cerca de donde andas
+  const a = mr(0, 6.28), d = mr(50, 110), p = roadPointNear({ x: player.x + Math.cos(a) * d, z: player.z + Math.sin(a) * d }); return { x: p.x, z: p.z };
+}
+function updAyub45(dt) {
+  const c = AYUB45.c; if (!c) return;
+  const h = gHour(), awake = (h >= 10 && h < 22) || AYUB45.att || AYUB45.back;
+  if (AYUB45.cd > 0) AYUB45.cd -= dt;
+  // el negocio: a las 3 horas de juego ya sabe cómo ha ido
+  const st = S.ayub45; if (st && st.st === 'sell' && absHour() >= st.t) { st.st = 'ready'; st.robbed = Math.random() < .3; save(); gusSay('ayub', 0, 'Tengo que contarte una cosa. Ven a verme. Es serio. Bueno, más o menos.'); AYUB45.back = true; AYUB45.cd = 0; }
+  if (S.ayubGift45 && AYUB45.att && Math.random() < dt / 120) { S.ayubGift45 = 0; addItem(pickM(['maria', 'chuches', 'patatas'])); save(); hint('Ayub te ha regalado algo «para compensar». Huele raro.', 3); }
+  if (!awake || S.inside) { if (AYUB45.att && S.inside) ayubLeave45(false); c.g.visible = false; c.hidden = true; return; }
+  c.hidden = false; c.g.visible = true;
+  AYUB45.moveT -= dt;
+  if (!AYUB45.att && !AYUB45.back && AYUB45.moveT <= 0) { AYUB45.moveT = mr(150, 300); const q = ayubSpot45(); if (Math.hypot(q.x - player.x, q.z - player.z) > 40) { c.x = c.hx = q.x; c.z = c.hz = q.z; } }
+  if (AYUB45.back && !AYUB45.att) { const d = Math.hypot(player.x - c.x, player.z - c.z); if (d > 60) { const a = player.yaw + Math.PI + mr(-.6, .6); c.x = player.x + Math.sin(a) * 40; c.z = player.z + Math.cos(a) * 40; } }
+  const d = Math.hypot(player.x - c.x, player.z - c.z);
+  // se acopla él solo si te acercas
+  if (!AYUB45.att && !player.car && !S.mission && AYUB45.cd <= 0 && (!S.ayubCd45 || absHour() > S.ayubCd45) && d < (AYUB45.back ? 3 : 7)) { AYUB45.back = false; ayubAttach45(); hint('Ayub: «¡Ey! ¡Tú! ¡Voy contigo!»', 2.5); }
+  if (AYUB45.att && player.car) { ayubLeave45(false); hint('Ayub: «¡Espérame! … Bueno, vale, ya te pillo luego.»', 2.5); }
+  let tx = c.hx, tz = c.hz, sp = .9;
+  if (AYUB45.att || AYUB45.back) { const a = player.yaw + Math.PI + .5; tx = player.x + Math.sin(a) * 2.2; tz = player.z + Math.cos(a) * 2.2; sp = Math.min(7.5, Math.max(1.2, d * 1.6)); if (AYUB45.att && d > 35) { c.x = tx; c.z = tz; } }
+  else if (Math.hypot(tx - c.x, tz - c.z) < .5) { c.hx += mr(-3, 3) * .3; c.hz += mr(-3, 3) * .3; }
+  const dx = tx - c.x, dz = tz - c.z, dd = Math.hypot(dx, dz), moving = dd > .4;
+  if (moving) { const st2 = Math.min(dd, sp * dt); c.x += dx / dd * st2; c.z += dz / dd * st2; c.yaw = Math.atan2(dx, dz); } else if (d < 6) c.yaw = Math.atan2(player.x - c.x, player.z - c.z);
+  c.ph += dt; animWalk(c.g, c.ph * (sp > 3 ? 9 : 5), moving ? (sp > 3 ? .7 : .45) : 0);
+  c.g.position.set(c.x, hgt(c.x, c.z) + .08, c.z); c.g.rotation.y = c.yaw; if (c.label) c.label.visible = d < 40;
+  if (AYUB45.att) { AYUB45.sayT -= dt; if (AYUB45.sayT <= 0) { AYUB45.sayT = mr(14, 26); hint('Ayub: «' + pickM(AYUB_L45) + '»', 3); } }
+}
+
+// ---------- montaje ----------
+function buildBlock45() {
+  const KEYS = ['vicPop', 'ayub45', 'ayubMet', 'ayubNo45', 'ayubCd45', 'ayubGift45', 'para45', 'paraPaid45', 'luxDay', 'dinv45', 'dapeLive45', 'daniAsk45'];
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k] === undefined ? null : S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  relocate45(); buildVictor45(); buildPara45(); money45(); buildAyub45();
+  updTrio = updTrio45; TRIO.forEach(id => { const c = chr(id); if (c) c._pl = undefined; });
+  const oF = findInteract;
+  findInteract = function () {
+    const it = oF(); if (it || player.car || S.inside || !(S.wanted > 0)) return it;
+    for (const b of brawlers) if (b.cop && b.st !== 'down' && Math.hypot(player.x - b.x, player.z - b.z) < 2.6) return { label: 'Sobornar al agente (' + 150 * S.wanted + ' €)', short: 'SOBORNAR', act: bribe45 };
+    return it;
+  };
+  if (window.__game) Object.assign(window.__game, { freeRect45, findFree45, freeP45, reattach45, climbMax45, VIC45, victorDlg, AYUB45, ayubOpts45, ayubAttach45, ayubResult45, PARA45, paraSpot45, updTrio45, daniNaveAsk45, bribe45, gasStations });
+}
+function updBlock45(dt) { updVictor45(); updNaveInv45(); updPara45(dt); updMoney45(); updAyub45(dt); }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -13211,7 +13593,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
