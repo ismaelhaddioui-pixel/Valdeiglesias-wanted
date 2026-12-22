@@ -3258,8 +3258,9 @@ function update(dt) {
     if ((fxS.dance > .3 || S.danceT > 0 || S.inside === 'lillos') && spd < .5 && player.punchT <= 0) { const T = performance.now() / 120, [a1, a2] = player.g.userData.arms; a1.rotation.x = -1.5 - Math.sin(T) * .8; a2.rotation.x = -1.5 + Math.sin(T) * .8; player.dz = Math.abs(Math.sin(T)) * .12; } else player.dz = 0;
   }
   if (!pc) {
-    const gnd = Math.max(groundAt(player.x, player.z, player.y), roofAt(player.x, player.z, player.y)); player.air = player.y - gnd > .35;
-    if (gnd >= player.y - .45) { player.y = gnd > player.y ? lerp(player.y, gnd, 1 - Math.exp(-25 * dt)) : gnd; if (gnd - player.y > .5) player.y = gnd - .5; player.vy = 0; }
+    const gnd = Math.max(groundAt(player.x, player.z, player.y), roofAt(player.x, player.z, player.y)); player.air = player.y - gnd > .35 || (player.vy || 0) > 0;
+    if (player.cl) player.vy = 0;
+    else if (gnd >= player.y - .45 && !((player.vy || 0) > 0)) { player.y = gnd > player.y ? lerp(player.y, gnd, 1 - Math.exp(-25 * dt)) : gnd; if (gnd - player.y > .5) player.y = gnd - .5; player.vy = 0; }
     else { player.vy = (player.vy || 0) - 25 * dt; player.y += player.vy * dt; if (player.y < gnd) { player.y = gnd; if (player.vy < -17) S.hp -= (-player.vy - 17) * 4; player.vy = 0; } }
     S.clampP = lastPlat && lastPlat.clamp ? lastPlat : (S.inside || S.onTower ? S.clampP : null);
     player.g.position.set(player.x, player.y + .08 + (player.dz || 0), player.z); player.g.rotation.y = player.yaw; if (player.punchT > 0) animWalk(player.g, player.ph, 0, player.punchT);
@@ -11919,7 +11920,7 @@ doJump = function () {
   }
   if (!onGround) return;
   const run = Math.hypot(player.vx, player.vz) > 5;
-  player.vy = run ? 9.8 : 9.1; player.y += .3; player.jumpT = .5;
+  player.vy = run ? 9.8 : 9.1; player.y += .05; player.jumpT = .5;
   if (run) { player.vx *= 1.22; player.vz *= 1.22; }
   if (S.snd) beep(320, .05, 'triangle', .06);
 };
