@@ -65,8 +65,11 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     Mamelo y Jareto venden dentro de sus casas (`homeIn38`) ·
     39 comercios sin repetir (`PLACE_DUP39`: los de `PLACES` que ya existían con otro nombre) y cada comercio pegado a la fachada de su edificio
     (`attachDoors39`: puerta y cartel en la pared, no flotando); casa nueva de Mamelo en la calle de detrás de la plaza de toros
-    (paredes negras con LED, tele gigante con vídeo, simulador de carreras `raceSim39`, cabina de DJ, cafetera y vitrinas).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **40**: crea `buildBlock40()` (llámalo en `boot()`) y `updBlock40(dt)` (llámalo en `update(dt)`).
+    (paredes negras con LED, tele gigante con vídeo, simulador de carreras `raceSim39`, cabina de DJ, cafetera y vitrinas) ·
+    40 escaparates con su negocio bajo cada cartel (`frontTex40`), Otmane trabaja en el Eneldo, sale de fiesta y es un pesado (`OT40`, se calla con un cigarro),
+    la Lola regala joyas (se venden en la Joyería Rubí), misión «Rebuscando con la Lola» con jefe final (`MIS_CONT`, la Bolsa Madre),
+    la Lola liándose con Paco Gorito o Paco Alexis (`LIO40`, Daperez da la pista en Pinchegram) y coleccionables con rareza, pista, radar y premios (`COL_EXTRA40`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **41**: crea `buildBlock41()` (llámalo en `boot()`) y `updBlock41(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
