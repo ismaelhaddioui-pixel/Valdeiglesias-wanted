@@ -80,8 +80,10 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     carteles de «Se vende» como pancartas de inmobiliaria (`propSigns42`) y música ambiente generada en la pausa (`PM42`) ·
     43 al cargar apareces en tu mejor casa (`homeSpot43`); garaje por dentro con tu colección (sala `garaje43`, índice 50); los coches guardados recuerdan
     su modelo y color (`S.cars[id].look`, `carLook43`/`applyLook43`); Talleres Pasa y Monta ya no registra robados, lo hace el Desguace El Chatarras;
-    licencia de armas una sola vez (teórico + práctico en la galería de tiro `range43`), y si te la retiran puedes volver a examinarte.
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **44**: crea `buildBlock44()` (llámalo en `boot()`) y `updBlock44(dt)` (llámalo en `update(dt)`).
+    licencia de armas una sola vez (teórico + práctico en la galería de tiro `range43`), y si te la retiran puedes volver a examinarte ·
+    44 gasolineras y lavaderos que funcionan: desde el coche, E reposta o lava (`findInteract` mira `gasNear44`), bidón de gasolina para ir a pie,
+    lavado con animación (`washCar44`); la gasolinera y el lavadero apoyan en su suelo y la gasolina dura bastante más (solo tiene `buildBlock44`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **45**: crea `buildBlock45()` (llámalo en `boot()`) y `updBlock45(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
