@@ -86,6 +86,8 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
   - `markShop()` repinta la tienda abierta (qué puedes pagar y cuántos tienes).
   - Resolución automática (`autoRes`): baja la resolución si el móvil va lento. No cambies
     `renderer.setPixelRatio` a mano; usa `applyQuality()`.
+- Ruta del GPS: `routeTo(p)` marca un destino, `gpsGoal()` decide a dónde lleva (misión, marca del jugador o historia) y `findRoute()` busca
+  el camino en una red propia (`buildGps()`, distinta de la del tráfico) que une las calles que se cruzan sin compartir punto.
 - Las coordenadas del mundo salen de lat/lon: `x = (lon + 4.39865) * 84849`, `z = -(lat - 40.3625) * 111030`.
 - Memoria (importa en el iPhone: Safari cierra la página si se pasa): `GB.mesh(material)` guarda la malla comprimida (`pack()`) y vacía el `GB`; además `face()` la va
   comprimiendo por trozos (`chunk()`) para que no haya un pico al cargar.
