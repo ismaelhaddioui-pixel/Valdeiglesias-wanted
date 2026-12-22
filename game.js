@@ -12596,9 +12596,10 @@ async function boot() {
     go.disabled = false; go.textContent = 'JUGAR';
   } catch (e) {
     console.error(e);
-    const L = $('load'); L.textContent = 'No se pudo cargar el pueblo (' + step + '): ' + ((e && e.message) || e) + ' ';
-    const b = document.createElement('button'); b.textContent = 'Reintentar'; b.style.cssText = 'margin-left:8px;padding:4px 12px;font:inherit;cursor:pointer';
-    b.onclick = () => location.reload(); L.appendChild(b);
+    $('load').textContent = 'No se pudo cargar el pueblo (' + step + '): ' + ((e && e.message) || e);
+    $('install')?.classList.remove('on'); // en el iPhone, el aviso de instalar taparía el botón
+    go.disabled = false; go.textContent = 'REINTENTAR'; go.onclick = () => location.reload();
+    return;
   }
   go.onclick = () => {
     S.name = ($('pname').value || '').trim().slice(0, 16); save(); $('pn').textContent = NM() === 'Tú' ? '' : NM();
