@@ -53,14 +53,16 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     33 Gusap y Petamóvil (dry++), animación al consumir, fiestas y peñas (Morada y Amarilla), techo y luz de lo de Gary,
     seguridad de coches y registro en Talleres, permiso de armas, Champi, El Primillo, Fuki, Martín y Rafi, Armando y los afters ·
     34 La Avispa (solo se la liga una vez, en fiestas en el Lillo's); el Zumbido, enfermedad inventada: Daperez avisa por Gusap,
-    Paco Alexis tiene la cura en un sitio al azar y hay 20 horas para encontrarle; si no, animación final y se acaba la partida.
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **35**: crea `buildBlock35()` (llámalo en `boot()`) y `updBlock35(dt)` (llámalo en `update(dt)`).
+    Paco Alexis tiene la cura en un sitio al azar y hay 20 horas para encontrarle; si no, animación final y se acaba la partida ·
+    35 margen de la policía al empezar (`S.grace`) y menos patrullas, los minijuegos no abren la pausa, álbum de coleccionables (`COLS`)
+    y la casa de José Ortu (pastilla «Jesús te ama», te fía y te llama para que le pagues).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **36**: crea `buildBlock36()` (llámalo en `boot()`) y `updBlock36(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
   - `roomShell(id, índice, ancho, fondo, pared, suelo, techo)` + `finishRoom(R)`: interiores.
-    Cada interior usa un índice distinto. Ya están usados del 0 al 24 y del 26 al 45 (los locales de plantilla
-    `TPL` del bloque 25 usan del 32 al 37, 41 y 42). Para uno nuevo usa el **46** o siguientes (el 44 y 45 son las peñas).
+    Cada interior usa un índice distinto. Ya están usados del 0 al 24 y del 26 al 46 (los locales de plantilla
+    `TPL` del bloque 25 usan del 32 al 37, 41 y 42). Para uno nuevo usa el **47** o siguientes (el 44 y 45 son las peñas y el 46 la casa de José Ortu).
   - `addChar({...})` / `mkChar({...})`: personajes con frases (`lines`) y opciones (`extra`).
   - `roomNPC(sala, x, z, giro, aspecto, nombre)`: gente dentro de los locales.
   - `SHOPS`, `ITEMS`, `WEAP`, `HOURS`: tiendas, objetos, armas y horarios.
