@@ -1762,7 +1762,7 @@ function updBrawlers(dt) {
     const dx = player.x - b.x, dz = player.z - b.z, d = Math.hypot(dx, dz);
     if (b.st === 'check') { if (S.wanted > 0 && d < 25) b.st = 'fight'; else { animWalk(b.g, 0, 0); b.g.position.set(b.x, bY(b) + .08, b.z); b.g.rotation.y = b.yaw; continue; } }
     if (b.st === 'patrol' || b.st === 'idle') {
-      if (b.st === 'patrol' && S.wanted > 0 && d < 22) { b.st = 'fight'; hint('¡Alto, policía!', 1.5); }
+      if (b.st === 'patrol' && S.wanted > 0 && d < (S.wanted > 1 ? 22 : 12) && !(S.grace > 0 && d > 5)) { b.st = 'fight'; hint('¡Alto, policía!', 1.5); }
       else if (b.st === 'idle' && d < 20 && !player.car) { b.st = 'fight'; hint('Pelayero: «' + pickM(PEL_TAUNT) + '»', 2.5); }
       else {
         if (!b.wp || Math.hypot(b.wp.x - b.x, b.wp.z - b.z) < .5) b.wp = { x: b.hx + mr(-14, 14), z: b.hz + mr(-14, 14) };
@@ -1771,11 +1771,12 @@ function updBrawlers(dt) {
         b.ph += dt * 3.5; animWalk(b.g, b.ph, .5); b.g.position.set(b.x, bY(b) + .08, b.z); b.g.rotation.y = b.yaw; continue;
       }
     }
+    if (b.cop && !b.mission && !b.temp && S.wanted <= 1 && d > 40) { b.st = 'patrol'; continue; } // con 1 estrella, si te alejas lo dejan
     b.yaw = b.yaw + wrapA(Math.atan2(dx, dz) - b.yaw) * (1 - Math.exp(-10 * dt));
     b.cd -= dt; b.punchT -= dt;
     let sp = 0;
     if (player.car) sp = d > 3 ? 4 : 0;
-    else if (d > 1.15) sp = d > 6 ? 4.2 : 2.6;
+    else if (d > 1.15) sp = (d > 6 ? 4.2 : 2.6) * (b.cop && S.grace > 0 ? .45 : 1);
     else if (b.cd <= 0 && S.over <= 0) { b.cd = mr(.9, 1.5); b.punchT = .3; S.hp -= b.armed ? mr(10, 14) : mr(5, 9);
       if (b.cop && !b.mission && S.wanted > 0 && S.hp < 30) { doBust(); } player.x += dx / (d || 1) * .35; player.z += dz / (d || 1) * .35; camShake = .3; uiSnd('hurt'); }
     b.x += (Math.sin(b.yaw) * sp + b.vx) * dt; b.z += (Math.cos(b.yaw) * sp + b.vz) * dt; b.vx *= Math.exp(-6 * dt); b.vz *= Math.exp(-6 * dt);
@@ -3157,7 +3158,7 @@ function populate() {
   }
   const pol = cars.filter(c => c.police && c !== player.car && c.mode !== 'parked');
   for (const c of pol) if (Math.hypot(c.x - player.x, c.z - player.z) > (S.wanted ? 420 : 330)) removeCar(c);
-  const want = S.wanted ? [0, 1, 2, 3, 4, 5][S.wanted] : ((S.gang || 0) < 20 ? 0 : (S.gang || 0) < 45 ? 1 : (S.gang || 0) < 70 ? 2 : 3) + (!S.wanted && (clockT / DAY_LEN * 24 >= 21.5 || clockT / DAY_LEN * 24 < 6) ? 2 : 0);
+  const want = S.wanted ? [0, 1, 1, 2, 3, 4][S.wanted] : ((S.gang || 0) < 45 ? 0 : (S.gang || 0) < 75 ? 1 : 2) + (!S.wanted && (clockT / DAY_LEN * 24 >= 21.5 || clockT / DAY_LEN * 24 < 6) ? 1 : 0);
   if (pol.length < want) {
     const r = spawnPoint(S.wanted ? 120 : 150, S.wanted ? 200 : 300);
     if (r) { const c = makeCar(Math.random() < .5 ? 'gc' : 'pl'); startOnEdge(c, r.s, Math.random() < .5, Math.min(r.t, r.s.len - .1)); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
@@ -3268,7 +3269,7 @@ function update(dt) {
   for (const c of cars) {
     if (c === pc) { placeCar(c); continue; }
     const dP = Math.hypot(c.x - player.x, c.z - player.z);
-    if (c.police && S.wanted > 0 && dP < 260 && c.mode !== 'parked') c.mode = 'chase';
+    if (c.police && S.wanted > 0 && dP < (S.wanted > 1 ? 260 : 110) && c.mode !== 'parked' && !(S.grace > 0 && dP > 35)) c.mode = 'chase';
     if (c.mode === 'chase' && S.wanted === 0) { if (!snapToRoad(c)) c.mode = 'free'; }
     if (c.mode === 'road') updRoadCar(c, dt);
     else if (c.mode === 'chase') {
@@ -3319,7 +3320,7 @@ function update(dt) {
   if (S.wanted > 0 && S.over <= 0) {
     let near = 1e9; for (const c of cars) if (c.police && c.mode === 'chase') near = Math.min(near, Math.hypot(c.x - player.x, c.z - player.z));
     const seen = seen30(); // bloque 30: detrás de las casas no te ven y los despistas antes
-    if (near > 100 || !seen) { S.lost += near > 100 ? dt : dt * .5; if (S.lost > 8) { setWanted(S.wanted - 1); gangAdd(1.5); hint(S.wanted ? 'Les estás despistando…' : '¡Los has despistado!'); } }
+    if (near > 100 || !seen) { S.lost += near > 100 ? dt : dt * .5; if (S.lost > (S.wanted === 1 ? 4.5 : S.wanted === 2 ? 7 : 9)) { setWanted(S.wanted - 1); gangAdd(1.5); hint(S.wanted ? 'Les estás despistando…' : '¡Los has despistado!'); } }
     else S.lost = Math.max(0, S.lost - dt * .5);
     const mySp = pc ? Math.hypot(pc.vx, pc.vz) : Math.hypot(player.vx, player.vz);
     if (near < 7 && mySp < 1.8) { S.bust += dt; if (pc && S.bust > 1.5) { S.bust = 0; pullOut(); } else if (!pc && S.bust > 3.5) doBust(); }
@@ -3331,7 +3332,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -11221,6 +11222,145 @@ function buildBlock34() {
 }
 function updBlock34(dt) { updAvispa(dt); }
 
+// =====================================================================
+//  BLOQUE 35 · la policía da margen para huir (y hay menos), los
+//  minijuegos ya no abren la pausa (y no dibujan el pueblo detrás), y el
+//  álbum de coleccionables: el diente del Virao, los Doritos de Isma,
+//  el móvil de Gema, la pastilla «Jesús te ama» de José Ortu y la maría de Tfue
+// =====================================================================
+
+// ---------- policía: unos segundos de margen al empezar ----------
+function hookPolice35() {
+  const o = setWanted;
+  setWanted = w => { const before = S.wanted; o(w); if (before === 0 && S.wanted > 0) { S.grace = S.wanted === 1 ? 12 : S.wanted === 2 ? 7 : 3; if (S.wanted <= 2) hint('¡Te han visto! Tienes unos segundos para quitarte de en medio', 2.5); } if (S.wanted === 0) S.grace = 0; };
+}
+
+// ---------- coleccionables ----------
+const COLS = [
+  { id: 'diente', n: 'El diente del Virao', ic: '🦷', d: 'Se le cayó en una pelea a la salida del instituto y nunca apareció. Hasta hoy.', at: () => { const p = POI.ies; return p && { x: p.x + 17, z: p.z - 11 }; } },
+  { id: 'doritos', n: 'La bolsa de Doritos de Isma', ic: '🌶️', d: 'Destrozada. Aquí llevaba Isma los porros que le quitaron donde el chino.', at: () => { const p = DOORS_POS.ayu; return p && { x: p.x - 4, z: p.z + 3.5 }; } },
+  { id: 'movil', n: 'El primer móvil de Gema', ic: '📱', d: 'Se lo robaron y acabó tirado en Las Lanchas, las piedras del botellón entre el parque de la Estación y la ermita.', at: () => lanchas() },
+  { id: 'pastilla', n: 'La pastilla «Jesús te ama»', ic: '💊', d: 'De José Ortu. Se puede tomar una vez… y te lleva a su casa. El recuerdo se queda en el álbum.', at: () => { const b = { x: (-4.3990542 - LON0) * KX, z: -(40.3632075 - LAT0) * KZ }, a = POI.anfi; return a && roadPointNear({ x: (b.x + a.x) / 2, z: (b.z + a.z) / 2 }); } }, // en la calle que sube del bar de Araceli al anfiteatro
+  { id: 'tfue', n: 'La maría de Tfue', ic: '🌿', d: 'Veinte bolsitas. No coloca nada y encima te deja peor. Tú sabrás si la vendes o te la fumas.', at: () => { const p = POI.estacion; return p && roadPointNear({ x: p.x + 46, z: p.z + 12 }); } },
+];
+function lanchas() { const e = POI.estacion; if (!e) return null; const er = ['cristo', 'sangre', 'ecce'].map(k => POI[k]).filter(Boolean).sort((a, b) => Math.hypot(a.x - e.x, a.z - e.z) - Math.hypot(b.x - e.x, b.z - e.z))[0] || e; return { x: (e.x + er.x) / 2, z: (e.z + er.z) / 2 }; }
+Object.assign(ITEMS, {
+  pastilla_ortu: { n: 'Pastilla «Jesús te ama»', p: 0, k: 'droga', fx: null },
+  maria_tfue: { n: 'María de Tfue', p: 4, k: 'droga', fx: 'tfue' },
+});
+Object.assign(FX, { tfue: { dur: 6, col: 'rgba(120,110,60,.10)', hp: -8, tox: .05, msg: 'No te hace nada… y encima te encuentras peor. Gracias, Tfue' } });
+Object.assign(ICON, { pastilla_ortu: 'pill', maria_tfue: 'leaf' });
+if (typeof RETAIL27 !== 'undefined') RETAIL27.maria_tfue = 7; // se puede vender a los clientes del Barrio
+const COLM = {};
+function buildCols() {
+  const G = new GB();
+  // Las Lanchas: piedras grandes con restos de botellón
+  const L = lanchas(); if (L) { for (let i = 0; i < 7; i++) { const x = L.x + mr(-6, 6), z = L.z + mr(-5, 5), y = hgt(x, z); G.box(x, y - .3, z, mr(1, 2.2), mr(.4, .9), mr(.8, 1.8), Math.cos(i), Math.sin(i), col(pickM(['#9e9a8f', '#8d8a80', '#a8a296'])), col('#b3ad9f')); }
+    for (let i = 0; i < 8; i++) { const x = L.x + mr(-5, 5), z = L.z + mr(-4, 4); G.box(x, hgt(x, z) + .5, z, .04, .12, .04, 1, 0, col(pickM(['#2e7d32', '#c62828', '#795548', '#fafafa']))); } }
+  addMesh(G, matV);
+  for (const c of COLS) { const p = c.at(); if (!p) continue; const y = hgt(p.x, p.z) + (c.id === 'movil' ? .55 : 0);
+    const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(.22, .06, .3), new THREE.MeshStandardMaterial({ color: { diente: 0xf5f0e0, doritos: 0xe53935, movil: 0x222222, pastilla: 0x7cd3ff, tfue: 0x2e7d32 }[c.id], emissive: 0x332200, roughness: .5 })); m.position.y = .12; g.add(m);
+    const sp = new THREE.Mesh(new THREE.OctahedronGeometry(.07), new THREE.MeshBasicMaterial({ color: 0xffd23f })); sp.position.y = .5; g.add(sp); g.userData.sp = sp;
+    g.position.set(p.x, y, p.z); scene.add(g); COLM[c.id] = g;
+    DOORS.push({ x: p.x, z: p.z, r: 1.6, get label() { return S.col && S.col[c.id] ? '' : 'Coger: ' + c.n; }, short: 'COGER', act: () => colTake(c) }); }
+  colRefresh();
+}
+function colRefresh() { for (const c of COLS) if (COLM[c.id]) COLM[c.id].visible = !(S.col && S.col[c.id]); }
+function colTake(c) {
+  if (!S.col) S.col = {}; if (S.col[c.id]) return;
+  S.col[c.id] = { d: S.dayN, h: Math.floor(gHour()) };
+  if (c.id === 'pastilla') addItem('pastilla_ortu');
+  if (c.id === 'tfue') addItem('maria_tfue', 20);
+  save(); colRefresh(); uiSnd('pickup');
+  const n = Object.keys(S.col).length; banner('¡COLECCIONABLE!', `${c.ic} ${c.n} · ${n}/${COLS.length} en el álbum`, 3.5);
+  if (c.id === 'tfue') setTimeout(() => hint('20 bolsitas de la maría de Tfue al inventario. Véndelas o fúmatelas', 3.5), 3600);
+  if (c.id === 'pastilla') setTimeout(() => hint('La pastilla está en el inventario: se puede tomar una vez', 3.5), 3600);
+}
+function updCols(dt) { const t = performance.now() / 1000; for (const k in COLM) { const g = COLM[k]; if (!g.visible) continue; const d = Math.hypot(g.position.x - player.x, g.position.z - player.z); g.userData.sp.visible = d < 25; g.children[0].rotation.y = t; g.userData.sp.position.y = .5 + Math.sin(t * 3) * .08; } }
+// el álbum, en el móvil
+function albumUI() {
+  if ($('phAlb')) return;
+  const home = document.querySelector('#phHome .app[data-app="cole"]');
+  if (home) { const b = document.createElement('button'); b.className = 'app'; b.innerHTML = '<i style="background:#8e44ad">★</i>Álbum'; b.onclick = () => phoneApp('album'); home.after(b); }
+  const v = document.createElement('div'); v.className = 'phv'; v.id = 'phAlb'; v.style.display = 'none';
+  v.innerHTML = '<div class="phh">Álbum</div><div id="albP" style="font-size:12px;color:#bbb"></div><div id="albG" class="albG"></div><div style="display:flex;gap:6px"><button class="sb" id="albPrev">◀</button><button class="sb" id="albNext">▶</button></div><button class="sb" data-app="home" id="albBack">Inicio</button>';
+  $('phCole').after(v);
+  const st = document.createElement('style'); st.textContent = '.albG{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1}.albG .ac{background:#1b1b1b;border:2px dashed #444;border-radius:12px;padding:8px;text-align:center;font-size:12px;color:#ddd;display:flex;flex-direction:column;gap:4px;justify-content:center}.albG .ac.got{border:2px solid #ffd23f;background:linear-gradient(160deg,#2a2240,#1b1b1b)}.albG .ac i{font-style:normal;font-size:30px}.albG .ac b{font-size:13px;color:#fff}.albG .ac small{color:#aaa;font-size:10.5px;line-height:1.25}';
+  document.head.appendChild(st);
+  $('albPrev').onclick = () => { ALB.p = Math.max(0, ALB.p - 1); albRender(); }; $('albNext').onclick = () => { ALB.p = Math.min(ALB.pages - 1, ALB.p + 1); albRender(); }; $('albBack').onclick = () => phoneApp('home');
+}
+const ALB = { p: 0, pages: 2 };
+function albRender() {
+  const per = 4, slots = [...COLS, ...Array(ALB.pages * per - COLS.length).fill(null)], pg = slots.slice(ALB.p * per, ALB.p * per + per), got = Object.keys(S.col || {}).length;
+  $('albP').textContent = `Página ${ALB.p + 1} de ${ALB.pages} · tienes ${got} de ${COLS.length}`;
+  $('albG').innerHTML = pg.map(c => !c ? '<div class="ac"><i>❔</i><small>Próximamente…</small></div>' : (S.col && S.col[c.id]) ? `<div class="ac got"><i>${c.ic}</i><b>${c.n}</b><small>${c.d}</small></div>` : `<div class="ac"><i>❔</i><b>???</b><small>Sigue buscando por el pueblo</small></div>`).join('');
+}
+function hookPhone35() { albumUI(); const o = phoneApp; phoneApp = a => { if (a === 'album') { for (const v of document.querySelectorAll('#phone .phv')) v.style.display = 'none'; phone.app = 'album'; $('phAlb').style.display = 'flex'; albRender(); return; } $('phAlb').style.display = 'none'; o(a); }; }
+
+// ---------- la casa de José Ortu (se llega con la pastilla) ----------
+function buildOrtu() {
+  const R = roomShell('ortu', 46, 10, 8, '#6b5e8a', '#3e3a36', '#2b2b2b'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  ROOM_NAMES.ortu = 'Casa de José Ortu';
+  sofa(G, ox - 2.5, oz - 2.8, 0, '#5d4037', 1.2); sofa(G, ox + 2.5, oz - 2.8, 0, '#4e342e', 1);
+  G.box(ox, y, oz - 1.4, 1.2, .45, .55, 1, 0, col('#3e2723')); // mesa baja
+  for (let i = 0; i < 6; i++) G.box(ox - .8 + i * .3, y + .45, oz - 1.4 + mr(-.3, .3), .08, .02, .06, 1, 0, col(i % 2 ? '#c9a66b' : '#fafafa')); // placas y bolsitas
+  G.box(ox + 3.6, y, oz + 1.5, .5, .5, .5, 1, 0, col('#111')); G.box(ox + 3.6, y + .5, oz + 1.5, .45, .35, .45, .9, .4, col('#1b1b1b')); // bolsa de basura
+  wallSign('JESÚS TE AMA', ox, y + 2.4, oz - 3.97, 0, 3, .6, '#fff', 'rgba(124,211,255,.9)');
+  finishRoom(R); glow(ox, y + 3, oz, 2, .3);
+  const look = (s, h) => [s, pickM(SKINS), pickM(PANTS), h];
+  const ortu = roomNPC('ortu', ox, oz - 2.2, 0, look('#7cd3ff', '#2b1d14'), 'José Ortu');
+  const virao = roomNPC('ortu', ox - 2.5, oz - 2.3, 0, look('#7f8c8d', '#4a4a4a'), 'El Virao de Chacha');
+  const johan = roomNPC('ortu', ox + 2.5, oz - 2.3, 0, look('#7b1fa2', '#111'), 'Johan');
+  const buca = roomNPC('ortu', ox + 3, oz + 1.2, -Math.PI / 2, look('#16a085', '#5a3a22'), 'Bucaramango');
+  const hakim = roomNPC('ortu', ox - 3, oz + 1, Math.PI / 2, look('#212121', '#111'), 'Hakim');
+  const kat = new THREE.Mesh(new THREE.BoxGeometry(.03, .03, 1.1), new THREE.MeshStandardMaterial({ color: 0xd0d6dc, metalness: .9, roughness: .2 })); kat.position.set(ox - 2.55, y + 1.1, oz + 1.3); kat.rotation.x = -.6; scene.add(kat);
+  ORTU.johan = johan;
+  ortu.talk = () => openDlg({ name: 'José Ortu', text: pickM(['Bienvenido, hijo. Aquí hay de todo. Coge lo que quieras, que ya me pagarás.', 'Jesús te ama. Y yo también, mientras me pagues.', '¿Más? Coge, coge. Te lo fío.']) + (S.ortuDebt ? `\n\n(Le debes ${S.ortuDebt} €)` : ''), opts: [['Coger una placa de polen', () => ortuTake('polen', 15)], ['Coger perico', () => ortuTake('coca', 50)], ['Nada, gracias', closeDlg]] });
+  virao.talk = () => dlgPlain('El Virao de Chacha', pickM(['¿Qué haces tú aquí? Bueno, da igual. Siéntate.', 'Esta casa no existe. Tú no has estado aquí.', 'La pastilla esa… a mí me trajo aquí hace tres años y aquí sigo.']));
+  johan.talk = () => dlgPlain('Johan', pickM(['¡Pum-tss! *calada* ¡Pum-tss-ka!', 'Aquí se fuma bien, hermano. Muy bien.']));
+  buca.talk = () => dlgPlain('Bucaramango', pickM(['¿Ves esta bolsa de basura? No es basura. Ni la toques.', 'Aquí dentro hay más droga que en todo Pelayos.']));
+  hakim.talk = () => dlgPlain('Hakim', pickM(['Esta catana es de verdad. ¿Quieres comprobarlo?', 'Tranquilo, la catana es para cortar el jamón. Y otras cosas.']));
+  DOORS.push({ room: 'ortu', x: ox, z: oz + 3.4, r: 1.4, label: 'Volver en ti (salir del viaje)', short: 'SALIR', act: () => { exitRoom(); banner('…¿DÓNDE ESTABAS?', 'Abres los ojos donde te tomaste la pastilla', 3); } });
+}
+const ORTU = {};
+function ortuTake(k, v) { addItem(k); S.ortuDebt = (S.ortuDebt || 0) + v; save(); dlgText('José Ortu', pickM(['Te lo fío, ¿eh? Pero me lo pagas.', 'Venga, te lo fío. Págame cuando puedas. Pero págame.', 'Apuntado. Te lo fío… pero no te olvides de mí.']) + ` (debes ${S.ortuDebt} €)`); }
+function hookPill() {
+  const o = useItem;
+  useItem = id => {
+    if (id !== 'pastilla_ortu') return o(id); if (!S.inv[id]) return;
+    S.inv[id]--; if (!S.inv[id]) delete S.inv[id]; save(); try { renderInv(); } catch (e) { } $('ovInv').classList.remove('on'); document.body.classList.remove('menuopen');
+    consAnim('pastis'); hint('«Jesús te ama»… todo empieza a dar vueltas', 2.5);
+    setTimeout(() => { if (S.inside) exitRoom(true); S.wanted = 0; setWanted(0); enterRoom('ortu'); banner('CASA DE JOSÉ ORTU', 'No sabes cómo has llegado aquí', 3); }, 1800);
+  };
+}
+// José Ortu te llama para que le pagues… y nunca le pagas
+let ortuT = 120;
+function updOrtu(dt) {
+  if (ORTU.johan && S.inside === 'ortu' && Math.random() < dt * 1.2) smokePuff(ORTU.johan.x, IY + 1.7, ORTU.johan.z);
+  if (!S.ortuDebt || S.dead) return; ortuT -= dt; if (ortuT > 0 || uiOpen()) return; ortuT = mr(150, 330);
+  let el = $('call35'); if (!el) { el = document.createElement('div'); el.id = 'call35'; el.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#111e;color:#fff;border-radius:18px;padding:14px 18px;text-align:center;min-width:260px;box-shadow:0 0 30px #000'; document.body.appendChild(el); }
+  el.innerHTML = `<div style="font-size:13px;color:#aaa">Llamada entrante</div><div style="font-size:22px;font-weight:700;margin:4px 0">📞 José Ortu</div><div id="call35t" style="font-size:14px;color:#ffd9a0;min-height:18px"></div><div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button id="call35a" style="background:#27ae60;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-size:15px;font-family:inherit">Coger</button><button id="call35c" style="background:#c0392b;color:#fff;border:none;border-radius:12px;padding:10px 14px;font-size:15px;font-family:inherit">Colgar</button></div>`;
+  el.style.display = 'block'; let ring = 0; const ri = setInterval(() => { if (S.snd) beep(ring++ % 2 ? 740 : 880, .25, 'sine', .08); }, 600); const end = () => { clearInterval(ri); el.style.display = 'none'; };
+  setTimeout(() => { if (el.style.display === 'block') { end(); hint(`Llamada perdida de José Ortu (le debes ${S.ortuDebt} €)`, 3); } }, 12000);
+  $('call35c').onclick = () => { end(); hint('Le has colgado a José Ortu. Ya volverá a llamar…', 2.5); };
+  $('call35a').onclick = () => { $('call35t').textContent = pickM([`¿Cuándo me pagas los ${S.ortuDebt} €? Jesús te ama, pero yo me estoy cansando.`, `Oye, que son ${S.ortuDebt} €. No me hagas ir a buscarte.`, `Te lo fié de buena fe. ${S.ortuDebt} €. ¿Para cuándo?`]);
+    el.querySelector('div:last-child').innerHTML = '<button id="call35m" style="background:#444;color:#fff;border:none;border-radius:12px;padding:10px 12px;font-size:14px;font-family:inherit">«Mañana sin falta»</button><button id="call35q" style="background:#444;color:#fff;border:none;border-radius:12px;padding:10px 12px;font-size:14px;font-family:inherit">«¿Qué dinero?»</button>';
+    const bye = t => { $('call35t').textContent = t; setTimeout(end, 1600); }; $('call35m').onclick = () => bye('«Mañana. Siempre mañana…» Cuelga.'); $('call35q').onclick = () => bye('«¿CÓMO QUE QUÉ DINERO?» Cuelga de golpe.'); };
+}
+
+// ---------- arranque y bucle ----------
+function buildBlock35() {
+  const KEYS = ['col', 'ortuDebt'];
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  hookPolice35(); buildCols(); hookPhone35(); buildOrtu(); hookPill();
+  // los minijuegos y ventanas propias no abren la pantalla de pausa, y al salir vuelve el ratón
+  const oCP = canPause; canPause = () => oCP() && !MG.on && !DJ28.on && !DN.on && !($('call35') && $('call35').style.display === 'block');
+  const oEnd = mgEnd; mgEnd = q => { oEnd(q); relockSoon(); }; const oDj = djEnd28; djEnd28 = () => { oDj(); relockSoon(); }; const oDn = danceEnd28; danceEnd28 = () => { oDn(); relockSoon(); };
+  if (window.__game) Object.assign(window.__game, { COLS, colTake, albRender, ortuTake, useItem: k => useItem(k), phoneApp: a => phoneApp(a), setWanted: w => setWanted(w) });
+}
+function updBlock35(dt) { if (S.grace > 0) S.grace -= dt; updCols(dt); updOrtu(dt); }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -11232,7 +11372,7 @@ function loop(t) {
   else if (paused) updBlock14(dt);
   const t1 = performance.now();
   // el mapa grande tapa toda la pantalla: no hace falta pintar el pueblo debajo
-  if (!(running && $('ovMap').classList.contains('on'))) renderer.render(scene, camera);
+  if (!(running && $('ovMap').classList.contains('on')) && !(typeof MG !== 'undefined' && MG.on)) renderer.render(scene, camera);
   const t2 = performance.now();
   if (running) { renderStream(); drawRadar(); }
   PERF.u += t1 - t0; PERF.r += t2 - t1; PERF.x += performance.now() - t2; PERF.n++;
@@ -11257,7 +11397,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
