@@ -12556,12 +12556,26 @@ function loop(t) {
 }
 
 // ============ arranque ============
+// descarga data.json; en móvil la red falla a ratos, así que lo intenta 3 veces (las últimas saltándose la caché)
+async function loadData() {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch('data.json', i ? { cache: 'reload' } : undefined);
+      if (!r.ok) throw new Error('el servidor respondió ' + r.status);
+      return JSON.parse(await r.text());
+    } catch (e) { last = e; console.warn('data.json, intento ' + (i + 1), e); if (i < 2) { $('load').textContent = 'La conexión falla, reintentando…'; await new Promise(ok => setTimeout(ok, 1000 * (i + 1))); } }
+  }
+  throw new Error('no se pudo descargar el mapa (' + ((last && last.message) || last) + ')');
+}
 async function boot() {
   const go = $('go');
+  let step = 'descargando el mapa';
   try {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
     skinLoad(); kcarLoad(); streetLoad(); realLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
-    const res = await fetch('data.json'); const data = await res.json();
+    const data = await loadData();
+    step = 'montando el pueblo';
     try { await cargarHistoria(); } catch (e) { histErr('historia', e.message); } // historia/*.yaml (bloque 28)
     $('load').textContent = 'Levantando casas…';
     await new Promise(r => setTimeout(r, 30));
@@ -12580,7 +12594,13 @@ async function boot() {
     updMoney(); setWanted(0); applyQuality();
     $('load').textContent = segs.length + ' tramos de calle · ' + blds.length + ' edificios';
     go.disabled = false; go.textContent = 'JUGAR';
-  } catch (e) { console.error(e); $('load').textContent = 'No se pudo cargar el pueblo: ' + e.message; }
+  } catch (e) {
+    console.error(e);
+    $('load').textContent = 'No se pudo cargar el pueblo (' + step + '): ' + ((e && e.message) || e);
+    $('install')?.classList.remove('on'); // en el iPhone, el aviso de instalar taparía el botón
+    go.disabled = false; go.textContent = 'REINTENTAR'; go.onclick = () => location.reload();
+    return;
+  }
   go.onclick = () => {
     S.name = ($('pname').value || '').trim().slice(0, 16); save(); $('pn').textContent = NM() === 'Tú' ? '' : NM();
     $('start').style.display = 'none'; running = true; initAudio();
