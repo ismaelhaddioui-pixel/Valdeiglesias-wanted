@@ -7,29 +7,11 @@
 // Con --movil se prueba como en un teléfono (pantalla táctil): el pueblo se guarda de otra forma en la memoria.
 // Opcional: CHROMIUM=/ruta/al/chromium para usar otro navegador.
 import { chromium } from '@playwright/test';
-import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
+import { REPO, servir } from './servidor.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
-
-const server = createServer(async (req, res) => {
-  try {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
-    let file = join(ROOT, path || 'index.html');
-    if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
-    const body = await readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
-    res.end(body);
-  } catch {
-    res.writeHead(404); res.end('no está');
-  }
-});
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const base = `http://127.0.0.1:${server.address().port}/`;
+const { server, base } = await servir();
 
 const problemas = [];
 const browser = await chromium.launch({
@@ -60,7 +42,7 @@ if (process.argv.includes('--lista')) {
       '## Personajes', '', 'En `quien:` va el id. Para ir a donde está un personaje, el sitio es `q_` + su id (por ejemplo `q_lola`).', '', '| id | nombre |', '| --- | --- |', ...chars.map((c) => fila(c.id, c.name)), '',
       '## Sitios', '', 'Para `ir:` y `banda:`. Los que empiezan por `d_` son puertas de locales.', '', '| id | nombre |', '| --- | --- |', ...poi.map((p) => fila(p.id, p.name)), ''].join('\n');
   });
-  await writeFile(join(ROOT, 'historia', 'LISTA.md'), L);
+  await writeFile(join(REPO, 'historia', 'LISTA.md'), L);
   paso('escrita historia/LISTA.md');
 }
 await page.evaluate(() => document.getElementById('go').click()); // sin esperar a «navegaciones»: tras pulsar, el juego ocupa el navegador un buen rato
