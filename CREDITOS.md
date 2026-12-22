@@ -19,7 +19,7 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - Barlow Condensed (Jeremy Tribby) y DM Serif Text (Colophon Foundry), SIL Open Font License 1.1, en `fuentes/` (solo letras latinas).
 
-- `lib/three-r188.min.js`: Three.js r188 con GLTFLoader y SkeletonUtils (licencia MIT), empaquetado con `npm run vendor:three`.
+- `lib/three-r188b.min.js`: Three.js r188 con GLTFLoader, MeshoptDecoder (meshoptimizer) y SkeletonUtils (licencia MIT), empaquetado con `npm run vendor:three`.
 
 ## Modelos de Said (propios)
 - `coches/said/`: Policía Local (europea y blanca y negra), deportivo negro, 4x4 de camuflaje, moto de campo, moto deportiva
