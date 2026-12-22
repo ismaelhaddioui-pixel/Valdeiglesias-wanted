@@ -73,8 +73,12 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     la Lola regala joyas (se venden en la Joyería Rubí), misión «Rebuscando con la Lola» con jefe final (`MIS_CONT`, la Bolsa Madre, con animación de cómo se transforma `updTrans40`),
     la Lola liándose con Paco Gorito o Paco Alexis (`LIO40`, Daperez da la pista en Pinchegram) y coleccionables con rareza, pista, radar y premios (`COL_EXTRA40`) ·
     41 Alimentación Lili abre hasta la 1 y vende tabaco; algunas noches (1:00–4:30) Lili vende en la puerta con la persiana bajada (`LILI41`):
-    si la pilla la Guardia Civil para 2 días, y a la 11.ª vez le precintan la tienda una semana (`S.lili`).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **42**: crea `buildBlock42()` (llámalo en `boot()`) y `updBlock42(dt)` (llámalo en `update(dt)`).
+    si la pilla la Guardia Civil para 2 días, y a la 11.ª vez le precintan la tienda una semana (`S.lili`) ·
+    42 el Campillo de la Calle del Rosario (`CAMP42`: fútbol Rosario FC contra Los Cristianos de 17:00 a 19:30 con apuestas, baloncesto de los gánsteres
+    de 20:00 a 23:30) y el parque de abajo (petanca y columpio gigante); Bar Araceli (Araceli la cotilla fuera, Antonio el camarero borde y tragaperras `slot42`);
+    más luz de noche; las llamadas sueltan el ratón sin pausar (Enter/Y contesta, N/Retroceso cuelga); `attachRest42` pega los locales que faltaban;
+    carteles de «Se vende» como pancartas de inmobiliaria (`propSigns42`) y música ambiente generada en la pausa (`PM42`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **43**: crea `buildBlock43()` (llámalo en `boot()`) y `updBlock43(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.

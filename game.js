@@ -2339,7 +2339,8 @@ function setupDoors() {
     g.position.set(p.x, y, p.z); scene.add(g); d.g = g;
   };
   mk('piso', 40.3623873, -4.4005111, 'Llamar a La Oficina', 'LLAMAR', () => enterRoom('piso'), 'LA OFICINA');
-  mk('lillos', 40.36221, -4.39955, "Entrar al Pub Lillo's (10 €)", 'ENTRAR', () => {
+  mk('lillos', 40.362716, -4.399174, // Calle del Pilar, al principio, entre la Hacienda La Coracera y el Bar Araceli
+    "Entrar al Pub Lillo's (10 €)", 'ENTRAR', () => {
     if (S.lillosPaid) return enterRoom('lillos');
     openDlg({ name: 'Pancho', text: 'Soy Pancho, el de la puerta. La entrada son 10 €, con consumición. ¿Pasas?', opts: [['Pagar 10 €', () => { if (S.money < 10) { $('dlgT').textContent = 'Sin dinero no entras, chaval.'; return; } S.money -= 10; updMoney(); S.lillosPaid = true; addItem('cerveza'); save(); closeDlg(); enterRoom('lillos'); }], ['Otro día', closeDlg]] });
   }, "PUB LILLO'S");
@@ -2348,7 +2349,7 @@ function setupDoors() {
   mk('burger', 40.3626285, -4.4029311, 'Pedir en Burguer El Castillo', 'PEDIR', () => openShop('burger'), 'BURGUER');
   mk('supeco', 40.3587, -4.3922, 'Comprar en el Carrefour', 'COMPRAR', () => openShop('supeco'), 'CARREFOUR');
   // neón del Lillo's en la calle
-  const lp = DOORS_POS.lillos, nn = textSprite("LILLO'S", 1.6, '#ff6ad5', 'rgba(25,0,35,.9)'); nn.position.set(lp.x, hgt(lp.x, lp.z) + 5, lp.z); scene.add(nn);
+  const lp = DOORS_POS.lillos, nn = textSprite("LILLO'S", 1.6, '#ff6ad5', 'rgba(25,0,35,.9)'); nn.position.set(lp.x, hgt(lp.x, lp.z) + 5, lp.z); scene.add(nn); { const dl = DOORS.find(q => q.id === 'lillos'); if (dl) dl.neon = nn; }
   setupDoors2();
 }
 function findInteract() {
@@ -2676,7 +2677,7 @@ function updDayNight(dt) {
   const dusk = clamp(1 - Math.abs(el) / .25, 0, 1);
   SUNDIR.set(Math.sin(ang) * .8, clamp(el, .18, .62), .38).normalize(); // sol nunca muy alto: sombras largas todo el día
   // con color real: más sol y menos luz de relleno = sombras con cuerpo
-  sun.intensity = (1.36 * day + .1 * nightK) * LI; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (.12 + .18 * day);
+  sun.intensity = (1.36 * day + .38 * nightK) * LI; renderer.toneMappingExposure = .7 + .22 * nightK; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (.42 - .12 * day); // de noche, más luz de relleno (luna y farolas)
   hemi.color.copy(tmpCol.set('#8fa6dd').lerp(col('#c6dcff'), day)); hemi.groundColor.copy(tmpCol.set('#4a4a5a').lerp(col('#6e5a3e'), day));
   const U = scene.userData.sky.material.uniforms;
   U.top.value.copy(C_NIGHT.top).lerp(C_DAY.top, day); U.mid.value.copy(C_NIGHT.mid).lerp(C_DAY.mid, day).lerp(C_DUSK, dusk * .55); U.bot.value.copy(C_NIGHT.bot).lerp(C_DAY.bot, day).lerp(C_DUSK, dusk * .35);
@@ -3349,7 +3350,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -8283,7 +8284,7 @@ const PLACES = [
   ['Restaurante Diamante Rojo', 40.361102, -4.403072, 'rest'], ['Hamburguesería Adaros', 40.361056, -4.400036, 'rest'], ['Coffee Fénix', 40.359358, -4.406472, 'bar'],
   ['Vinoteca Offerendus', 40.366662, -4.398402, 'bar'], ['Pak España Döner Kebab', 40.361094, -4.401315, 'rest'], ['El Tejar', 40.361159, -4.4033266, 'rest'],
   ['A Porta Gayola', 40.361046, -4.4027439, 'rest'], ['Casa Paco', 40.3611828, -4.400586, 'rest'], ['Bar Willy', 40.3615858, -4.3983702, 'bar'],
-  ['Rodo\'s', 40.3612858, -4.3983722, 'bar'], ['Augusto', 40.361595, -4.3982411, 'rest'], ['El Pijama', 40.3616836, -4.4034301, 'bar'], ['Bar David-Araceli', 40.3632075, -4.3990542, 'bar'],
+  ['Rodo\'s', 40.3612858, -4.3983722, 'bar'], ['Augusto', 40.361595, -4.3982411, 'rest'], ['El Pijama', 40.3616836, -4.4034301, 'bar'], ['Bar Araceli', 40.3632075, -4.3990542, 'bar'],
   ['Pastelería Dulces Caprichos', 40.363907, -4.398763, 'food'], ['Antojos de Laurita', 40.361263, -4.400288, 'food'], ['Serrano Chocolatería', 40.36217, -4.39982, 'food'],
   ['Supermercado Covirán', 40.36159, -4.39941, 'food'], ['La Despensa Express', 40.36163, -4.4008, 'food'], ['Alimentación Lili', 40.36343, -4.39967, 'food'],
   ['San Martín Natur', 40.36095, -4.40239, 'food'], ['Carnicería Justo', 40.36249, -4.39931, 'food'], ['La Playa Mini Super', 40.36108, -4.40276, 'food'],
@@ -11943,7 +11944,7 @@ function wallNear39(x, z, R, skip) {
 }
 function blockedAt39(x, z) { let hit = false; bGrid.each(x - 2, z - 2, x + 2, z + 2, b => { if (hit || b.top === undefined) return; const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; if (Math.abs(lx) < b.hw + .3 && Math.abs(lz) < b.hd + .3) hit = true; }); return hit; }
 function attachDoors39() {
-  const used = new Map(); // edificio -> puntos de la fachada ya ocupados
+  const used = ATTACH39.used = new Map(); // edificio -> puntos de la fachada ya ocupados
   const skipId = id => !id || /^(prop_|bus_|pena|carpa)/.test(id);
   const list = DOORS.filter(d => !d.room && d.g && !skipId(d.id) && d.x !== undefined);
   for (const d of list) {
@@ -11963,24 +11964,29 @@ function attachDoors39() {
     const px = wx + W.Nx * 1.1, pz = wz + W.Nz * 1.1;
     if (blockedAt39(px, pz)) continue;
     taken.push(pos); used.set(b, taken);
+    placeOnWall39(d, wx, wz, W.Nx, W.Nz, px, pz);
+  }
+}
+
+function placeOnWall39(d, wx, wz, Nx, Nz, px, pz) {
+  d.att39 = true;
     // puerta en la acera, pegada a la fachada
     d.x = px; d.z = pz; if (d.id) { DOORS_POS[d.id] = { x: px, z: pz }; const q = POI['d_' + d.id]; if (q) { q.x = px; q.z = pz; q.rp = DOORS_POS[d.id]; } const q2 = POI[d.id]; if (q2 && q2.rp) { q2.x = px; q2.z = pz; } }
-    const gy = hgt(px, pz), ry = Math.atan2(W.Nx, W.Nz);
+    const gy = hgt(px, pz), ry = Math.atan2(Nx, Nz);
     d.g.position.set(px, gy, pz);
     // el cartel pasa de flotar a estar colgado en la pared, encima de una puerta
     const sp = d.g.children.find(c => c.isSprite);
     if (sp) {
       d.g.remove(sp); const sw = Math.min(4.2, sp.scale.x * 1.05), sh = sw * (sp.scale.y / sp.scale.x);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: sp.material.map, transparent: true }));
-      m.position.set(wx + W.Nx * .07, gy + 2.55 + sh / 2, wz + W.Nz * .07); m.rotation.y = ry; scene.add(m); ATTACH39.signs.push(m);
+      m.position.set(wx + Nx * .07, gy + 2.55 + sh / 2, wz + Nz * .07); m.rotation.y = ry; scene.add(m); ATTACH39.signs.push(m);
     }
-    if (!NOFRONT40.has(d.id)) { const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), new THREE.MeshLambertMaterial({ map: frontTex40(kindOf40(d)) })); f.position.set(wx + W.Nx * .05, gy + 1.25, wz + W.Nz * .05); f.rotation.y = ry; scene.add(f); ATTACH39.n++; continue; }
+    if (!NOFRONT40.has(d.id)) { const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), new THREE.MeshLambertMaterial({ map: frontTex40(kindOf40(d)) })); f.position.set(wx + Nx * .05, gy + 1.25, wz + Nz * .05); f.rotation.y = ry; scene.add(f); ATTACH39.n++; return; }
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, .08), new THREE.MeshLambertMaterial({ color: 0x3b2a1e }));
-    door.position.set(wx + W.Nx * .04, gy + 1.15, wz + W.Nz * .04); door.rotation.y = ry; scene.add(door);
+    door.position.set(wx + Nx * .04, gy + 1.15, wz + Nz * .04); door.rotation.y = ry; scene.add(door);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.45, .05), new THREE.MeshLambertMaterial({ color: 0xd9d2c3 }));
-    frame.position.set(wx + W.Nx * .02, gy + 1.2, wz + W.Nz * .02); frame.rotation.y = ry; scene.add(frame);
-    ATTACH39.n++;
-  }
+    frame.position.set(wx + Nx * .02, gy + 1.2, wz + Nz * .02); frame.rotation.y = ry; scene.add(frame);
+  ATTACH39.n++;
 }
 
 // ---------- 3 · la casa de Mamelo ----------
@@ -12538,6 +12544,366 @@ function buildBlock41() {
 }
 function updBlock41(dt) { updLili41(dt); }
 
+// =====================================================================
+//  BLOQUE 42 · el Campillo de la Calle del Rosario (fútbol: Rosario FC
+//  contra Los Cristianos; baloncesto de los gánsteres) y parque con petanca
+//  y columpio gigante · Bar Araceli (Araceli la cotilla, Antonio el borde y
+//  la tragaperras) · más luz de noche · las llamadas no pausan
+// =====================================================================
+
+// ---------- 1 · el Campillo y el parque de abajo ----------
+const CAMP42 = { c: { x: 528, z: -90, hx: 23, hz: 14 }, p: { x: 538, z: -59, hx: 20, hz: 10 }, ply: [], ball: null, score: [0, 0], fut: false, bas: false, sb: null, gang: [], bb: null };
+function flatPlane42(cx, cz, w, d, tex, lift = .05) {
+  const g = new THREE.PlaneGeometry(w, d, Math.ceil(w / 3), Math.ceil(d / 3)); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hgt(cx + p.getX(i), cz + p.getZ(i)) + lift);
+  g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); m.position.set(cx, 0, cz); m.receiveShadow = true; scene.add(m); return m;
+}
+function buildCampillo42() {
+  const C = CAMP42.c, P = CAMP42.p, G = new GB();
+  // campo de tierra con césped gastado y las líneas
+  const pitch = canvasTex(512, 312, (g, w, h) => { g.fillStyle = '#6f8f3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(160,130,80,.35)' : 'rgba(60,100,40,.3)'; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 4; const x0 = 20, x1 = 330, y0 = 20, y1 = h - 20; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.beginPath(); g.moveTo((x0 + x1) / 2, y0); g.lineTo((x0 + x1) / 2, y1); g.stroke(); g.beginPath(); g.arc((x0 + x1) / 2, h / 2, 34, 0, 7); g.stroke();
+    g.strokeRect(x0, h / 2 - 50, 40, 100); g.strokeRect(x1 - 40, h / 2 - 50, 40, 100);
+    // pista de baloncesto al lado
+    g.fillStyle = '#b5523a'; g.fillRect(350, 20, w - 370, h - 40); g.strokeRect(350, 20, w - 370, h - 40); g.beginPath(); g.moveTo(350, h / 2); g.lineTo(w - 20, h / 2); g.stroke();
+    for (const yy of [20, h - 20]) { g.beginPath(); g.arc(350 + (w - 370) / 2, yy, 50, yy < h / 2 ? 0 : Math.PI, yy < h / 2 ? Math.PI : 0); g.stroke(); }
+  }, false);
+  flatPlane42(C.x, C.z, C.hx * 2, C.hz * 2, pitch);
+  // valla verde alrededor con hueco de entrada por la calle
+  for (let i = -C.hx; i <= C.hx; i += 3) for (const s of [-1, 1]) { const x = C.x + i, z = C.z + s * C.hz; G.box(x, hgt(x, z), z, .05, 2.2, .05, 1, 0, col('#2e5d32')); }
+  for (let i = -C.hz; i <= C.hz; i += 3) for (const s of [-1, 1]) { if (s < 0 && Math.abs(i) < 2.5) continue; const x = C.x + s * C.hx, z = C.z + i; G.box(x, hgt(x, z), z, .05, 2.2, .05, 1, 0, col('#2e5d32')); }
+  const fenceM = new THREE.MeshBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: .25, side: THREE.DoubleSide, depthWrite: false });
+  for (const [x, z, w, ry] of [[C.x, C.z - C.hz, C.hx * 2, 0], [C.x, C.z + C.hz, C.hx * 2, 0], [C.x + C.hx, C.z, C.hz * 2, Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.2), fenceM); m.position.set(x, hgt(x, z) + 1.1, z); m.rotation.y = ry; scene.add(m); }
+  // porterías (el campo va de oeste a este, en la parte izquierda)
+  const fL = C.x - C.hx + 1.2, fR = C.x - C.hx + 1.2 + 26.6, fz = C.z; CAMP42.f = { x0: fL, x1: fR, z: fz, hw: C.hz - 1.5 };
+  for (const gx of [fL, fR]) { const y = hgt(gx, fz); for (const s of [-1, 1]) G.box(gx, y, fz + s * 2.2, .07, 2.1, .07, 1, 0, col('#ffffff')); G.box(gx, y + 2.05, fz, .07, .07, 2.25, 1, 0, col('#ffffff')); }
+  // canastas (pista a la derecha, de norte a sur)
+  const bx = C.x + C.hx - 5.5; CAMP42.bk = { x: bx, z0: C.z - C.hz + 2, z1: C.z + C.hz - 2 };
+  for (const [z, s] of [[CAMP42.bk.z0, 1], [CAMP42.bk.z1, -1]]) { const y = hgt(bx, z); G.box(bx, y, z - s * .6, .08, 3.1, .08, 1, 0, col('#555')); G.box(bx, y + 2.9, z, .8, .6, .04, 1, 0, col('#fafafa')); const r = new THREE.Mesh(new THREE.TorusGeometry(.23, .02, 6, 16), new THREE.MeshBasicMaterial({ color: 0xff5722 })); r.rotation.x = Math.PI / 2; r.position.set(bx, y + 3.05, z + s * .3); scene.add(r); }
+  // banquillos y gradas pequeñas
+  for (const s of [-1, 1]) { const x = C.x - 6 + s * 5, z = C.z + C.hz - 1; G.box(x, hgt(x, z), z, 1.6, .45, .3, 1, 0, col('#8d6e63')); }
+  // el parque de abajo: petanca y un columpio gigante multifunción
+  const sand = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#d8c39a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = 'rgba(120,90,50,.25)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 1); } });
+  const pc = { x: P.x - 9, z: P.z - 3 }, L = 12, W = 3.5, py = hgt(pc.x, pc.z);
+  G.box(pc.x, py - .3, pc.z, L / 2 + .15, .38, W / 2 + .15, 1, 0, col('#6d4c2f')); G.box(pc.x, py - .3, pc.z, L / 2, .4, W / 2, 1, 0, col('#c8b48a'), col('#d6c49a'));
+  const court = { x: pc.x, z: pc.z, y: py + .1, L, W, main: false, x0: pc.x - L / 2 + 1 };
+  DOORS.push({ x: court.x0 - .6, z: court.z, r: 1.8, label: 'Echar una partida de petanca (5 €)', short: 'PETANCA', act: () => petMenu(court) });
+  // columpio gigante: pórtico de 6 columpios, tobogán, red para trepar y tirolina
+  const sx = P.x + 8, sz = P.z, sy = hgt(sx, sz), red = col('#d32f2f'), blu = col('#1976d2'), yel = col('#fbc02d');
+  flatPlane42(sx, sz, 16, 10, sand, .03);
+  for (const s of [-1, 1]) { G.box(sx - 6, sy, sz + s * 1.8, .1, 3.6, .1, 1, 0, red); G.box(sx + 6, sy, sz + s * 1.8, .1, 3.6, .1, 1, 0, red); }
+  G.box(sx, sy + 3.5, sz, 6.2, .12, .12, 1, 0, red);
+  for (let i = 0; i < 6; i++) { const x = sx - 5 + i * 2; G.box(x - .25, sy + .55, sz, .02, 2.95, .02, 1, 0, col('#9e9e9e')); G.box(x + .25, sy + .55, sz, .02, 2.95, .02, 1, 0, col('#9e9e9e')); G.box(x, sy + .5, sz, .32, .05, .2, 1, 0, i % 2 ? blu : yel); }
+  G.box(sx + 8.5, sy, sz - 3, 1, 2, 1, 1, 0, blu); G.box(sx + 8.5, sy + 2, sz - 3, 1.1, .1, 1.1, 1, 0, yel); // torre
+  for (let k = 0; k < 8; k++) G.box(sx + 8.5, sy + 2 - k * .25, sz - 1.5 + k * .4, .45, .06, .25, 1, 0, yel); // tobogán
+  for (let k = 0; k < 5; k++) G.box(sx + 7.3, sy + .3 + k * .4, sz - 3, .02, .02, .6, 1, 0, col('#5d4037')); // red de trepar
+  CAMP42.swing = { x: sx, z: sz, y: sy };
+  DOORS.push({ x: sx, z: sz + 1.2, r: 2.2, label: 'Montarte en el columpio gigante', short: 'COLUMPIO', act: swing42 });
+  addMesh(G, matV);
+  const sp1 = textSprite('EL CAMPILLO · Calle del Rosario', 1, '#fff', 'rgba(30,90,40,.9)'); board42(sp1.material.map, sp1.scale.x / sp1.scale.y, C.x - C.hx - 1.5, C.z - 5, Math.PI / 2, 3.4);
+  POI.campillo = { id: 'campillo', name: 'El Campillo (Calle del Rosario)', x: C.x, z: C.z, kind: 'park', rp: roadPointNear({ x: C.x - C.hx, z: C.z }) };
+  POI.parqueRosario = { id: 'parqueRosario', name: 'Parque del Rosario (petanca y columpios)', x: P.x, z: P.z, kind: 'park', rp: roadPointNear(P) };
+  // marcador
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; CAMP42.sbC = cv; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  CAMP42.sb = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false })); CAMP42.sb.scale.set(7, 1.3, 1); CAMP42.sb.position.set((fL + fR) / 2, hgt(C.x, C.z - C.hz) + 4.5, C.z - C.hz); CAMP42.sb.visible = false; scene.add(CAMP42.sb);
+  // apuesta en la banda
+  DOORS.push({ x: (fL + fR) / 2, z: C.z + C.hz - 1.5, r: 2.5, get label() { return CAMP42.fut ? 'Ver el partido · apostar' : 'Campo del Campillo (partido por las tardes)'; }, short: 'PARTIDO', act: matchDlg42 });
+}
+function drawScore42(txt) { const c = CAMP42.sbC, g = c.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#ffeb3b'; g.font = 'bold 44px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.fillText(txt, c.width / 2, 64); CAMP42.sb.material.map.needsUpdate = true; }
+function swing42() {
+  if (player.car) return; const S0 = CAMP42.swing, x = S0.x - 1, z = S0.z; let t = 0;
+  hint('¡A columpiarse! (como cuando tenías 8 años)', 2.5);
+  const id = setInterval(() => { t += .05; const a = Math.sin(t * 2.6) * Math.min(1, t / 2) * .9; player.x = x; player.z = z + Math.sin(a) * 2.6; player.y = S0.y + .5 + (1 - Math.cos(a)) * 2.6; player.vy = 0; if (t > 7) { clearInterval(id); player.y = hgt(x, z + 1.5); player.z = z + 1.5; S.hp = Math.min(100, S.hp + 5); hint('Te bajas mareado pero feliz (+5 de vida)', 2.5); } }, 50);
+}
+// ---- partido de fútbol: Rosario FC contra Los Cristianos (por las tardes) ----
+const TEAMS42 = [{ n: 'ROSARIO FC', sh: '#1565c0', pa: '#0d47a1' }, { n: 'LOS CRISTIANOS', sh: '#f5f5f5', pa: '#c62828' }];
+function matchOn42() { const h = gHour(); return h >= 17 && h < 19.5; }
+function basketOn42() { const h = gHour(); return h >= 20 && h < 23.5; }
+function startMatch42() {
+  const F = CAMP42.f; CAMP42.score = [0, 0]; CAMP42.fut = true; CAMP42.ply = [];
+  for (let t = 0; t < 2; t++) for (let i = 0; i < 5; i++) {
+    const g = personMesh(TEAMS42[t].sh, pickM(SKINS), TEAMS42[t].pa, pickM(['#2b1d14', '#111', '#6b4423'])); scene.add(g);
+    const side = t ? 1 : -1, hx = (F.x0 + F.x1) / 2 + side * [10, 6, 6, 2, 2][i], hz = F.z + [0, -4, 4, -5, 5][i];
+    CAMP42.ply.push({ g, t, i, x: hx, z: hz, hx, hz, ph: Math.random() * 6 });
+  }
+  const b = new THREE.Mesh(new THREE.SphereGeometry(.17, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); scene.add(b);
+  CAMP42.ball = { m: b, x: (F.x0 + F.x1) / 2, z: F.z, vx: 0, vz: 0 }; CAMP42.sb.visible = true; drawScore42('ROSARIO FC 0 - 0 LOS CRISTIANOS');
+  if (Math.hypot(player.x - F.x0, player.z - F.z) < 120) hint('Empieza el partido en el Campillo: Rosario FC contra Los Cristianos', 3.5);
+}
+function endMatch42() {
+  const [a, b] = CAMP42.score, near = Math.hypot(player.x - CAMP42.c.x, player.z - CAMP42.c.z) < 120;
+  for (const p of CAMP42.ply) scene.remove(p.g); if (CAMP42.ball) scene.remove(CAMP42.ball.m); CAMP42.ply = []; CAMP42.ball = null; CAMP42.fut = false;
+  const res = a > b ? 0 : b > a ? 1 : -1;
+  if (near) banner('FINAL EN EL CAMPILLO', `Rosario FC ${a} - ${b} Los Cristianos`, 3.5);
+  if (S.bet42 && S.bet42.d === S.dayN) { const w = S.bet42.t === res ? 40 : res < 0 ? 20 : 0; if (w) { S.money += w; updMoney(); } hint(w === 40 ? `Ganas la apuesta: +40 €` : w ? 'Empate: te devuelven los 20 €' : 'Pierdes la apuesta del partido', 3.5); S.bet42 = null; save(); }
+  setTimeout(() => { if (!CAMP42.fut) CAMP42.sb.visible = false; }, 60000);
+}
+function matchDlg42() {
+  if (!CAMP42.fut) return dlgPlain('El Campillo', 'Por las tardes (17:00–19:30) juegan el Rosario FC contra Los Cristianos. Por la noche vienen los gánsteres a echar unas canastas.');
+  const can = gHour() < 17.75 && !(S.bet42 && S.bet42.d === S.dayN);
+  openDlg({ name: 'Partido en el Campillo', text: `Rosario FC ${CAMP42.score[0]} - ${CAMP42.score[1]} Los Cristianos. ` + (can ? 'Un señor con gorra recoge apuestas: 20 €, y si aciertas te llevas 40.' : 'Las apuestas se cerraron al empezar el partido.'),
+    opts: can ? [['20 € al Rosario FC', () => bet42(0)], ['20 € a Los Cristianos', () => bet42(1)], ['Solo mirar', closeDlg]] : [['Seguir mirando', closeDlg]] });
+}
+function bet42(t) { if (S.money < 20) return dlgText('El de la gorra', 'Sin 20 € no hay apuesta, chaval.'); S.money -= 20; updMoney(); S.bet42 = { t, d: S.dayN }; save(); dlgText('El de la gorra', `Apuntado: 20 € a ${TEAMS42[t].n}. Que no se te olvide que yo nunca pierdo.`); }
+function updMatch42(dt) {
+  const F = CAMP42.f, B = CAMP42.ball; if (!B) return;
+  const near = Math.hypot(player.x - F.x0, player.z - F.z) < 160; if (!near && Math.random() > .1) return;
+  // balón
+  B.x += B.vx * dt; B.z += B.vz * dt; const fr = Math.exp(-1.3 * dt); B.vx *= fr; B.vz *= fr;
+  if (Math.abs(B.z - F.z) > F.hw) { B.z = F.z + Math.sign(B.z - F.z) * F.hw; B.vz *= -.6; }
+  if (B.x < F.x0 || B.x > F.x1) {
+    if (Math.abs(B.z - F.z) < 2.2) { const sc = B.x > F.x1 ? 0 : 1; CAMP42.score[sc]++; drawScore42(`ROSARIO FC ${CAMP42.score[0]} - ${CAMP42.score[1]} LOS CRISTIANOS`); if (near && Math.hypot(player.x - F.x0, player.z - F.z) < 60) hint(`¡GOOOL de ${TEAMS42[sc].n === 'ROSARIO FC' ? 'Rosario FC' : 'Los Cristianos'}!`, 2.5); if (S.snd && near) beep(660, .3, 'triangle', .05); B.x = (F.x0 + F.x1) / 2; B.z = F.z; B.vx = B.vz = 0; }
+    else { B.x = clamp(B.x, F.x0, F.x1); B.vx *= -.5; }
+  }
+  B.m.position.set(B.x, hgt(B.x, B.z) + .17, B.z);
+  // jugadores: el más cercano de cada equipo va a por el balón, el resto se coloca
+  for (const t of [0, 1]) {
+    const tp = CAMP42.ply.filter(p => p.t === t); let best = null, bd = 1e9; for (const p of tp) { const d = Math.hypot(p.x - B.x, p.z - B.z); if (d < bd) { bd = d; best = p; } }
+    for (const p of tp) {
+      let tx, tz; if (p === best) { tx = B.x; tz = B.z; } else { tx = p.hx + (B.x - (F.x0 + F.x1) / 2) * .5; tz = p.hz + (B.z - F.z) * .3; }
+      const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), sp = p === best ? 5.2 : 3.2;
+      if (d > .3) { p.x += dx / d * Math.min(d, sp * dt); p.z += dz / d * Math.min(d, sp * dt); p.ph += dt * 9; animWalk(p.g, p.ph, .7); p.g.rotation.y = Math.atan2(dx, dz); }
+      if (p === best && d < .7) { const gx = t === 0 ? F.x1 + 1 : F.x0 - 1, a = Math.atan2(F.z + mr(-3, 3) - B.z, gx - B.x), v = mr(7, 13); B.vx = Math.cos(a) * v; B.vz = Math.sin(a) * v; }
+      p.g.position.set(p.x, hgt(p.x, p.z), p.z);
+    }
+  }
+}
+// ---- baloncesto de los gánsteres (por la noche) ----
+function startBasket42() {
+  const K = CAMP42.bk; CAMP42.bas = true; CAMP42.gang = [];
+  for (let i = 0; i < 4; i++) { const g = personMesh(pickM(['#111', '#212121', '#b71c1c', '#311b92']), pickM(SKINS), '#111', '#111', {}); scene.add(g); CAMP42.gang.push({ g, x: K.x + mr(-3, 3), z: (K.z0 + K.z1) / 2 + mr(-5, 5), ph: Math.random() * 6 }); }
+  const b = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshLambertMaterial({ color: 0xff7043 })); scene.add(b);
+  CAMP42.bb = { m: b, hold: 0, t: 0, fly: null };
+  
+}
+function endBasket42() { for (const p of CAMP42.gang) scene.remove(p.g); if (CAMP42.bb) scene.remove(CAMP42.bb.m); CAMP42.gang = []; CAMP42.bb = null; CAMP42.bas = false; }
+function updBasket42(dt) {
+  const K = CAMP42.bk, BB = CAMP42.bb; if (!BB || Math.hypot(player.x - K.x, player.z - (K.z0 + K.z1) / 2) > 140) return;
+  const holder = CAMP42.gang[BB.hold];
+  for (const [i, p] of CAMP42.gang.entries()) {
+    const goalZ = (i % 2 ? K.z0 : K.z1); let tx, tz;
+    if (p === holder && !BB.fly) { tx = K.x + Math.sin(BB.t + i) * 1.5; tz = goalZ + (goalZ < K.z1 ? 3 : -3); } else { tx = K.x + Math.sin(BB.t * .7 + i * 2) * 3; tz = (K.z0 + K.z1) / 2 + Math.cos(BB.t * .5 + i) * 6; }
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d > .3) { p.x += dx / d * Math.min(d, 3.5 * dt); p.z += dz / d * Math.min(d, 3.5 * dt); p.ph += dt * 8; animWalk(p.g, p.ph, .6); p.g.rotation.y = Math.atan2(dx, dz); }
+    p.g.position.set(p.x, hgt(p.x, p.z), p.z);
+  }
+  BB.t += dt;
+  if (BB.fly) { const f = BB.fly; f.k += dt / 1.1; const k = Math.min(1, f.k); BB.m.position.set(lerp(f.a.x, f.b.x, k), lerp(f.a.y, f.b.y, k) + Math.sin(k * Math.PI) * 2.2, lerp(f.a.z, f.b.z, k)); if (k >= 1) { BB.fly = null; BB.hold = (BB.hold + 1) % CAMP42.gang.length; if (f.in && S.snd && Math.hypot(player.x - K.x, player.z - f.b.z) < 25) beep(880, .08, 'sine', .04); } return; }
+  const y = hgt(holder.x, holder.z); BB.m.position.set(holder.x + .3, y + .35 + Math.abs(Math.sin(BB.t * 9)) * .6, holder.z);
+  const goalZ = (BB.hold % 2 ? K.z0 : K.z1);
+  if (Math.abs(holder.z - goalZ) < 3.5 && Math.random() < dt * .8) { const inn = Math.random() < .55, s = goalZ < K.z1 ? 1 : -1; BB.fly = { k: 0, in: inn, a: BB.m.position.clone(), b: new THREE.Vector3(K.x + (inn ? 0 : mr(-.6, .6)), hgt(K.x, goalZ) + 3.05, goalZ + s * .3) }; }
+}
+function updCampillo42(dt) {
+  if (matchOn42() !== CAMP42.fut) matchOn42() ? startMatch42() : endMatch42();
+  if (basketOn42() !== CAMP42.bas) basketOn42() ? startBasket42() : endBasket42();
+  updMatch42(dt); updBasket42(dt);
+}
+
+// ---------- 2 · Bar Araceli: Araceli la cotilla en la puerta, Antonio el borde dentro y la tragaperras ----------
+const ARA42 = { q: ['¿Y tú con quién andas ahora? Que te he visto con una muchacha… ¿o era un muchacho?', '¿Es verdad que Mamelo tiene un simulador de coches? ¿Y de dónde saca el dinero ese, eh?', '¿Tú sabes algo de lo de la Lola con el Gorito? A mí me lo puedes contar, que yo no se lo digo a nadie.', '¿Cuánto ganas tú? No, no, por curiosidad nada más.', '¿Y tu madre qué tal? ¿Sigue con lo de la rodilla? ¿Y tu padre dónde trabaja ahora?', '¿Es cierto que en la Nave de Dani Bao se hacen cosas raras? Cuéntame, cuéntame.'] };
+function araceliSetup42() {
+  const p = PLACE_DOORS.find(q => q.n === 'Bar Araceli'); const d = p && DOORS_POS[p.id]; if (!d) return;
+  const c = mkChar({ id: 'araceli', name: 'Araceli', x: d.x + 1.3, z: d.z + .8, look: ['#7b5c8a', '#e8c4a8', '#37474f', '#cfcfcf'],
+    lines: ['¡Hombre! ¿Tú de quién eres? ¿De los de la calle Real o de los del Barrio?', 'Pasa, pasa, que dentro está Antonio. No le hagas caso, que es así de simpático.', 'Yo aquí sentada me entero de todo, ¿eh? De todo.'],
+    extra: () => [['Charlar con Araceli', araceliTalk42]] });
+  if (c) { c.g.scale.set(1.45, 1, 1.4); c.nextWp = cc => ({ x: cc.hx + mr(-.5, .5), z: cc.hz + mr(-.3, .3) }); }
+}
+function araceliTalk42() {
+  const q = pickM(ARA42.q);
+  openDlg({ name: 'Araceli', text: q, opts: [
+    ['Contarle algo', () => { const tip = (S.araTip !== S.dayN) && araTip42(); S.araTip = S.dayN; save(); dlgText('Araceli', '¡Ay, lo sabía! Esto no se lo digo a nadie… (se lo va a decir a todo el pueblo). ' + (tip ? 'Y por cierto, como tú me cuentas, yo te cuento: ' + tip : 'Hoy ya no sé nada más, hijo.')); pgPost('daperez', 'Me dicen fuentes del Bar Araceli que… bueno, ya os enteraréis. 👀', 'story'); }],
+    ['Mentirle descaradamente', () => { dlgText('Araceli', '¿¡Que el alcalde se ha comprado un yate!? ¡Madre mía! Esto lo sabe mañana medio pueblo.'); S.fame += 5; }],
+    ['Pasar de ella', () => dlgText('Araceli', '¡Uy, qué misterioso! Ya me enteraré, ya. Yo siempre me entero.')] ] });
+}
+function araTip42() {
+  const left = COLS.filter(q => !(S.col && S.col[q.id]) && q.pista);
+  const tips = [];
+  if (left.length) tips.push('dicen que ' + pickM(left).pista.charAt(0).toLowerCase() + pickM(left).pista.slice(1));
+  if (S.lili && !(S.lili.closed > S.dayN)) tips.push('esta noche igual la Lili vende con la persiana bajada, a partir de la una.');
+  tips.push('por las tardes en el Campillo juegan el Rosario FC y Los Cristianos, y hay uno con gorra que acepta apuestas.');
+  return pickM(tips);
+}
+const ANT42 = ['¿Qué quieres? Rápido, que no tengo todo el día.', 'Aquí no se fía. Ni a ti ni a tu madre.', 'Si vas a pedir un café con leche de avena, la puerta está ahí.', 'No, no tenemos wifi. Habla con la gente, como antes.', '¿Otra vez tú? Madre mía.', 'La tragaperras se come el dinero. Igual que tú mi paciencia.'];
+function hookAntonio42() {
+  const o = placeTalk;
+  placeTalk = function (k) {
+    const p = CUR_PLACE; if (!(p && p.n === 'Bar Araceli' && k === 'bar')) return o(k);
+    openDlg({ name: 'Antonio (camarero)', text: pickM(ANT42), opts: [
+      ['Pedir algo', () => { SHOPS.place = { t: 'Bar Araceli', sub: 'Te atiende Antonio (de mala gana)', items: ['cafe', 'cana', 'cerveza', 'chupito', 'refresco', 'agua', 'bocata', 'patatas', 'tabaco'].filter(i => ITEMS[i]) }; openShop('place'); }],
+      ['Jugar a la tragaperras (1 €)', () => { closeDlg(); slot42(); }],
+      ['Decirle que es un borde', () => dlgText('Antonio', pickM(['Y tú un pesado. Estamos empatados.', 'Gracias. Me esfuerzo mucho.', 'Pues no vengas.']))],
+      ['Pegarle', () => dlgText('', 'Cierras el puño… te dan muchas ganas… pero respiras hondo y no lo haces. Araceli te está mirando desde la puerta.')],
+      ['Nada', closeDlg]] });
+  };
+}
+// tragaperras del bar
+function slot42() {
+  const SYM = ['🍒', '🍋', '🔔', '⭐', '7️⃣', '🍉'], PAY = { '7️⃣': 50, '⭐': 20, '🔔': 10, '🍉': 6, '🍋': 5, '🍒': 4 };
+  mgStart('Tragaperras del Bar Araceli', {
+    init() { Object.assign(this, { r: [mr(0, 6), mr(0, 6), mr(0, 6)], spin: [0, 0, 0], v: [0, 0, 0], msg: '1 € por tirada. Tres iguales: premio. Dos cerezas: 2 €.', win: 0 });
+      $('m8Ctl').innerHTML = '<button id="slGo">TIRAR (1 €)</button>'; $('slGo').onclick = () => this.pull(); this.key = (k, dn) => { if (dn && (k === 'Space' || k === 'Enter')) this.pull(); };
+      $('m8M').textContent = 'Antonio: «Esa máquina no da premios desde 2009.»'; },
+    pull() { if (this.spin.some(s => s > 0)) return; if (S.money < 1) { this.msg = 'No te queda ni un euro.'; return; } S.money -= 1; updMoney(); this.spin = [1.2, 1.7, 2.2]; this.v = [18, 18, 18]; this.msg = '…'; if (S.snd) beep(300, .1, 'square', .04); },
+    step(dt) {
+      let stopped = 0; for (let i = 0; i < 3; i++) { if (this.spin[i] > 0) { this.spin[i] -= dt; this.r[i] = (this.r[i] + this.v[i] * dt) % SYM.length; if (this.spin[i] <= 0) { this.spin[i] = 0; this.r[i] = Math.floor(Math.random() * SYM.length); stopped++; if (S.snd) beep(200 + i * 80, .06, 'square', .04); } } }
+      if (stopped && this.spin.every(s => s === 0) && this.msg === '…') {
+        const s = this.r.map(i => SYM[Math.floor(i)]); let w = 0;
+        if (s[0] === s[1] && s[1] === s[2]) w = PAY[s[0]]; else if (s.filter(x => x === '🍒').length === 2) w = 2;
+        if (w) { S.money += w; updMoney(); this.msg = `¡PREMIO! +${w} €`; if (S.snd) beep(880, .4, 'triangle', .06); } else this.msg = pickM(['Nada. Antonio sonríe por primera vez en años.', 'Casi…', 'Otra vez será.']);
+        save();
+      }
+    },
+    draw(g, w, h) {
+      g.fillStyle = '#4a0d0d'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd54f'; g.font = `bold ${h * .08}px "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.fillText('★ SUPER FRUTAS ★', w / 2, h * .14);
+      const bw = Math.min(w * .25, h * .4); for (let i = 0; i < 3; i++) { const x = w / 2 + (i - 1) * bw * 1.1; g.fillStyle = '#fff'; g.fillRect(x - bw / 2, h * .25, bw, bw * 1.1); g.font = `${bw * .6}px sans-serif`; g.textBaseline = 'middle';
+        const k = this.r[i], a = SYM[Math.floor(k) % SYM.length], b = SYM[(Math.floor(k) + 1) % SYM.length], off = (k % 1) * bw * .7;
+        g.save(); g.beginPath(); g.rect(x - bw / 2, h * .25, bw, bw * 1.1); g.clip(); g.fillText(a, x, h * .25 + bw * .55 + off); if (this.spin[i] > 0) g.fillText(b, x, h * .25 + bw * .55 + off - bw * .7); g.restore(); }
+      g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `bold ${h * .06}px "Barlow Condensed", sans-serif`; g.fillText(this.msg, w / 2, h * .88); g.fillText(`Dinero: ${S.money} €`, w / 2, h * .96);
+    },
+    done() { save(); },
+  });
+}
+function slotMachine42() {
+  const R = ROOMS.tpl_bar; if (!R) return; const G = new GB(), x = R.ox + 4.3, z = R.oz - 2.6, y = IY;
+  G.box(x, y, z, .35, 1.6, .3, 1, 0, col('#b71c1c'), col('#7f0000')); G.box(x, y + 1.6, z, .38, .25, .32, 1, 0, col('#ffd54f'));
+  addMesh(G, matV); const sc = new THREE.Mesh(new THREE.PlaneGeometry(.55, .4), new THREE.MeshBasicMaterial({ color: 0x29b6f6 })); sc.position.set(x - .36, y + 1.15, z); sc.rotation.y = -Math.PI / 2; scene.add(sc);
+  DOORS.push({ room: 'tpl_bar', x: x - .9, z, r: 1.2, label: 'Tragaperras (1 €)', short: 'JUGAR', act: slot42 });
+}
+
+// ---------- 3 · las llamadas no pausan y se contestan con el teclado ----------
+function hookCalls42() {
+  const vis = id => { const e = $(id); return !!(e && e.style.display !== 'none' && e.style.display !== '' && e.offsetParent !== null); };
+  const callOn = () => vis('call35') || vis('call36');
+  const oCP = canPause; canPause = () => oCP() && !callOn();
+  let was = false;
+  setInterval(() => {
+    const on = callOn();
+    if (on && !was && document.pointerLockElement) document.exitPointerLock(); // suelta el ratón para contestar, sin pausar
+    if (!on && was && !TOUCH && running && !uiOpen() && !isPaused()) relockSoon();
+    was = on;
+  }, 150);
+  addEventListener('keydown', e => {
+    if (!callOn()) return; const el = vis('call36') ? $('call36') : $('call35'), bs = el ? [...el.querySelectorAll('button')] : []; if (!bs.length) return;
+    if (e.code === 'Enter' || e.code === 'KeyY') { e.preventDefault(); bs[0].click(); }
+    else if (e.code === 'Backspace' || e.code === 'KeyN') { e.preventDefault(); bs[bs.length - 1].click(); }
+  });
+}
+
+// ---------- 4 · los locales que aún quedaban en mitad de la calle ----------
+function attachRest42() {
+  const skipId = id => !id || /^(prop_|bus_|pena|carpa)/.test(id);
+  for (const d of DOORS) {
+    if (d.room || !d.g || skipId(d.id) || d.att39 || d.x === undefined) continue;
+    const cands = []; bGrid.each(d.x - 40, d.z - 40, d.x + 40, d.z + 40, b => { if (b.top === undefined || b.hw < 1.5 || b.hd < 1.5) return; cands.push(b); });
+    let done = false;
+    for (const b of cands.sort((p, q) => Math.hypot(p.x - d.x, p.z - d.z) - Math.hypot(q.x - d.x, q.z - d.z))) {
+      const W = wallNear39(d.x, d.z, 45, q => q !== b); if (!W) continue;
+      const taken = ATTACH39.used.get(b) || [], along = W.nx ? 'lz' : 'lx', lim = (W.nx ? b.hd : b.hw) - .9;
+      for (let off = 0; off <= lim * 2 && !done; off += 1.6) for (const sg of [1, -1]) {
+        const v = W[along] + sg * off; if (Math.abs(v) > lim || taken.some(t => Math.abs(t - v) < 3.2)) continue;
+        const lx = W.nx ? W.lx : v, lz = W.nx ? v : W.lz, wx = b.x + lx * b.c - lz * b.s, wz = b.z + lx * b.s + lz * b.c, px = wx + W.Nx * 1.1, pz = wz + W.Nz * 1.1;
+        if (blockedAt39(px, pz)) continue;
+        taken.push(v); ATTACH39.used.set(b, taken); placeOnWall39(d, wx, wz, W.Nx, W.Nz, px, pz); done = true; break;
+      }
+      if (done) break;
+    }
+  }
+}
+
+
+// ---------- 5 · carteles de «Se vende» como carteles promocionales, no flotando ----------
+function board42(map, aspect, x, z, ry, w = 2.6) {
+  const h = w / aspect, y = hgt(x, z), G = new GB(), c = Math.cos(ry), s = Math.sin(ry);
+  for (const k of [-1, 1]) G.box(x + c * k * (w / 2 - .1), y, z - s * k * (w / 2 - .1), .05, 1.4 + h, .05, 1, 0, col('#4a4a4a'));
+  addMesh(G, matV);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(w + .12, h + .12, .06), new THREE.MeshLambertMaterial({ color: 0x263238 })); back.position.set(x, y + 1.4 + h / 2, z); back.rotation.y = ry; scene.add(back);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, transparent: true })); m.position.set(x + Math.sin(ry) * .04, y + 1.4 + h / 2, z + Math.cos(ry) * .04); m.rotation.y = ry; scene.add(m);
+  const m2 = m.clone(); m2.rotation.y = ry + Math.PI; m2.position.set(x - Math.sin(ry) * .04, m.position.y, z - Math.cos(ry) * .04); scene.add(m2);
+  return [m, m2];
+}
+function propSigns42() {
+  for (const pr of PROPS) {
+    const mk = propMk[pr.id]; if (!mk) continue; const d = DOORS.find(q => q.id === 'prop_' + pr.id);
+    if (pr.kind !== 'garaje') {
+      const W = wallNear39(pr.x, pr.z, 22);
+      if (W && !blockedAt39(W.wx + W.Nx * 1.1, W.wz + W.Nz * 1.1)) {
+        const px = W.wx + W.Nx * 1.1, pz = W.wz + W.Nz * 1.1, ry = Math.atan2(W.Nx, W.Nz);
+        pr.x = px; pr.z = pz; mk.g.position.set(px, hgt(px, pz), pz); for (const ch of mk.g.children) if (!ch.isSprite && ch.geometry && ch.geometry.type !== 'TorusGeometry') ch.visible = false;
+        if (d) { d.x = px; d.z = pz; }
+        // pancarta de inmobiliaria colgada de la fachada (como en los balcones)
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1), new THREE.MeshBasicMaterial({ transparent: true })); p.position.set(W.wx + W.Nx * .06, hgt(px, pz) + 3.1, W.wz + W.Nz * .06); p.rotation.y = ry; scene.add(p); mk.poster = [p];
+        continue;
+      }
+    }
+    // garajes (y los que no tienen pared cerca): cartel promocional de pie, a un lado
+    const ry = Math.random() * 6.28, sx = pr.x + Math.cos(ry) * 2.6, sz = pr.z - Math.sin(ry) * 2.6;
+    for (const ch of mk.g.children) if (!ch.isSprite && ch.geometry && ch.geometry.type !== 'TorusGeometry') ch.visible = false;
+    mk.poster = board42(null, 1.6, sx, sz, ry, 1.8);
+  }
+  const o = refreshProp;
+  refreshProp = pr => { o(pr); const mk = propMk[pr.id]; if (!mk || !mk.poster || !mk.sp) return; mk.sp.visible = false;
+    const own = S.props[pr.id], c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 160); g.fillStyle = own ? '#27ae60' : '#d32f2f'; g.fillRect(0, 0, 256, 62);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 44px "Barlow Condensed", sans-serif'; g.fillText(own ? (pr.kind === 'casa' ? 'TU CASA' : pr.kind === 'garaje' ? 'TU GARAJE' : 'TU NEGOCIO') : (pr.kind === 'garaje' ? 'SE VENDE GARAJE' : 'SE VENDE'), 128, 46);
+    g.fillStyle = '#222'; g.font = 'bold 22px "Barlow Condensed", sans-serif'; g.fillText(pr.name.slice(0, 26), 128, 92);
+    if (!own) { g.fillStyle = '#d32f2f'; g.font = 'bold 30px "Barlow Condensed", sans-serif'; g.fillText(pr.price.toLocaleString('es-ES') + ' €', 128, 126); }
+    g.fillStyle = '#555'; g.font = '15px "Barlow Condensed", sans-serif'; g.fillText('Inmobiliaria Hogares · San Martín', 128, 151); g.strokeStyle = '#999'; g.lineWidth = 4; g.strokeRect(2, 2, 252, 156);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    for (const m of mk.poster) { if (m.material.map) m.material.map.dispose(); m.material.map = t; m.material.needsUpdate = true; m.scale.y = (m.geometry.parameters.width / 1.6) / m.geometry.parameters.height; } };
+  for (const pr of PROPS) refreshProp(pr);
+}
+
+// ---------- 6 · música ambiente en la pausa (en vez de los ruidos de fondo) ----------
+const PM42 = { on: false, nodes: [], t: null, out: null };
+const PM_PROG42 = [[[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 66]], [[50, 53, 57, 60], [46, 50, 53, 57], [43, 47, 50, 53], [45, 48, 52, 55]], [[52, 55, 59, 62], [48, 52, 55, 59], [55, 59, 62, 64], [50, 54, 57, 61]], [[55, 58, 62, 65], [51, 55, 58, 62], [53, 57, 60, 64], [48, 51, 55, 58]]];
+function pmStart42() {
+  if (PM42.on || !AC || !S.snd) return; PM42.on = true;
+  try { if (AC.state === 'suspended') AC.resume(); } catch (e) { }
+  // silencia los bucles del juego (motor, grillos, lluvia…) y la música del bar
+  for (const k in SND.loops) { const l = SND.loops[k]; if (l && l.g) l.g.gain.setTargetAtTime(0, AC.currentTime, .2); }
+  try { barAudio.pause(); } catch (e) { }
+  const out = AC.createGain(); out.gain.value = 0; out.gain.setTargetAtTime(.22, AC.currentTime, 1.5);
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+  const dl = AC.createDelay(1.5), fb = AC.createGain(); dl.delayTime.value = .48; fb.gain.value = .42; dl.connect(fb); fb.connect(dl);
+  lp.connect(out); lp.connect(dl); dl.connect(out); out.connect(AC.destination); PM42.out = out; PM42.lp = lp;
+  PM42.prog = pickM(PM_PROG42); PM42.i = 0; PM42.tr = Math.floor(mr(-3, 3)); pmChord42(); PM42.t = setInterval(pmChord42, 7000);
+  PM42.bell = setInterval(() => { if (!PM42.on || Math.random() < .35) return; const ch = PM42.prog[PM42.i % 4]; pmNote42(pickM(ch) + 12 + PM42.tr + (Math.random() < .5 ? 12 : 0), 'sine', .06, 2.5, .02); }, 900);
+}
+const mtof42 = m => 440 * Math.pow(2, (m - 69) / 12);
+function pmNote42(m, type, vol, dur, att) {
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = mtof42(m); o.detune.value = mr(-7, 7);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.setTargetAtTime(0, t + dur * .6, dur * .25);
+  o.connect(g); g.connect(PM42.lp); o.start(t); o.stop(t + dur * 1.8); PM42.nodes.push(o);
+}
+function pmChord42() {
+  if (!PM42.on) return;
+  // cada 4 acordes puede cambiar de progresión o de tono, para que no se repita
+  if (PM42.i > 0 && PM42.i % 4 === 0 && Math.random() < .5) { PM42.prog = pickM(PM_PROG42); PM42.tr = Math.floor(mr(-4, 4)); }
+  const ch = PM42.prog[PM42.i % 4]; PM42.i++;
+  for (const n of ch) { pmNote42(n + PM42.tr, 'triangle', .035, 8, 2.2); pmNote42(n + PM42.tr + 12, 'sine', .018, 8, 3); }
+  pmNote42(ch[0] + PM42.tr - 12, 'sine', .06, 8, 1.5);
+  PM42.lp.frequency.setTargetAtTime(mr(700, 1800), AC.currentTime, 2);
+}
+function pmStop42() {
+  if (!PM42.on) return; PM42.on = false; clearInterval(PM42.t); clearInterval(PM42.bell);
+  const out = PM42.out; if (out) { out.gain.setTargetAtTime(0, AC.currentTime, .4); setTimeout(() => { try { out.disconnect(); } catch (e) { } }, 2500); }
+  PM42.nodes = [];
+}
+function hookPauseMusic42() {
+  const oO = openPause, oC = closePause;
+  openPause = (...a) => { oO(...a); if (pauseOn) pmStart42(); };
+  closePause = (...a) => { oC(...a); pmStop42(); };
+}
+
+function buildBlock42() {
+  const KEYS = ['bet42', 'araTip']; try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  attachRest42();
+  const ll = DOORS.find(d => d.id === 'lillos'); if (ll && ll.att39 && ll.neon) ll.neon.visible = false;
+  buildCampillo42(); araceliSetup42(); hookAntonio42(); slotMachine42(); hookCalls42(); propSigns42(); hookPauseMusic42();
+  if (window.__game) Object.assign(window.__game, { CAMP42, slot42, startMatch42, startBasket42, araceliTalk42 });
+}
+function updBlock42(dt) { updCampillo42(dt); }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -12588,7 +12954,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
