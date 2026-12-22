@@ -2325,7 +2325,7 @@ function setOpts(opts) { const O = $('dlgO'); O.innerHTML = ''; for (const [t, f
 function closeDlg() { $('dlg').classList.remove('on'); if (dlgChar && dlgChar.car) dlgChar.car.hold = 1.5; dlgChar = null; }
 function uiOpen() { return !!cine || !!mini || !!mg || $('phone').classList.contains('on') || $('dlg').classList.contains('on') || $('ovShop').classList.contains('on') || $('ovInv').classList.contains('on') || $('ovMis').classList.contains('on') || $('ovMap').classList.contains('on'); }
 let customRoute = null;
-function routeTo(p) { if (!p) return; customRoute = { x: p.x, z: p.z, t: 60 }; routeTimer = 0; }
+function routeTo(p) { if (!p) return; customRoute = { x: p.x, z: p.z, t: 1e9 }; routeTimer = 0; }
 
 // ---------- puertas del pueblo ----------
 const DOORS_POS = {};
@@ -3053,20 +3053,96 @@ function updMission(dt) {
   misHTML = `<div class="t">${esc(m.name + (m.steps.length > 1 ? ` (${S.step + 1}/${m.steps.length})` : ''))}</div><div class="o">${esc(stp.txt + (stp.fight ? ' · Polis en pie: ' + up : '') + (stp.gang ? ' · Pelayeros en pie: ' + up : '') + (stp.fire ? ` · Focos: ${fires.length} · el fuego está a ${Math.max(0, Math.round((S.fireFront || 2000) - 1150))} m del pueblo` : '') + (m.fragile && S.step >= (m.fragFrom || 0) ? ` · ${m.fragName}: ${S.frag}/${m.fragile}` : ''))}</div>${t ? `<div class="tm">${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</div><div>${d} m</div>` : ''}`;
 }
 let route = null, routeTimer = 0;
-function nearestNode(x, z) { const r = nearSeg(x, z, 120, s => s.drive); if (!r) return null; return r.t < r.s.len / 2 ? r.s.na : r.s.nb; }
+// Red del GPS. Es aparte de la del tráfico (`nodes[].de`) porque hay calles que se cruzan en el mapa sin compartir
+// ningún punto (las de Pelayos, la carretera del pantano) y trozos sueltos: aquí se unen, para que siempre haya ruta.
+let GPS = null;
+function buildGps() {
+  const P = nodes.map(n => ({ x: n.x, z: n.z })), adj = nodes.map(() => []), ds = segs.filter(s => s.drive), cuts = new Map();
+  const comp = new Int32Array(nodes.length).fill(-1), size = [];
+  for (const n of nodes) {
+    if (comp[n.id] >= 0 || !n.de.length) continue;
+    const q = [n.id], k = size.length; comp[n.id] = k; let c = 0;
+    while (q.length) { const u = q.pop(); c++; for (const s of nodes[u].de) { const v = s.na === u ? s.nb : s.na; if (comp[v] < 0) { comp[v] = k; q.push(v); } } }
+    size.push(c);
+  }
+  const main = size.indexOf(Math.max(...size)), group = size.map((_, k) => k);
+  const root = k => { while (group[k] !== k) k = group[k]; return k; };
+  const cutAt = (s, t) => { // un punto nuevo en mitad de una calle (o su extremo, si cae en él)
+    if (t < .5) return s.na; if (t > s.len - .5) return s.nb;
+    const id = P.length; P.push({ x: s.ax + s.dx * t, z: s.az + s.dz * t }); adj.push([]);
+    if (!cuts.has(s)) cuts.set(s, []); cuts.get(s).push([t, id]); return id;
+  };
+  const link = (a, b, w) => { adj[a].push([b, w]); adj[b].push([a, w]); };
+  // cruces sin punto común; en la red principal no se tocan, que pueden ser puentes
+  const loose = ds.filter(s => comp[s.na] !== main), done = new Set();
+  for (const a of loose) {
+    done.add(a);
+    segGrid.each(Math.min(a.ax, a.bx), Math.min(a.az, a.bz), Math.max(a.ax, a.bx), Math.max(a.az, a.bz), b => {
+      if (!b.drive || done.has(b) || a.na === b.na || a.na === b.nb || a.nb === b.na || a.nb === b.nb) return;
+      const den = a.dx * b.dz - a.dz * b.dx; if (Math.abs(den) < 1e-6) return;
+      const ex = b.ax - a.ax, ez = b.az - a.az, t = (ex * b.dz - ez * b.dx) / den, u = (ex * a.dz - ez * a.dx) / den;
+      if (t < 0 || t > a.len || u < 0 || u > b.len) return;
+      link(cutAt(a, t), cutAt(b, u), 0); group[root(comp[a.na])] = root(comp[b.na]);
+    });
+  }
+  // lo que siga suelto se une por el hueco más corto (cuesta el triple: solo se usa si no hay otra)
+  for (;;) {
+    let best = null;
+    for (const s of loose) if (root(comp[s.na]) !== root(main)) for (const id of [s.na, s.nb]) {
+      const n = nodes[id], k = root(comp[id]);
+      for (const o of ds) {
+        if (root(comp[o.na]) === k) continue;
+        const px = n.x - o.ax, pz = n.z - o.az, t = clamp(px * o.dx + pz * o.dz, 0, o.len), d = Math.hypot(px - o.dx * t, pz - o.dz * t);
+        if (!best || d < best.d) best = { d, id, o, t };
+      }
+    }
+    if (!best) break;
+    link(best.id, cutAt(best.o, best.t), best.d * 3); group[root(comp[best.id])] = root(comp[best.o.na]);
+  }
+  const chains = new Map();
+  for (const s of ds) {
+    const c = [[0, s.na], ...(cuts.get(s) || []).sort((a, b) => a[0] - b[0]), [s.len, s.nb]]; chains.set(s, c);
+    for (let i = 1; i < c.length; i++) link(c[i - 1][1], c[i][1], c[i][0] - c[i - 1][0]);
+  }
+  return { P, adj, chains };
+}
+function gpsSnap(x, z) { // la calle más cercana y los dos puntos de la red entre los que cae
+  let r = null; for (const rad of [120, 400, 1500, 6000]) if ((r = nearSeg(x, z, rad, s => s.drive))) break;
+  if (!r) return null;
+  const c = GPS.chains.get(r.s); let i = 1; while (i < c.length - 1 && c[i][0] < r.t) i++;
+  return { s: r.s, t: r.t, i, a: c[i - 1], b: c[i], p: { x: r.s.ax + r.s.dx * r.t, z: r.s.az + r.s.dz * r.t } };
+}
+// Camino más corto por las calles, desde el punto exacto de la calle en el que estás (no desde el último cruce).
 function findRoute(x0, z0, x1, z1) {
-  const a = nearestNode(x0, z0), b = nearestNode(x1, z1); if (a == null || b == null) return null;
-  const dist = new Float64Array(nodes.length).fill(Infinity), prev = new Int32Array(nodes.length).fill(-1);
-  const heap = [[0, a]]; dist[a] = 0;
+  if (!GPS) GPS = buildGps();
+  const A = gpsSnap(x0, z0), B = gpsSnap(x1, z1); if (!A || !B) return null;
+  if (A.s === B.s && A.i === B.i) return [A.p, B.p];
+  const { P, adj } = GPS, dist = new Float64Array(P.length).fill(Infinity), prev = new Int32Array(P.length).fill(-1), heap = [];
   const push = it => { heap.push(it); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  for (const [t, id] of [A.a, A.b]) { dist[id] = Math.abs(t - A.t); push([dist[id], id]); }
+  let end = -1, total = Infinity;
   while (heap.length) {
-    const [d, u] = pop(); if (d > dist[u]) continue; if (u === b) break;
-    for (const s of nodes[u].de) { const v = s.na === u ? s.nb : s.na, nd = d + s.len; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push([nd, v]); } }
+    const [d, u] = pop(); if (d >= total) break; if (d > dist[u]) continue;
+    for (const [t, id] of [B.a, B.b]) if (id === u && d + Math.abs(t - B.t) < total) { total = d + Math.abs(t - B.t); end = u; }
+    for (const [v, w] of adj[u]) { const nd = d + w; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push([nd, v]); } }
   }
-  if (dist[b] === Infinity) return null;
-  const path = []; for (let v = b; v !== -1; v = prev[v]) path.push(nodes[v]);
-  return path.reverse();
+  if (end < 0) return null;
+  const path = [B.p]; for (let v = end; v !== -1; v = prev[v]) path.push(P[v]);
+  path.push(A.p); return path.reverse();
+}
+// a dónde lleva el GPS: la misión, lo que hayas marcado o, si no hay nada, la marca naranja de la historia
+function gpsGoal() { return target() || customRoute || (storyMk && storyMk.g.visible && !S.inside ? storyMk : null); }
+function calcRoute() { // la ruta que se pinta, de ti al destino
+  const t = gpsGoal(); if (!t) { route = null; return; }
+  routeTimer = player.car ? .4 : 1.5; // en coche se recalcula más a menudo, para que la línea no se quede atrás
+  route = findRoute(player.x, player.z, t.x, t.z) || []; route.unshift({ x: player.x, z: player.z }); route.push(t);
+}
+// línea con borde oscuro para que se vea encima de las calles claras; `at` pasa del mundo al lienzo
+function strokeRoute(g, at, w) {
+  if (!route || route.length < 2) return;
+  g.lineJoin = g.lineCap = 'round'; g.beginPath(); route.forEach((p, i) => { const [x, y] = at(p.x, p.z); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.strokeStyle = '#3a0a22'; g.lineWidth = w * 1.6; g.stroke(); g.strokeStyle = '#ff2f86'; g.lineWidth = w; g.stroke();
 }
 
 // ============ radar y mapa ============
@@ -3275,9 +3351,9 @@ function update(dt) {
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
   updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt);
   routeTimer -= dt;
-  if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
-  const t = target() || customRoute;
-  if (t && routeTimer <= 0) { routeTimer = 1.5; route = findRoute(player.x, player.z, t.x, t.z); if (route) { route.unshift({ x: player.x, z: player.z }); route.push(t); } }
+  if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
+  const t = gpsGoal();
+  if (t && routeTimer <= 0) calcRoute(); else if (route) { route[0].x = player.x; route[0].z = player.z; }
   if (!t) route = null;
   popT -= dt; if (popT <= 0) { popT = .5; populate(); }
   updCamera(dt);
@@ -6210,9 +6286,12 @@ function mvReset() {
 }
 function W2S(x, z) { const c = $('bigmap'); return [(x - MV.cx) * MV.s + c.width / 2, (z - MV.cz) * MV.s + c.height / 2]; }
 function S2W(px, py) { const c = $('bigmap'); return [(px - c.width / 2) / MV.s + MV.cx, (py - c.height / 2) / MV.s + MV.cz]; }
+// al arrastrar o pellizcar llegan varios movimientos por fotograma: se pinta una sola vez
+let mvRaf = 0;
+function mvRedraw() { if (!mvRaf) mvRaf = requestAnimationFrame(() => { mvRaf = 0; drawBigMap(); }); }
 function mvZoom(f, px, py) {
   const { W, H } = mvSize(); const [a, b] = mvLimits(W, H); const [wx, wz] = S2W(px ?? W / 2, py ?? H / 2);
-  MV.s = clamp(MV.s * f, a, b); const [wx2, wz2] = S2W(px ?? W / 2, py ?? H / 2); MV.cx += wx - wx2; MV.cz += wz - wz2; drawBigMap();
+  MV.s = clamp(MV.s * f, a, b); const [wx2, wz2] = S2W(px ?? W / 2, py ?? H / 2); MV.cx += wx - wx2; MV.cz += wz - wz2; mvRedraw();
 }
 function pill(g, txt, x, y, fg, bg, fs) {
   g.font = `700 ${fs}px Barlow Condensed, Arial Narrow, sans-serif`; const w = g.measureText(txt).width + fs * .7, h = fs * 1.35;
@@ -6260,8 +6339,9 @@ function drawBigMap() {
   g.strokeStyle = 'rgba(190,185,215,.055)'; g.lineWidth = Math.max(1, u);
   const grid = 48 * u; g.beginPath(); for (let x = (W % grid); x < W; x += grid) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = (H % grid); y < H; y += grid) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
   drawMapVectors(g, W, H, s, u);
-  // ruta del GPS
-  if (route && route.length > 1) { g.strokeStyle = '#ffd23f'; g.lineWidth = 5 * u; g.lineJoin = g.lineCap = 'round'; g.setLineDash([]); g.beginPath(); route.forEach((p, i) => { const [x, y] = W2S(p.x, p.z); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+  // ruta del GPS (con el mapa abierto el juego está parado, así que se calcula aquí)
+  if (routeTimer <= 0) calcRoute();
+  strokeRoute(g, W2S, 5 * u);
   const fs = 14 * u, inView = (x, y) => x > -60 && y > -60 && x < W + 60 && y < H + 60;
   // calles con nombre cuando hay zoom
   if (s > 1.6 * u && placeIndex) { g.globalAlpha = .9; for (const p of placeIndex) if (p.t === 'Calle') { const [x, y] = W2S(p.x, p.z); if (inView(x, y)) { g.font = `600 ${12 * u}px Barlow Condensed, Arial Narrow, sans-serif`; g.textAlign = 'center'; g.lineWidth = 3 * u; g.strokeStyle = '#000a'; g.strokeText(p.n, x, y); g.fillStyle = '#fff'; g.fillText(p.n, x, y); } } g.globalAlpha = 1; }
@@ -6280,7 +6360,7 @@ function drawBigMap() {
   if (!S.mission) for (const id in markers) { const [x, y] = W2S(markers[id].x, markers[id].z); if (!inView(x, y)) continue; dot(g, x, y, 9 * u, '#ffd23f'); g.fillStyle = '#000'; g.font = `800 ${11 * u}px Arial`; g.textAlign = 'center'; g.fillText('M', x, y + 4 * u); }
   if (jaki) { const [x, y] = W2S(jaki.x, jaki.z); dot(g, x, y, 6 * u, '#3cff6a'); }
   // destino
-  const t = target() || customRoute; if (t) { const [x, y] = W2S(t.x, t.z); g.fillStyle = '#ffd23f'; g.strokeStyle = '#000'; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(x, y); g.arc(x, y - 22 * u, 11 * u, Math.PI * .8, Math.PI * 2.2); g.closePath(); g.fill(); g.stroke(); dot(g, x, y - 22 * u, 4 * u, '#000', '#000'); }
+  const t = gpsGoal(); if (t) { const [x, y] = W2S(t.x, t.z); g.fillStyle = t === storyMk ? '#ff7b00' : '#ffd23f'; g.strokeStyle = '#000'; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(x, y); g.arc(x, y - 22 * u, 11 * u, Math.PI * .8, Math.PI * 2.2); g.closePath(); g.fill(); g.stroke(); dot(g, x, y - 22 * u, 4 * u, '#000', '#000'); }
   // tú: flecha hacia donde miras o vas
   { const [x, y] = W2S(player.x, player.z), yaw = player.car ? player.car.yaw : player.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), r = 11 * u;
     g.fillStyle = '#ff3b3b'; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * u; g.beginPath(); g.moveTo(x + fx * r * 1.3, y + fz * r * 1.3); g.lineTo(x - fx * r * .8 + fz * r * .8, y - fz * r * .8 - fx * r * .8); g.lineTo(x - fx * r * .35, y - fz * r * .35); g.lineTo(x - fx * r * .8 - fz * r * .8, y - fz * r * .8 + fx * r * .8); g.closePath(); g.fill(); g.stroke(); }
@@ -6308,7 +6388,7 @@ function wireMap14() {
     if (MV.ptrs.size === 2 && MV.pinch) { const [a, b] = [...MV.ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       MV.cx -= (m[0] - MV.pinch.m[0]) / MV.s; MV.cz -= (m[1] - MV.pinch.m[1]) / MV.s; mvZoom(d / MV.pinch.d, m[0], m[1]); MV.pinch = { d, m }; MV.moved = true; return; }
     if (Math.hypot(p[0] - MV.down[0], p[1] - MV.down[1]) > 8 * (MV.dpr || 1)) MV.moved = true;
-    if (MV.moved) { MV.cx -= (p[0] - old[0]) / MV.s; MV.cz -= (p[1] - old[1]) / MV.s; drawBigMap(); }
+    if (MV.moved) { MV.cx -= (p[0] - old[0]) / MV.s; MV.cz -= (p[1] - old[1]) / MV.s; mvRedraw(); }
   });
   const up = e => { if (!MV.ptrs.has(e.pointerId)) return; const p = MV.ptrs.get(e.pointerId); MV.ptrs.delete(e.pointerId); if (MV.ptrs.size < 2) MV.pinch = null;
     if (!MV.moved && MV.ptrs.size === 0) { const now = performance.now(); if (now - MV.lastTap < 300) { mvZoom(2, p[0], p[1]); MV.lastTap = 0; } else { MV.lastTap = now; mapPickAt(p[0], p[1]); } } };
@@ -6367,7 +6447,7 @@ function hookPerf() {
   // sombras: se recalculan a ritmo, no en cada fotograma
   renderer.shadowMap.autoUpdate = false;
 }
-let radarT = 0, shadowT = 0, farT = 0;
+let radarT = 0, radarZ = 1.2, shadowT = 0, farT = 0;
 let perfInside = null; const LUCES = []; // luces de los locales: solo se encienden dentro (encendidas, cada píxel de la calle las calcula todas)
 function updPerf(dt) {
   if (roomsIndexed && (S.inside || null) !== perfInside) { perfInside = S.inside || null; showRooms(perfInside); } // al salir por donde sea (hospital, comisaría, misión…), vuelve la calle
@@ -6379,16 +6459,22 @@ function updPerf(dt) {
 // radar recortado y a 20 fps
 function drawRadar() {
   radarT++; if (radarT % 3 && !$('ovMap').classList.contains('on')) return;
-  const W = rg.canvas.width, H = rg.canvas.height, sc = 1.2, R = 190;
+  const W = rg.canvas.width, H = rg.canvas.height, sp = player.car ? Math.hypot(player.car.vx, player.car.vz) : 0;
+  radarZ = lerp(radarZ, 1.2 - .5 * clamp(sp / 28, 0, 1), .06); // cuanto más corres, más lejos se ve
+  const sc = radarZ, R = 228 / sc;
   rg.save(); rg.clearRect(0, 0, W, H);
   rg.fillStyle = '#1d1a2e'; rg.fillRect(0, 0, W, H);
   rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - Math.PI); rg.scale(sc, sc);
   const px = (player.x - bounds.ox) * MS, pz = (player.z - bounds.oz) * MS;
   if (mapImg) { const sx = Math.max(0, px - R), sy = Math.max(0, pz - R), sw = Math.min(mapImg.width - sx, 2 * R), sh = Math.min(mapImg.height - sy, 2 * R); if (sw > 0 && sh > 0) rg.drawImage(mapImg, sx, sy, sw, sh, sx - px, sy - pz, sw, sh); }
   const B = (x, z, c, r = 5) => { const X = (x - bounds.ox) * MS - px, Z = (z - bounds.oz) * MS - pz; if (Math.abs(X) > R || Math.abs(Z) > R) return; rg.fillStyle = c; rg.beginPath(); rg.arc(X, Z, r, 0, 7); rg.fill(); rg.strokeStyle = '#000'; rg.lineWidth = 1; rg.stroke(); };
-  if (route && route.length > 1) { rg.strokeStyle = '#ffaccb'; rg.lineWidth = 4; rg.lineJoin = 'round'; rg.beginPath(); route.forEach((n, i) => { const x = (n.x - bounds.ox) * MS - px, z = (n.z - bounds.oz) * MS - pz; i ? rg.lineTo(x, z) : rg.moveTo(x, z); }); rg.stroke(); }
+  strokeRoute(rg, (x, z) => [(x - bounds.ox) * MS - px, (z - bounds.oz) * MS - pz], (TOUCH ? 11 : 7) / sc);
   if (!S.mission) for (const id in markers) B(markers[id].x, markers[id].z, '#ffd23f', 6);
-  const t = target() || customRoute; if (t) B(t.x, t.z, '#ffd23f', 8);
+  const t = gpsGoal(); if (t) { // si el destino cae fuera, se queda pegado al borde en su dirección
+    const a = camS.yaw - Math.PI, X = ((t.x - bounds.ox) * MS - px) * sc, Z = ((t.z - bounds.oz) * MS - pz) * sc, sx = X * Math.cos(a) - Z * Math.sin(a), sz = X * Math.sin(a) + Z * Math.cos(a);
+    const k = Math.min(1, (W / 2 - 14) / Math.max(1e-3, Math.abs(sx)), (H / 2 - 14) / Math.max(1e-3, Math.abs(sz)));
+    rg.fillStyle = t === storyMk ? '#ff7b00' : '#ffd23f'; rg.strokeStyle = '#000'; rg.lineWidth = 2 / sc; rg.beginPath(); rg.arc(X * k / sc, Z * k / sc, 10 / sc, 0, 7); rg.fill(); rg.stroke();
+  }
   if (S.quests.wisimis === 1) for (const w of wisimis) if (!w.found) B(w.x, w.z, '#ff9f1a', 6);
   if (storyMk && storyMk.g.visible) B(storyMk.x, storyMk.z, '#ff7b00', 7);
   for (const pr of PROPS) if (S.props[pr.id] && pr.x !== undefined) B(pr.x, pr.z, '#2ecc71', 4);
