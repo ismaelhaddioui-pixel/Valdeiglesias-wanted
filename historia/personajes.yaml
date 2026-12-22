@@ -425,26 +425,28 @@ love_alba:
   frases:
     - "Hola."
 
-# El Chino del Barrio
-barrio_elchinodelbarrio:
+# El Chino
+barrio_elchino:
   frases:
     - "¿Qué buscas? Aquí no se mira, se compra."
     - "Rápido, que hay ojos por todas partes."
     - "¿Tú no serás secreta, no?"
 
-# Yeyo
-barrio_yeyo:
+# Champi
+barrio_champi:
   frases:
-    - "¿Qué buscas? Aquí no se mira, se compra."
-    - "Rápido, que hay ojos por todas partes."
-    - "¿Tú no serás secreta, no?"
+    - "¡Fiuuuu-fiu! ¡Voiiii!"
+    - "¡Voiiii, qué pasa!"
+    - "Polen sucio del bueno, del que mancha."
+    - "¡Fiu-fiu! Dry hoy… a lo mejor. Pregunta."
 
-# La Tata
-barrio_latata:
+# El Primillo
+barrio_elprimillo:
   frases:
-    - "¿Qué buscas? Aquí no se mira, se compra."
-    - "Rápido, que hay ojos por todas partes."
-    - "¿Tú no serás secreta, no?"
+    - "¿Qué dices, primillo?"
+    - "¿Qué dices, primillo? ¿Qué buscas?"
+    - "Dry y vapers de todos los sabores, primillo."
+    - "¿Qué dices, primillo? Hoy tengo de sandía."
 
 # Un tío con pinta normal
 barrio_secreta:

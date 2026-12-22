@@ -14,10 +14,10 @@ En `quien:` va el id. Para ir a donde está un personaje, el sitio es `q_` + su 
 | `arevalillo` | Arevalillo |
 | `arid` | Arid |
 | `barrilete` | El Barrilete |
-| `barrio_elchinodelbarrio` | El Chino del Barrio |
-| `barrio_latata` | La Tata |
+| `barrio_elchino` | El Chino |
+| `barrio_elprimillo` | El Primillo |
 | `barrio_secreta` | Un tío con pinta normal |
-| `barrio_yeyo` | Yeyo |
+| `barrio_champi` | Champi |
 | `buca` | El Buca |
 | `cacharra` | Cacharra |
 | `calover` | Calover |
