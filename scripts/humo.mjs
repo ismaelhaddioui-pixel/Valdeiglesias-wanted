@@ -7,29 +7,11 @@
 // Con --movil se prueba como en un teléfono (pantalla táctil): el pueblo se guarda de otra forma en la memoria.
 // Opcional: CHROMIUM=/ruta/al/chromium para usar otro navegador.
 import { chromium } from '@playwright/test';
-import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
+import { REPO, servir } from './servidor.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
-
-const server = createServer(async (req, res) => {
-  try {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
-    let file = join(ROOT, path || 'index.html');
-    if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
-    const body = await readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
-    res.end(body);
-  } catch {
-    res.writeHead(404); res.end('no está');
-  }
-});
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const base = `http://127.0.0.1:${server.address().port}/`;
+const { server, base } = await servir();
 
 const problemas = [];
 const browser = await chromium.launch({
@@ -60,7 +42,7 @@ if (process.argv.includes('--lista')) {
       '## Personajes', '', 'En `quien:` va el id. Para ir a donde está un personaje, el sitio es `q_` + su id (por ejemplo `q_lola`).', '', '| id | nombre |', '| --- | --- |', ...chars.map((c) => fila(c.id, c.name)), '',
       '## Sitios', '', 'Para `ir:` y `banda:`. Los que empiezan por `d_` son puertas de locales.', '', '| id | nombre |', '| --- | --- |', ...poi.map((p) => fila(p.id, p.name)), ''].join('\n');
   });
-  await writeFile(join(ROOT, 'historia', 'LISTA.md'), L);
+  await writeFile(join(REPO, 'historia', 'LISTA.md'), L);
   paso('escrita historia/LISTA.md');
 }
 await page.evaluate(() => document.getElementById('go').click()); // sin esperar a «navegaciones»: tras pulsar, el juego ocupa el navegador un buen rato
@@ -72,9 +54,22 @@ paso('partida empezada');
 const res = await page.evaluate(async () => {
   const g = window.__game, fallos = [], espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const prueba = async (n, f) => { try { await f(); } catch (e) { fallos.push(`${n}: ${e.message}`); } };
+  // game.js solo recoloca lo que ha cambiado: aquí se comprueba que todo lo visible (y hacia donde apunta el sol) está en su sitio
+  const colocados = (donde) => {
+    const M = new THREE.Matrix4(), mal = new Set();
+    g.scene.updateMatrixWorld();
+    const mira = (o, padre) => {
+      const real = padre.clone().multiply(o.matrixAutoUpdate ? M.compose(o.position, o.quaternion, o.scale) : o.matrix);
+      if (real.elements.some((v, i) => Math.abs(v - o.matrixWorld.elements[i]) > 0.01)) mal.add(o.name || o.type);
+      for (const h of o.children) if (h.visible) mira(h, real);
+    };
+    for (const o of g.scene.children) if (o.visible || o === g.sun.target) mira(o, g.scene.matrixWorld);
+    if (mal.size) fallos.push(`${donde}: objetos mal colocados (${[...mal].slice(0, 5).join(', ')})`);
+  };
+  colocados('calle');
   const salas = Object.keys(g.ROOMS);
-  for (const id of salas) await prueba(`interior ${id}`, async () => { g.enterRoom(id); await espera(120); g.exitRoom(); await espera(60); });
-  for (const m of g.MISSIONS) await prueba(`misión ${m.id}`, async () => { (m.side ? g.startSide : g.startMission)(m.id); await espera(200); });
+  for (const id of salas) await prueba(`interior ${id}`, async () => { g.enterRoom(id); await espera(120); colocados(`interior ${id}`); g.exitRoom(); await espera(60); });
+  for (const m of g.MISSIONS) await prueba(`misión ${m.id}`, async () => { (m.side ? g.startSide : g.startMission)(m.id); await espera(200); colocados(`misión ${m.id}`); });
   for (const h of [0, 0.25, 0.5, 0.75]) await prueba(`hora ${h}`, async () => { g.setClock(h); await espera(150); });
   await prueba('mapa', async () => { g.toggleMap(); await espera(300); g.toggleMap(); });
   await prueba('móvil', async () => { g.openPhone(); await espera(300); });

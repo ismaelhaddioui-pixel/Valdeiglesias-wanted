@@ -12,10 +12,10 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
 ## Archivos
 - `index.html`: la página, el menú, el HUD y los estilos.
 - `tema.css`: el tema visual (azul noche, crema y rosa). Va al final para pisar los estilos de `index.html`.
-- `game.js`: todo el juego (casi 10.000 líneas, hecho por bloques). Usa Three.js r188 (en `lib/`, ver abajo).
+- `game.js`: todo el juego (unas 12.000 líneas, hecho por bloques). Usa Three.js r188 (en `lib/`, ver abajo).
 - `data.json`: calles y edificios reales del pueblo (sacados de OpenStreetMap).
 - `music/`, `sfx/`, `voz/`: música, efectos y voces (`voz/map.js` dice dónde está cada frase).
-- `lib/`: `three-r188.min.js` (Three.js r188 con `GLTFLoader` y `SkeletonUtils`, en un solo archivo que deja todo en
+- `lib/`: `three-r188b.min.js` (Three.js r188 con `GLTFLoader`, `MeshoptDecoder` y `SkeletonUtils`, en un solo archivo que deja todo en
   `window.THREE`, guardado en el repo para que funcione sin conexión), `js-yaml.min.js` e `iconos.js`.
   Para cambiar de versión: `npm i -D three@<versión>` y `npm run vendor:three` (sale de `scripts/three-vendor.js`).
   La versión va en el nombre del archivo: si la cambias, cambia también el nombre (en `index.html`, `sw.js` y `package.json`).
@@ -24,13 +24,16 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
   Bloque 29: el cielo del momento se usa como entorno (reflejos de coches y modelos PBR). No cambies `renderer.setPixelRatio` a mano.
 - Modelos 3D (`.glb`): `gente/` (vecinos con animaciones, y sus texturas de piel en `gente/piel/`),
   `coches/` (coches y policía; los del tráfico en `coches/calle/`, que carga `streetLoad()`; los de Said en `coches/said/`, que carga `realLoad()`: todas las patrullas (Policía Local y Guardia Civil), deportivo, 4x4, motos y patinete) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
+  Los `.glb` de `gente/`, `arboles/` y `coches/said/` van comprimidos con meshoptimizer. Para meter uno nuevo: `npm run modelos -- gente/nuevo.glb`
+  (en los vecinos, añade `--animaciones=Idle,Walk,Jog,Punch_Right,Drive,Sit`: son las que usa el juego; las demás están en el historial de git).
+  Se cargan siempre con `GLB.load(...)`. Sus vértices son enteros: usa `geoFloat()` antes de mover o escalar la malla.
 - `fuentes/`: letras propias (Barlow Condensed y DM Serif Text, sin pedir nada a Google). `assets/`: imagen del título.
 - `CREDITOS.md`: de dónde sale cada recurso de fuera y su licencia. Si añades uno, apúntalo ahí (solo CC0, OFL, MIT o parecidas).
 - `nube/`: reglas de Firestore y configuración de Firebase (ver «Partida en la nube»).
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (ahora es `vw-v19` → `vw-v20`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v20` → `vw-v21`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
@@ -99,6 +102,12 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
   En el móvil además suelta la copia del ordenador al subirla a la gráfica, así que no leas ni cambies los vértices del pueblo después
   de dibujarlo. Si necesitas retocar una malla, usa `mesh(null)`. Pruébalo también con `npm run test:humo -- --movil`.
   Las texturas de los vecinos se reducen a 512 en el móvil (`texMovil()`); úsala con cualquier modelo nuevo que traiga texturas de 1024.
+- Rendimiento (míralo con `npm run perf -- --perfil`, y con `--raiz=` para comparar con otra copia del repo):
+  - Al principio de `game.js` se cambia `updateMatrixWorld`: en cada fotograma se saltan los objetos escondidos y los que no se han movido.
+    Por eso no escondas nada de lo que dependa otra cosa visible (por ejemplo `sun.target`, hacia donde apunta el sol). La prueba de humo avisa si algo queda mal colocado.
+  - Lo que se repite por todo el mapa (árboles, rocas, viñas) va con `instParcelas()`: una malla por parcela de 400 m, para no pintar lo que no se ve.
+  - Las luces de los locales (`LUCES`) solo se encienden dentro. Una luz de punto encendida la calcula cada píxel de la calle.
+  - En lo que corre en cada fotograma, usa `setHTML(el, html)` para el HUD (solo escribe si cambia) y no crees listas ni funciones.
 - `window.__game` expone muchas cosas internas para probar desde la consola del navegador.
 
 ## La historia (`historia/`, bloque 28)
@@ -143,6 +152,7 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
 ## Antes de subir (recomendado)
 - Conviene comprobar que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
 - Y abrirlo en el navegador para probar lo que has cambiado, en móvil también si tocas controles o HUD.
+- `npm run lint` avisa del código que no se usa y de errores en `game.js`, `errores.js` y `sw.js`. También pasa en GitHub.
 - Prueba de humo: `npm ci` una vez y luego `npm run test:humo`. Arranca el juego, entra en todos los interiores,
   empieza todas las misiones y falla si sale algún error de JavaScript o falta un archivo (tarda unos 2 minutos).
 - GitHub Actions (`.github/workflows/pruebas.yml`) pasa estas pruebas solo en cada PR y en cada subida a `main`.
