@@ -3410,7 +3410,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -12062,7 +12062,7 @@ function updBlock38(dt) { updClimb38(dt); }
 // Son el mismo sitio que uno que ya estaba con el nombre que puso Ismael:
 //  Café Burguer El Castillo = Burguer El Castillo · Pak España Döner Kebab = el Kebab de Otmane ·
 //  Restaurante 7 Capillas = Hacienda La Coracera · Bar El Burladero = Bar Las Vegas (mismo portal)
-const PLACE_DUP39 = new Set(['Café Burguer El Castillo', 'Pak España Döner Kebab', 'Restaurante 7 Capillas', 'Bar El Burladero']);
+const PLACE_DUP39 = new Set(['Café Burguer El Castillo', 'Pak España Döner Kebab', 'Restaurante 7 Capillas', 'Bar El Burladero', 'El Pijama']); // El Pijama ahora es el Zipi Bar
 
 // ---------- 2 · cada comercio en la fachada de su edificio ----------
 const ATTACH39 = { n: 0, signs: [] };
@@ -12116,6 +12116,7 @@ function attachDoors39() {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: sp.material.map, transparent: true }));
       m.position.set(wx + W.Nx * .07, gy + 2.55 + sh / 2, wz + W.Nz * .07); m.rotation.y = ry; scene.add(m); ATTACH39.signs.push(m);
     }
+    if (!NOFRONT40.has(d.id)) { const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), new THREE.MeshLambertMaterial({ map: frontTex40(kindOf40(d)) })); f.position.set(wx + W.Nx * .05, gy + 1.25, wz + W.Nz * .05); f.rotation.y = ry; scene.add(f); ATTACH39.n++; continue; }
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, .08), new THREE.MeshLambertMaterial({ color: 0x3b2a1e }));
     door.position.set(wx + W.Nx * .04, gy + 1.15, wz + W.Nz * .04); door.rotation.y = ry; scene.add(door);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.45, .05), new THREE.MeshLambertMaterial({ color: 0xd9d2c3 }));
@@ -12311,6 +12312,374 @@ function buildBlock39() {
 }
 function updBlock39(dt) { updMamelo39(dt); }
 
+// =====================================================================
+//  BLOQUE 40 · escaparates con su negocio, Otmane el pesado (Eneldo y de
+//  fiesta), la Lola y los contenedores (con jefe final), la Lola liándose
+//  y coleccionables con más gracia
+// =====================================================================
+
+// ---------- 1 · escaparates de verdad debajo de cada cartel ----------
+const FRONT40 = {};
+function frontTex40(kind) {
+  if (FRONT40[kind]) return FRONT40[kind];
+  const pal = { bar: ['#5d2a12', '#c0392b', '#ffcc80'], rest: ['#3e2723', '#e67e22', '#ffe0b2'], food: ['#1b5e20', '#43a047', '#c8e6c9'], shop: ['#263238', '#1e88e5', '#bbdefb'], hair: ['#4a148c', '#d81b60', '#f8bbd0'], pharm: ['#004d40', '#2e7d32', '#e0f2f1'] }[kind] || ['#263238', '#607d8b', '#eceff1'];
+  const t = canvasTex(256, 160, (g, w, h) => {
+    g.fillStyle = pal[0]; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? pal[1] : '#fafafa'; g.fillRect(i * w / 10, 0, w / 10, 22); } // toldo
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 22, w, 4);
+    const win = (x, ww) => { const gr = g.createLinearGradient(x, 34, x + ww, h - 10); gr.addColorStop(0, '#9fd3ff'); gr.addColorStop(.5, '#4f7fa8'); gr.addColorStop(1, '#2b4a66'); g.fillStyle = gr; g.fillRect(x, 34, ww, h - 44);
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(x + 6, 34); g.lineTo(x + 26, 34); g.lineTo(x + 6, 80); g.fill();
+      // lo que se ve dentro según el negocio
+      g.fillStyle = pal[2]; for (let i = 0; i < 5; i++) { const bx = x + 8 + i * (ww - 16) / 5; if (kind === 'bar' || kind === 'rest') { g.fillRect(bx, h - 40, 8, 22); g.beginPath(); g.arc(bx + 4, h - 44, 5, 0, 7); g.fill(); } else if (kind === 'food') { g.beginPath(); g.arc(bx + 6, h - 24, 7, 0, 7); g.fill(); } else if (kind === 'hair') { g.fillRect(bx + 2, h - 60, 4, 40); } else g.fillRect(bx, h - 34 - (i % 2) * 10, 14, 18 + (i % 2) * 10); }
+      g.strokeStyle = '#222'; g.lineWidth = 4; g.strokeRect(x, 34, ww, h - 44); };
+    win(8, 84); win(w - 92, 84);
+    g.fillStyle = '#2b1b12'; g.fillRect(104, 40, 48, h - 40); g.fillStyle = 'rgba(160,210,255,.45)'; g.fillRect(110, 50, 36, 60); g.fillStyle = '#d4af37'; g.fillRect(142, 100, 4, 12); // puerta
+    g.strokeStyle = '#ddd'; g.lineWidth = 3; g.strokeRect(102, 38, 52, h - 38);
+  }, false);
+  return (FRONT40[kind] = t);
+}
+const NOFRONT40 = new Set(['piso', 'h_mamelo', 'h_jareto', 'ies', 'biblio', 'hogar', 'gc_armas', 'aband1', 'aband2', 'opio', 'nave', 'gym', 'gary']);
+function kindOf40(d) {
+  const p = PLACE_DOORS.find(q => q.id === d.id); if (p) return p.k;
+  return { lillos: 'bar', ortiz: 'bar', cueva: 'bar', gorito: 'bar', rifino: 'rest', burger: 'rest', kebab: 'rest', churreria: 'rest', hacienda: 'rest', supeco: 'food', mercadona: 'food', dia: 'food', ayu: 'food', quevedo: 'food', farmacia: 'pharm', barberia: 'hair', estanco: 'shop', betsmv: 'shop', hogares: 'shop' }[d.id] || 'shop';
+}
+
+// ---------- 2 · Otmane: trabaja en el Eneldo, sale de fiesta y no se calla ----------
+const OT40 = { t: 0, talkT: 4, mode: '', home: null };
+const OT_L40 = ['Hermano, hermano, escucha. ¿Sabes lo que me pasó ayer? Bueno, no te lo cuento. Sí te lo cuento.', '¿Tú has probado el bowl de quinoa del Eneldo? Yo lo como todos los días. Bueno, no, pero lo sirvo.', 'Oye, ¿te he contado lo de mi primo? Tiene un primo que conoce a uno que trabaja en el Carrefour.', '¿A dónde vas? Espera, espera, que te acompaño.', 'Hermano, una pregunta. No, dos. Bueno, tres preguntas.', '¿Tú crees en los extraterrestres? Yo vi uno en el pantano. Bueno, era un pato, pero raro.', 'El otro día me encontré 5 € en el suelo. Bueno, eran míos, pero me alegré igual.', 'Escucha, escucha, que esto te interesa. ¿Por dónde iba?', '¿Sabes que el aguacate es una fruta? Como el tomate. Te lo digo yo, que trabajo en el Eneldo.', '¿Vas a la fiesta esta noche? Yo voy. Bueno, siempre voy.', 'Hermano, no te vayas, que aún no te he contado lo mejor.', '¡Qué pasa, hermanooo! ¿Qué haces? ¿Dónde vas? ¿Puedo ir?'];
+function otmaneSetup40() {
+  const c = chr('otmane'), e = DOORS_POS.pl9; if (!c) return;
+  if (e) { OT40.home = { x: e.x + 2, z: e.z + 1.5 }; c.x = c.hx = OT40.home.x; c.z = c.hz = OT40.home.z; c.wp = null; }
+  c.lines = ['¡Hermano! Aquí en el Eneldo, currando. Comida sana, bowls, de todo. Bueno, más o menos.', ...OT_L40.slice(0, 4)];
+  const old = c.extra;
+  c.extra = cc => {
+    const o = old ? old(cc) : [];
+    if (otQuiet40()) o.unshift(['(Está calladito fumándose tu cigarro)', () => dlgText('Otmane', 'Mmm… *fuma* …')]);
+    else o.unshift(['Darle un cigarro para que se calle', () => {
+      if (!S.inv.tabaco) return dlgText('Otmane', '¿Un cigarro? ¡Si no llevas, hermano! Cómprate un paquete en el Estanco y me das uno. Bueno, dos.');
+      S.cig40 = (S.cig40 || 20) - 1; if (S.cig40 <= 0) { S.inv.tabaco--; if (!S.inv.tabaco) delete S.inv.tabaco; S.cig40 = 20; }
+      S.otQuiet = absHour() + 8; save(); dlgText('Otmane', 'Uff, gracias, hermano. *fuma*… … …'); hint('Otmane se fuma el cigarro y por fin se calla (unas horas)', 3);
+    }]);
+    return o;
+  };
+}
+function otQuiet40() { return S.otQuiet && absHour() < S.otQuiet; }
+function otParty40() { const h = gHour(), d = dow(); return (h >= 23.5 || h < 5) && (d >= 3 && d <= 5 || !!fiestaNow() || (h < 5 && d === 6)); }
+function updOtmane40(dt) {
+  const c = chr('otmane'); if (!c || !OT40.home) return;
+  OT40.t -= dt;
+  if (OT40.t <= 0) { OT40.t = 3;
+    const want = otParty40() && ROOMS.lillos ? 'fiesta' : 'eneldo';
+    if (want !== OT40.mode) { OT40.mode = want;
+      if (want === 'fiesta') { const R = ROOMS.lillos; c.room = 'lillos'; c.y0 = IY; c.x = c.hx = R.ox + mr(-4, 4); c.z = c.hz = R.oz + mr(-3, 2); c.wp = null; c.g.position.set(c.x, IY + .08, c.z); c.lines = ['¡HERMANOOO! ¡Qué fiesta! ¿Bailas? ¿No? ¿Y ahora?', '¿Has visto a la Fabiola? Baila mejor que yo. Bueno, no.', 'Mañana curro en el Eneldo, pero hoy… ¡hoy es hoy!', ...OT_L40.slice(4)]; }
+      else { delete c.room; c.y0 = undefined; c.x = c.hx = OT40.home.x; c.z = c.hz = OT40.home.z; c.wp = null; c.g.position.set(c.x, hgt(c.x, c.z) + .08, c.z); c.lines = ['¡Hermano! Aquí en el Eneldo, currando. Comida sana, bowls, de todo.', ...OT_L40.slice(0, 6)]; }
+    }
+  }
+  // pesado: si estás cerca te sigue y no para de hablar (menos si le das un cigarro)
+  if ((c.room || null) !== (S.inside || null) || otQuiet40() || player.car || uiOpen()) return;
+  const d = Math.hypot(player.x - c.x, player.z - c.z), aX = c.room ? c.hx : OT40.home.x, aZ = c.room ? c.hz : OT40.home.z;
+  if (d < 12 && d > 2.2 && Math.hypot(c.x - aX, c.z - aZ) < 30) { const a = Math.atan2(player.x - c.x, player.z - c.z); c.x += Math.sin(a) * 2.8 * dt; c.z += Math.cos(a) * 2.8 * dt; animWalk(c.g, (c.ph += dt) * 6, .5); }
+  if (d < 9) { OT40.talkT -= dt; if (OT40.talkT <= 0) { OT40.talkT = mr(5, 8); hint('Otmane: «' + pickM(OT_L40) + '»', 4); } }
+}
+
+// ---------- 3 · joyas que encuentra la Lola ----------
+Object.assign(ITEMS, {
+  joya_cadena: { n: 'Cadena de oro (de la Lola)', p: 0, k: 'otro' }, joya_anillo: { n: 'Anillo con piedra (de la Lola)', p: 0, k: 'otro' },
+  joya_reloj: { n: 'Reloj antiguo (de la Lola)', p: 0, k: 'otro' }, joya_broche: { n: 'Broche de la abuela (de la Lola)', p: 0, k: 'otro' },
+});
+const JOYA40 = { joya_cadena: 180, joya_anillo: 120, joya_reloj: 250, joya_broche: 90 };
+function hookJoyas40() {
+  const o = useItem;
+  useItem = function (id) {
+    if (JOYA40[id] === undefined) return o(id);
+    const j = DOORS_POS.pl63, near = j && !S.inside && Math.hypot(player.x - j.x, player.z - j.z) < 18;
+    if (!near) { hint('Llévala a la Joyería Relojería Rubí (Plaza Real) y úsala allí para venderla', 3.5); if (j) routeTo(j); return; }
+    S.inv[id]--; if (!S.inv[id]) delete S.inv[id]; S.money += JOYA40[id]; updMoney(); save(); uiSnd('pickup');
+    hint(`El joyero te da ${JOYA40[id]} € por ${ITEMS[id].n.split(' (')[0].toLowerCase()}. «¿De dónde ha salido esto?»`, 4);
+  };
+}
+function lolaSetup40() {
+  const c = chr('lola'); if (!c) return;
+  c.lines = c.lines.concat(['Hijo, en los contenedores de la Corredera a veces sale cada cosa… el otro día, una cadena de oro.', 'Yo no tengo un duro, pero tengo olfato. Lo que tiran los ricos es oro.', 'Ese Paco Gorito me mira de una manera… y el Alexis también. ¡Ay, qué apuro!']);
+  const old = c.extra;
+  c.extra = cc => {
+    const o = old ? old(cc) : [];
+    if ((S.lolaGiftD || -1) !== S.dayN) o.push(['¿Has encontrado algo bueno hoy?', () => {
+      S.lolaGiftD = S.dayN; save();
+      if (Math.random() < .4) { const k = pickM(Object.keys(JOYA40)); addItem(k); dlgText('La Lola', `¡Mira, hijo, lo que he sacado del contenedor! Toma, pa\' ti, que eres muy bueno conmigo. (${ITEMS[k].n})`); hint('Véndela en la Joyería Rubí de la Plaza Real', 3); }
+      else dlgText('La Lola', pickM(['Hoy nada, hijo. Una zapatilla y media pizza. La pizza me la he comido.', 'Nada, nada. Los ricos ya no tiran ni el oro.', 'Un peine y un rasca usado. Ni premio ni nada.']));
+    }]);
+    // pista de un coleccionable
+    const left = COLS.filter(q => !(S.col && S.col[q.id]) && q.pista);
+    if (left.length && (S.lolaTipD || -1) !== S.dayN) o.push(['¿Has visto algo raro por el pueblo?', () => { S.lolaTipD = S.dayN; save(); const q = pickM(left); dlgText('La Lola', 'Rebuscando he visto cosas, hijo… ' + q.pista); }]);
+    return o;
+  };
+}
+
+// ---------- 4 · misión: a los contenedores con la Lola y el jefe final de basura ----------
+const CONT40 = { list: [], boss: null, minions: [], found: 0, wave: 0 };
+function contSpots40() {
+  const c = chr('lola'), base = c ? { x: c.hx, z: c.hz } : POI.ayto, out = [];
+  for (const [dx, dz] of [[30, 10], [-35, 25], [10, -40]]) out.push(roadPointNear({ x: base.x + dx, z: base.z + dz }));
+  return out;
+}
+function contMesh40(p) {
+  const G = new GB(), y = hgt(p.x, p.z), ang = 0;
+  G.box(p.x, y, p.z, .7, 1.25, .55, 1, 0, col('#2e7d32'), col('#1b5e20'));
+  G.box(p.x, y + 1.25, p.z, .72, .06, .58, 1, 0, col('#1b5e20'));
+  for (let i = 0; i < 3; i++) G.box(p.x + mr(-1.2, 1.2), y, p.z + mr(.7, 1.2), .25, .25, .25, 1, 0, col('#111'));
+  return addMesh(G, matV);
+}
+const MIS_CONT = { id: 'contenedores', giver: 'lola', name: 'Rebuscando con la Lola', pay: 200, noGate: true,
+  offer: 'Hijo, ¿me acompañas a los contenedores? Yo sé dónde tiran lo bueno. Pero ten cuidado, que dicen que el Buca tiró ahí la basura de casa de José Ortu… y esa basura no es normal.',
+  steps: [
+    { txt: 'Rebusca con la Lola en el primer contenedor', custom: { begin: () => contStart40(0), upd: () => CONT40.found >= 1 } },
+    { txt: 'Al segundo contenedor', custom: { begin: () => contStart40(1), upd: () => CONT40.found >= 2 } },
+    { txt: 'Al tercer contenedor: dicen que aquí tiró el Buca la basura de Ortu', custom: { begin: () => contStart40(2), upd: () => CONT40.found >= 3 } },
+    { txt: '¡La basura del Buca se ha clonado! Acaba con la Bolsa Madre', custom: { begin: () => bossStart40(), upd: () => bossUpd40() } },
+  ],
+  after: () => { contClean40(); const k = 'joya_reloj'; addItem(k); S.done.contenedores = 1; save(); setTimeout(() => dlgPlain('La Lola', '¡Ay, hijo, qué valiente! Toma, este reloj estaba dentro de la Bolsa Madre. Pa\' ti. Y no se lo digas al Buca, que lo quiere de vuelta.'), 900); } };
+function contStart40(i) {
+  if (i === 0) { CONT40.found = 0; CONT40.spots = contSpots40(); CONT40.list = CONT40.spots.map(contMesh40); }
+  const p = CONT40.spots[i]; qPOI('q_cont', 'Contenedor', p.x, p.z); routeTo(p);
+  const lola = chr('lola'); if (lola) { lola._h40 = lola._h40 || { x: lola.hx, z: lola.hz }; lola.hx = p.x + 1.5; lola.hz = p.z + 1; lola.wp = null; }
+  const finds = [['Una sartén sin mango y un calcetín. Seguimos.', null], ['¡Mira! Unos pendientes. Bueno, uno. Pa\' ti.', 'joya_broche'], ['Esto huele raro, hijo… la bolsa se mueve…', null]];
+  const d = { x: p.x, z: p.z, r: 2.4, label: 'Rebuscar en el contenedor', short: 'REBUSCAR', act: () => {
+    const j = DOORS.indexOf(d); if (j >= 0) DOORS.splice(j, 1); uiSnd('pickup');
+    const [t, it] = finds[i]; if (it) addItem(it); dlgPlain('La Lola', t); CONT40.found = i + 1;
+  } }; DOORS.push(d); CONT40.door = d;
+}
+function trashMesh40(sc) {
+  const g = new THREE.Group(), m1 = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .35, metalness: .1 }), m2 = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: .5 });
+  for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(mr(.35, .6), 10, 8), i % 3 === 2 ? m2 : m1); s.position.set(mr(-.5, .5), mr(.4, 1.6), mr(-.4, .4)); s.scale.y = mr(.8, 1.3); g.add(s); }
+  const eye = new THREE.MeshBasicMaterial({ color: 0xff1744 }); for (const x of [-.18, .18]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), eye); e.position.set(x, 1.6, .5); g.add(e); }
+  g.scale.setScalar(sc); return g;
+}
+function trashFoe40(x, z, hp, sc, name, colr) {
+  const b = newPelayero(x, z, false); b.mission = true; b.st = 'fight'; b.hp = hp; b.trash = true;
+  for (const ch of b.g.children) if (!ch.isSprite) ch.visible = false;
+  const m = trashMesh40(sc); b.g.add(m); b.tm40 = m; foeLabel(b, name, colr);
+  for (const ch of b.g.children) if (ch.isSprite) ch.position.y = 2.2 * sc + .3;
+  return b;
+}
+// la bolsa sale del contenedor, tiembla, se hincha, se le pegan las demás bolsas, se clona y abre los ojos
+const TRANS40 = { on: false };
+function bossStart40() {
+  const p = CONT40.spots[2]; contClean40(true); CONT40.wave = 0; CONT40.minions = [];
+  const x = p.x + 3, z = p.z + 2, y = hgt(x, z), g = trashMesh40(.3); g.position.set(x, y, z); scene.add(g);
+  const eyes = g.children.filter(c => c.material && c.material.color && c.material.color.getHex() === 0xff1744); for (const e of eyes) e.visible = false;
+  const bits = []; for (let i = 0; i < 14; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(mr(.12, .25), 8, 6), new THREE.MeshStandardMaterial({ color: i % 3 ? 0x111111 : 0x2e7d32, roughness: .4 })); const a = mr(0, 6.28), r = mr(4, 9); b.userData.from = new THREE.Vector3(x + Math.cos(a) * r, y + mr(0, 1), z + Math.sin(a) * r); b.position.copy(b.userData.from); b.visible = false; scene.add(b); bits.push(b); }
+  Object.assign(TRANS40, { on: true, t: 0, g, eyes, bits, x, y, z, roar: false });
+  const P = { x, z, y };
+  playCine([orbitShot(P, 7, 2.5, .4, 1.4, 3.2, 'La Lola', '¡Hijo! ¡Esa bolsa se está moviendo! ¡Es la basura del Buca!'),
+    orbitShot(P, 5.5, 1.6, 1.4, 2.6, 3.2, '', '*la bolsa se hincha y se le pegan todas las bolsas del suelo*'),
+    orbitShot(P, 4.5, 2.6, 2.6, 3.2, 2.6, 'La Bolsa Madre', 'GRRRRRRRRR… *se clona* …')], () => bossSpawn40());
+}
+function updTrans40(dt) {
+  const T = TRANS40; if (!T.on) return; T.t += dt; const t = T.t;
+  // 0-3 s: sale y tiembla · 3-6 s: se hincha y se le pegan bolsas · 6-9 s: ruge, se clona y abre los ojos
+  const sc = t < 3 ? .3 + t * .05 : t < 6 ? .45 + (t - 3) / 3 * 1.2 : 1.65 + Math.min(.25, (t - 6) * .2);
+  const sh = t < 3 ? .12 : t < 6 ? .06 : .03;
+  T.g.scale.setScalar(sc * (1 + Math.sin(t * 22) * .04)); T.g.position.set(T.x + mr(-sh, sh), T.y + (t < 1.2 ? -1.2 + t : 0), T.z + mr(-sh, sh)); T.g.rotation.y += dt * (t < 6 ? 1 : 4);
+  for (let i = 0; i < T.bits.length; i++) { const b = T.bits[i], k = clamp((t - 3 - i * .15) / 1.2, 0, 1); b.visible = t > 3 && k < 1; b.position.lerpVectors(b.userData.from, new THREE.Vector3(T.x, T.y + 1.2 * sc, T.z), k * k); b.position.y += Math.sin(k * Math.PI) * 2; }
+  if (t > 6 && !T.roar) { T.roar = true; for (const e of T.eyes) e.visible = true; camShake = 1; if (S.snd) { beep(70, .8, 'sawtooth', .09); setTimeout(() => beep(52, 1, 'sawtooth', .09), 450); }
+    for (let i = 0; i < 3; i++) { const c = trashMesh40(.15); c.position.set(T.x, T.y, T.z); c.userData.dir = [mr(-1, 1), mr(-1, 1)]; scene.add(c); T.bits.push(c); c.userData.clone = true; } }
+  for (const b of T.bits) if (b.userData.clone) { const k = clamp((t - 6) / 2, 0, 1); b.visible = true; b.scale.setScalar(.15 + k * .55); b.position.set(T.x + b.userData.dir[0] * 4 * k, T.y + Math.sin(k * Math.PI) * 1.5, T.z + b.userData.dir[1] * 4 * k); }
+  if (t > 12) bossSpawn40();
+}
+function bossSpawn40() {
+  const T = TRANS40; if (!T.on) return; T.on = false; scene.remove(T.g); for (const b of T.bits) scene.remove(b);
+  banner('¡LA BOLSA MADRE!', 'La basura que tiró el Buca de casa de Ortu se ha clonado', 4);
+  CONT40.boss = trashFoe40(T.x, T.z, 420, 1.9, 'La Bolsa Madre (jefe)', '#ff5252'); CONT40.boss.maxHp = 420;
+  const clones = T.bits.filter(b => b.userData.clone); for (const c of clones) CONT40.minions.push(trashFoe40(c.position.x, c.position.z, 35, .7, 'Bolsa clonada', '#ffab91'));
+  bossBar40(true);
+}
+function bossBar40(on) {
+  let el = $('boss40'); if (!el) { el = document.createElement('div'); el.id = 'boss40'; el.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:30;width:min(420px,80vw);text-align:center;color:#fff;font:700 14px "Barlow Condensed",sans-serif;text-shadow:0 1px 3px #000;pointer-events:none'; el.innerHTML = 'LA BOLSA MADRE<div style="height:10px;background:#0008;border:1px solid #fff4;border-radius:6px;overflow:hidden;margin-top:3px"><div id="boss40b" style="height:100%;width:100%;background:linear-gradient(90deg,#ff1744,#ff9100)"></div></div>'; document.body.appendChild(el); }
+  el.style.display = on ? 'block' : 'none';
+}
+function bossUpd40() {
+  const b = CONT40.boss; if (!b) return false;
+  const k = Math.max(0, b.hp) / b.maxHp; const bar = $('boss40b'); if (bar) bar.style.width = (k * 100) + '%';
+  if (b.tm40) { const t = performance.now() / 300; b.tm40.scale.y = b.tm40.scale.x * (1 + Math.sin(t) * .06); }
+  // al bajarle la vida se clona en bolsas pequeñas
+  if ((CONT40.wave === 0 && k < .66) || (CONT40.wave === 1 && k < .33)) { CONT40.wave++; hint('¡La Bolsa Madre se clona!', 2.5);
+    for (let i = 0; i < 3; i++) CONT40.minions.push(trashFoe40(b.x + mr(-4, 4), b.z + mr(-4, 4), 35, .7, 'Bolsa clonada', '#ffab91')); }
+  if (b.st === 'down') { bossBar40(false); for (const m of CONT40.minions) if (m.st !== 'down') m.hp = 0, m.st = 'down'; banner('¡JEFE DERROTADO!', 'La Bolsa Madre vuelve a ser basura normal', 3.5); return true; }
+  return false;
+}
+function contClean40(keepMeshes) {
+  if (CONT40.door) { const j = DOORS.indexOf(CONT40.door); if (j >= 0) DOORS.splice(j, 1); }
+  if (!keepMeshes) { for (const m of CONT40.list) if (m) m.visible = false; bossBar40(false); for (const b of [CONT40.boss, ...CONT40.minions]) { if (!b) continue; const i = brawlers.indexOf(b); if (i >= 0) { scene.remove(b.g); brawlers.splice(i, 1); } } CONT40.boss = null; CONT40.minions = [];
+    const lola = chr('lola'); if (lola && lola._h40) { lola.hx = lola._h40.x; lola.hz = lola._h40.z; lola.wp = null; delete lola._h40; } }
+}
+
+// ---------- 5 · la Lola liándose con Paco Gorito o Paco Alexis (Daperez lo sube) ----------
+const LIO40 = { on: false, t: 0, next: 0 };
+const LIO_SITIOS40 = [
+  ['castillo', 'Se ve una muralla de piedra enorme detrás, con almenas.', () => POI.castillo && roadPointNear({ x: POI.castillo.x + 18, z: POI.castillo.z + 12 })],
+  ['toros', 'Al fondo se ven unos tendidos redondos… y huele a albero.', () => POI.toros && roadPointNear({ x: POI.toros.x - 22, z: POI.toros.z + 10 })],
+  ['bola', 'Hay columpios y una bola grande de piedra al lado.', () => POI.bola && roadPointNear(POI.bola)],
+  ['estacion', 'Están en un banco de un parque con una marquesina de autobús al lado.', () => POI.estacion && roadPointNear(POI.estacion)],
+  ['iglesia', 'Detrás se ve un campanario. ¡Delante de la iglesia, qué descaro!', () => POI.iglesia && roadPointNear({ x: POI.iglesia.x + 15, z: POI.iglesia.z - 10 })],
+  ['lanchas', 'Están sentados en unas piedras grandes llenas de latas de botellón.', () => lanchas()],
+];
+GUS_C.daperez = { n: 'Daperez', c: '#34495e', av: 'DP', ok: () => !!S.lioSeen };
+function lioStart40() {
+  const part = pickM(['gorito', 'alexis']), P = chr(part), L = chr('lola'); if (!P || !L) return;
+  const sitio = pickM(LIO_SITIOS40), p = sitio[2](); if (!p) return;
+  Object.assign(LIO40, { on: true, t: 3, part, sitio: sitio[0], p, homes: { L: { x: L.hx, z: L.hz, room: L.room, sit: L.sit, yaw: L.yaw }, P: { x: P.hx, z: P.hz, room: P.room, sit: P.sit, yaw: P.yaw } } });
+  for (const [c, dx] of [[L, -.35], [P, .35]]) { delete c.room; delete c.sit; c.y0 = undefined; c.x = c.hx = p.x + dx; c.z = c.hz = p.z; c.wp = null; c.nextWp = cc => ({ x: cc.hx, z: cc.hz }); c.g.position.set(c.x, hgt(c.x, c.z) + .08, c.z); }
+  L.yaw = Math.PI / 2; P.yaw = -Math.PI / 2;
+  const heart = textSprite('❤', .6, '#ff4081', 'rgba(0,0,0,0)'); heart.position.set(p.x, hgt(p.x, p.z) + 2.4, p.z); scene.add(heart); LIO40.heart = heart;
+  S.lioSeen = 1; pgPost('daperez', `🚨 EXCLUSIVA 🚨 La Lola y ${P.name} liándose 👀🔥\n${sitio[1]}\n¿Alguien sabe dónde es? Corred que se van.`, 'story');
+  gusSay('daperez', false, `¿Has visto lo que he subido? ¡La Lola y ${P.name}! Si los pillas antes de que se vayan te doy 100 €. Pista: ${sitio[1]}`);
+  hint('Daperez ha subido una exclusiva a Pinchegram. ¡Busca a la Lola!', 4);
+  LIO40.door = { x: p.x, z: p.z, r: 3, label: '¡Pillar a la Lola y ' + P.name + '!', short: 'PILLAR', act: lioCaught40 }; DOORS.push(LIO40.door);
+}
+function lioCaught40() {
+  const P = chr(LIO40.part); lioEnd40(false);
+  playCine([orbitShot(LIO40.p, 6, 2.5, 0, 1.2, 3.5, 'La Lola', '¡AY! ¡Hijo, que nos has pillao! ¡No se lo digas a nadie!'), orbitShot(LIO40.p, 5, 2, 1.2, 2.2, 3, P ? P.name : '', LIO40.part === 'gorito' ? 'Esto… estábamos repasando el callejero. Sí. Eso.' : 'Yo solo venía a por una chinita…')], () => {
+    S.money += 100; updMoney(); S.fame += 60; save(); gusSay('daperez', false, '¡Bestia! Me has pasado la foto antes que nadie. 100 € para ti. Esto lo peta.');
+    pgPost('daperez', `📸 CONFIRMADO: La Lola y ${P ? P.name : '?'} pillados por un vecino. El pueblo no está preparado.`); banner('¡PILLADOS!', 'Daperez te paga 100 € por la foto', 3);
+  });
+}
+function lioEnd40(fail) {
+  if (!LIO40.on) return; LIO40.on = false; if (LIO40.heart) scene.remove(LIO40.heart);
+  const i = DOORS.indexOf(LIO40.door); if (i >= 0) DOORS.splice(i, 1);
+  for (const [id, h] of [['lola', LIO40.homes.L], [LIO40.part, LIO40.homes.P]]) { const c = chr(id); if (!c) continue; c.x = c.hx = h.x; c.z = c.hz = h.z; c.wp = null; c.nextWp = null; if (h.room) { c.room = h.room; c.y0 = IY; } if (h.sit !== undefined) { c.sit = h.sit; c.yaw = h.yaw; } c.g.position.set(c.x, c.sit !== undefined ? c.sit : (c.room ? IY : hgt(c.x, c.z)) + .08, c.z); }
+  if (fail) gusSay('daperez', false, 'Nada, se han ido. Otra vez será. La próxima, más rápido.');
+}
+function updLio40(dt) {
+  if (LIO40.on) { LIO40.t -= dt / (DAY_LEN / 24); if (LIO40.heart) LIO40.heart.position.y = hgt(LIO40.p.x, LIO40.p.z) + 2.4 + Math.sin(performance.now() / 300) * .15; if (LIO40.t <= 0) lioEnd40(true); return; }
+  if (S.mission || S.inside || S.dead) return;
+  const h = gHour(); if (h < 20 && h > 2) return;
+  if (!LIO40.next) LIO40.next = absHour() + mr(20, 48);
+  if (absHour() >= LIO40.next) { LIO40.next = absHour() + mr(40, 90); if (chr('lola') && !chr('lola').hidden) lioStart40(); }
+}
+
+// ---------- 6 · coleccionables: más, con pistas, radar y premios ----------
+const COL_EXTRA40 = [
+  { id: 'gafas', n: 'Las primeras gafas de Mamelo', ic: '🕶️', r: 'común', pista: 'Mamelo jura que sus primeras gafas de sol eran de marca. Las tiró cerca de la Plaza de Toros cuando vio que eran del mercadillo.', d: 'Del mercadillo, 3 €. Pone «RAI-BAN». Mamelo lo niega todo.', at: () => POI.toros && roadPointNear({ x: POI.toros.x + 25, z: POI.toros.z - 20 }) },
+  { id: 'cromo', n: 'El cromo firmado del Valde', ic: '⚽', r: 'raro', pista: 'Un cromo firmado se perdió en la grada del campo de fútbol municipal.', d: 'Firmado con boli bic y con una mancha de pipas. Vale una fortuna (para el Valde).', at: () => POI.deportes && roadPointNear({ x: POI.deportes.x + 30, z: POI.deportes.z + 8 }) },
+  { id: 'piedra', n: 'La piedra suelta del castillo', ic: '🪨', r: 'raro', pista: 'Al castillo de la Coracera le falta una piedra. Rodó cuesta abajo, hacia la Marquesina.', d: 'Del siglo XV. Si Calover se entera de que la tienes, te da la charla de Álvaro de Luna.', at: () => POI.castillo && POI.corredera && roadPointNear({ x: (POI.castillo.x * 2 + POI.corredera.x) / 3, z: (POI.castillo.z * 2 + POI.corredera.z) / 3 }) },
+  { id: 'cadena_lola', n: 'La primera joya de la Lola', ic: '💍', r: 'legendario', pista: 'La Lola dice que su primera joya la encontró en el contenedor más cercano al Ayuntamiento… y la volvió a perder ahí.', d: 'Un anillo de latón que la Lola juraba que era de oro. Para ella lo es.', at: () => POI.ayto && roadPointNear({ x: POI.ayto.x - 14, z: POI.ayto.z + 12 }) },
+];
+const COL_PREMIO40 = { común: 50, raro: 120, legendario: 300 };
+for (const c of COLS) { if (!c.r) c.r = { diente: 'raro', doritos: 'común', movil: 'raro', pastilla: 'legendario', tfue: 'común' }[c.id] || 'común'; if (!c.pista) c.pista = { diente: 'Se le cayó al Virao en una pelea a la salida del instituto, en la acera de enfrente.', doritos: 'Una bolsa de Doritos destrozada al lado del súper donde está el chino del Barrio.', movil: 'Entre el parque de la Estación y la ermita, en las piedras del botellón.', pastilla: 'En la calle que sube del bar de Araceli al anfiteatro.', tfue: 'Siguiendo la calle hacia delante desde el parque de la Estación.' }[c.id]; }
+COLS.push(...COL_EXTRA40);
+ALB.pages = Math.ceil(COLS.length / 4);
+const RADAR40 = { t: 0, beepT: 0 };
+function hookCols40() {
+  const o = colTake;
+  colTake = function (c) {
+    const had = S.col && S.col[c.id]; o(c); if (had || !S.col || !S.col[c.id]) return;
+    const pr = COL_PREMIO40[c.r] || 50; S.money += pr; S.fame += pr / 2; updMoney(); save();
+    setTimeout(() => hint(`Coleccionable ${c.r}: +${pr} € de recompensa`, 3), 3700);
+    const n = Object.keys(S.col).length;
+    if (n === 5 && !S.colM5) { S.colM5 = 1; S.money += 250; updMoney(); save(); setTimeout(() => banner('¡MEDIO ÁLBUM!', 'Llevas 5 coleccionables: +250 €', 3.5), 7000); }
+    if (n >= COLS.length && !S.colAll) { S.colAll = 1; S.money += 1500; S.fame += 1000; updMoney(); save(); setTimeout(() => { banner('¡ÁLBUM COMPLETO!', 'Eres el mayor coleccionista de San Martín: +1.500 €', 5); pgPost('daperez', '🏆 Alguien ha completado el álbum de San Martín. Ni el alcalde conoce tanto el pueblo.'); }, 7000); }
+  };
+  // el álbum enseña la pista, la rareza y el premio
+  albRender = function () {
+    const per = 4, pg = COLS.slice(ALB.p * per, ALB.p * per + per), got = Object.keys(S.col || {}).length;
+    const rc = { común: '#90a4ae', raro: '#42a5f5', legendario: '#ffd54f' };
+    $('albP').textContent = `Página ${ALB.p + 1} de ${ALB.pages} · tienes ${got} de ${COLS.length}` + (S.colAll ? ' · ¡COMPLETO!' : ` · completo: +1.500 €`);
+    $('albG').innerHTML = pg.map(c => (S.col && S.col[c.id]) ? `<div class="ac got" style="border-color:${rc[c.r]}"><i>${c.ic}</i><b>${c.n}</b><small style="color:${rc[c.r]}">${c.r.toUpperCase()}</small><small>${c.d}</small></div>`
+      : `<div class="ac" style="border-color:${rc[c.r]}"><i style="filter:brightness(0)">${c.ic}</i><b>???</b><small style="color:${rc[c.r]}">${c.r.toUpperCase()} · ${COL_PREMIO40[c.r]} €</small><small>Pista: ${c.pista}</small></div>`).join('');
+  };
+}
+function updRadar40(dt) {
+  RADAR40.t -= dt; let el = $('radar40');
+  if (RADAR40.t > 0) return; RADAR40.t = .5;
+  if (!el) { el = document.createElement('div'); el.id = 'radar40'; el.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:20;padding:4px 12px;border-radius:14px;background:#000a;color:#fff;font:700 14px "Barlow Condensed",sans-serif;display:none;pointer-events:none'; document.body.appendChild(el); }
+  let best = 1e9; if (!S.inside && !player.car) for (const c of COLS) { if (S.col && S.col[c.id]) continue; const g = COLM[c.id]; if (!g) continue; best = Math.min(best, Math.hypot(g.position.x - player.x, g.position.z - player.z)); }
+  if (best > 70) { el.style.display = 'none'; return; }
+  const [t, c] = best < 8 ? ['🔥 ¡ARDIENDO! Está aquí mismo', '#ff1744'] : best < 20 ? ['🌡️ Caliente', '#ff9100'] : best < 40 ? ['Templado', '#ffd54f'] : ['❄️ Frío… pero hay algo cerca', '#4fc3f7'];
+  el.style.display = 'block'; el.textContent = '📡 Coleccionable · ' + t; el.style.color = c;
+  RADAR40.beepT -= .5; if (S.snd && RADAR40.beepT <= 0) { RADAR40.beepT = best < 8 ? .5 : best < 20 ? 1 : best < 40 ? 2 : 3.5; beep(best < 20 ? 1200 : 800, .04, 'sine', .04); }
+}
+function colGlow40() {
+  // columna de luz que se ve de lejos (solo de noche brilla más)
+  for (const c of COLS) { const g = COLM[c.id]; if (!g || g.userData.beam) continue; const b = new THREE.Mesh(new THREE.CylinderGeometry(.12, .35, 6, 8, 1, true), new THREE.MeshBasicMaterial({ color: { común: 0xb0bec5, raro: 0x42a5f5, legendario: 0xffd54f }[c.r] || 0xffffff, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide })); b.position.y = 3; g.add(b); g.userData.beam = b; }
+}
+
+function buildBlock40() {
+  delete POI.pijama;
+  otmaneSetup40(); hookJoyas40(); lolaSetup40(); addSideQ21(MIS_CONT); hookCols40(); colGlow40();
+  if (window.__game) Object.assign(window.__game, { OT40, CONT40, LIO40, lioStart40, MIS_CONT, COLS, bossUpd40 });
+}
+function updBlock40(dt) { updTrans40(dt); for (const b of [CONT40.boss, ...CONT40.minions]) if (b) for (const ch of b.g.children) if (ch !== b.tm40 && !ch.isSprite) ch.visible = false;
+  updOtmane40(dt); updLio40(dt); updRadar40(dt); for (const c of COLS) { const g = COLM[c.id]; if (g && g.userData.beam) g.userData.beam.material.opacity = .12 + .12 * Math.abs(Math.sin(performance.now() / 600)); } }
+
+// =====================================================================
+//  BLOQUE 41 · Alimentación Lili: la que más tarde cierra del pueblo,
+//  tabaco bajo mano y algunas noches vende con la persiana bajada
+// =====================================================================
+const LILI41 = { on: false, t: 0, raidT: 0, npc: null, seal: null };
+function lili41() { return PLACE_DOORS.find(p => p.n === 'Alimentación Lili'); }
+function liliSetup41() {
+  const p = lili41(); if (!p) return; const id = p.id;
+  HOURS[id] = { n: 'Alimentación Lili', w: sch(ALLD, [[9, 25]]), t: 'todos los días 9:00–1:00 (la que más tarde cierra)' };
+  if (PLACE_SPEC['Alimentación Lili']) PLACE_SPEC['Alimentación Lili'].sub = 'Abierto hasta la 1 · tabaco «bajo mano»';
+  if (!S.lili) S.lili = { busts: 0, pause: -1, closed: -1, night: -1 };
+  // si la han cerrado, la puerta no abre
+  const d = DOORS.find(q => q.id === id); if (d) { const oAct = d.act; d.act = () => liliClosed41() ? dlgPlain('Alimentación Lili', `Persiana bajada con un precinto de la Guardia Civil: «Cerrado por venta ilegal de tabaco». Vuelve a abrir en ${S.lili.closed - S.dayN} día(s).`) : oAct(); }
+  // Lili en la puerta, las noches que vende a escondidas
+  const q = DOORS_POS[id]; if (!q) return;
+  const c = mkChar({ id: 'lili', name: 'Lili', x: q.x + 1.2, z: q.z + .6, look: ['#6a1b9a', '#c68a5e', '#263238', '#111'],
+    lines: ['Pssst… ¿qué necesitas? Rápido, que pasa la patrulla.', 'Oficialmente está cerrado. Oficialmente.', 'Tabaco, birras, patatas… lo que quieras, pero sin hacer ruido.', 'Yo no vendo nada. Tú no has comprado nada. ¿Vale?'],
+    extra: () => [['Comprar a escondidas', () => { closeDlg(); SHOPS.lili = { t: 'Lili · persiana bajada', sub: 'A estas horas no hay otra cosa abierta', items: ['tabaco', 'cerveza', 'litrona', 'refresco', 'patatas', 'chuches', 'mechero'].filter(k => ITEMS[k]) }; openShop('lili'); }]] });
+  if (c) { c.hidden = true; c.g.visible = false; c.nextWp = cc => ({ x: cc.hx + mr(-.4, .4), z: cc.hz + mr(-.3, .3) }); LILI41.npc = c; }
+}
+function liliClosed41() { return S.lili && S.lili.closed > S.dayN; }
+function liliNight41() {
+  const h = gHour(); if (!(h >= 1 && h < 4.5)) return false;
+  if (liliClosed41() || S.lili.pause > S.dayN) return false;
+  // no todas las noches: depende del día (siempre igual para la misma noche)
+  return ((S.dayN * 7 + 3) % 10) < 6;
+}
+function liliRaid41() {
+  const L = S.lili; L.busts++; const c = LILI41.npc;
+  const q = c ? { x: c.x, z: c.z } : null;
+  if (q && Math.hypot(player.x - q.x, player.z - q.z) < 40 && !S.inside) {
+    banner('¡LA GUARDIA CIVIL!', 'Han pillado a Lili vendiendo con la persiana bajada', 3.5);
+    if (typeof newCop === 'function') { const r = roadPointNear({ x: q.x + 8, z: q.z + 6 }), cop = newCop(r.x, r.z, true); if (cop) { cop.temp = true; cop.st = 'idle'; } }
+  }
+  if (L.busts > 10) { L.closed = S.dayN + 7; L.busts = 0; pgPost('daperez', '🚔 La Guardia Civil precinta Alimentación Lili una semana. Más de diez veces pillada vendiendo tabaco con la persiana bajada. Una leyenda.'); }
+  else { L.pause = S.dayN + 2; pgPost('daperez', `🚔 Pillan otra vez a Lili vendiendo con la persiana bajada (van ${L.busts}). Dice que era «para un vecino».`, 'story'); }
+  save(); liliShow41(false);
+}
+function liliShow41(on) {
+  const c = LILI41.npc; if (!c) return; LILI41.on = on; c.hidden = !on; c.g.visible = on;
+  if (on && S.lili.night !== S.dayN) { S.lili.night = S.dayN; save(); }
+}
+function liliSeal41() {
+  const p = lili41(); const q = p && DOORS_POS[p.id]; if (!q) return;
+  const want = liliClosed41();
+  if (want && !LILI41.seal) { const s = textSprite('PRECINTADO · GUARDIA CIVIL', .5, '#fff', 'rgba(20,80,40,.95)'); s.position.set(q.x, hgt(q.x, q.z) + 1.6, q.z); scene.add(s); LILI41.seal = s; }
+  if (!want && LILI41.seal) { scene.remove(LILI41.seal); LILI41.seal = null; }
+}
+function updLili41(dt) {
+  if (!LILI41.npc && !lili41()) return;
+  LILI41.t -= dt; if (LILI41.t > 0) return; LILI41.t = 2;
+  liliSeal41();
+  const want = liliNight41();
+  if (want !== LILI41.on) liliShow41(want);
+  // mientras vende, cada hora de juego hay alguna posibilidad de que pase la patrulla
+  if (LILI41.on) { LILI41.raidT += 2 / (DAY_LEN / 24); if (LILI41.raidT >= 1) { LILI41.raidT = 0; if (Math.random() < .12) liliRaid41(); } }
+}
+
+function buildBlock41() {
+  // guardar en la partida lo nuevo de los bloques 40 y 41
+  const KEYS = ['otQuiet', 'cig40', 'lolaGiftD', 'lolaTipD', 'lioSeen', 'colM5', 'colAll', 'lili'];
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  liliSetup41();
+  if (window.__game) Object.assign(window.__game, { LILI41, liliRaid41, liliNight41, updLili41 });
+}
+function updBlock41(dt) { updLili41(dt); }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -12347,7 +12716,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
