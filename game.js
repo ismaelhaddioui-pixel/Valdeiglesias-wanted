@@ -1079,7 +1079,7 @@ function bldGeom(b, B) {
       B.det.face([P(-hw, top, hd), P(hw, top, hd), P(0, top + rh, hd)], gcol, null, [x, top, z]);
     }
     if (R() < .4) { const cx2 = rr(-hw * .6, hw * .6), cz2 = rr(-hd * .4, hd * .4), [px, , pz] = P(cx2, 0, cz2); B.det.box(px, top, pz, .35, rh + 1.2, .35, c, s, gcol, col('#7a4a35')); }
-    b.top = top + rh;
+    b.top = top + rh; b.eave = top; b.rh = rh; b.ax = alongX;
   } else {
     B.det.face(cs.map(([a, bb]) => P(a, top, bb)), col('#cfc5b2'), null, [x, top - 2, z]);
     B.det.box(x, top, z + 0, hw, .7, .1, c, s, gcol); // pretil
@@ -1317,6 +1317,7 @@ function collideCircle(o, r, bounce, yTop = null) {
     const cx = clamp(lx, -b.hw, b.hw), cz = clamp(lz, -b.hd, b.hd);
     let nx = lx - cx, nz = lz - cz, d = Math.hypot(nx, nz);
     if (d >= r) return;
+    if (yTop !== null && b.rh && yTop > roofH(b, cx, cz) + .2) return;
     if (d < 1e-4) { const px = b.hw - Math.abs(lx), pz = b.hd - Math.abs(lz); if (px < pz) { nx = Math.sign(lx) || 1; nz = 0; d = -px; } else { nx = 0; nz = Math.sign(lz) || 1; d = -pz; } }
     else { nx /= d; nz /= d; }
     const wx = nx * b.c - nz * b.s, wz = nx * b.s + nz * b.c, pen = r - d;
@@ -3244,22 +3245,22 @@ function update(dt) {
     const sp = (inp.run ? 7.2 : ml > .6 ? 4.6 : 2.4) * fxS.spd;
     if (ml > .08) { const l = Math.hypot(mx, mz); mx /= l; mz /= l; player.yaw = player.yaw + wrapA(Math.atan2(mx, mz) - player.yaw) * (1 - Math.exp(-14 * dt)); }
     const tvx = ml > .08 ? mx * sp : 0, tvz = ml > .08 ? mz * sp : 0;
-    player.vx = lerp(player.vx, tvx, 1 - Math.exp(-12 * dt)); player.vz = lerp(player.vz, tvz, 1 - Math.exp(-12 * dt));
+    const ctl = player.air ? 2.2 : 12; player.vx = lerp(player.vx, tvx, 1 - Math.exp(-ctl * dt)); player.vz = lerp(player.vz, tvz, 1 - Math.exp(-ctl * dt));
     const px0 = player.x, pz0 = player.z;
     player.x += player.vx * dt; player.z += player.vz * dt;
     if (S.clampP) clampToPlat(S.clampP);
     collideCircle(player, .4, 0, player.y + .6);
     if (!S.inside && hgt(player.x, player.z) < LAKE.y - 1.2) { player.x = px0; player.z = pz0; }
-    for (const c of cars) for (const [cx, cz] of carCircles(c)) { const dx = player.x - cx, dz = player.z - cz, d = Math.hypot(dx, dz); if (d < 1.45 && d > 1e-4) { player.x += dx / d * (1.45 - d); player.z += dz / d * (1.45 - d); } }
+    for (const c of cars) for (const [cx, cz] of carCircles(c)) { const dx = player.x - cx, dz = player.z - cz, d = Math.hypot(dx, dz); if (d < 1.45 && d > 1e-4 && player.y < hgt(c.x, c.z) + 1.15) { player.x += dx / d * (1.45 - d); player.z += dz / d * (1.45 - d); } }
     const spd = Math.hypot(player.vx, player.vz);
     player.ph += spd * dt * 2.6;
     animWalk(player.g, player.ph, clamp(spd / 5, 0, 1) * .75, player.punchT);
     if ((fxS.dance > .3 || S.danceT > 0 || S.inside === 'lillos') && spd < .5 && player.punchT <= 0) { const T = performance.now() / 120, [a1, a2] = player.g.userData.arms; a1.rotation.x = -1.5 - Math.sin(T) * .8; a2.rotation.x = -1.5 + Math.sin(T) * .8; player.dz = Math.abs(Math.sin(T)) * .12; } else player.dz = 0;
   }
   if (!pc) {
-    const gnd = Math.max(groundAt(player.x, player.z, player.y), roofAt(player.x, player.z, player.y));
+    const gnd = Math.max(groundAt(player.x, player.z, player.y), roofAt(player.x, player.z, player.y)); player.air = player.y - gnd > .35;
     if (gnd >= player.y - .45) { player.y = gnd > player.y ? lerp(player.y, gnd, 1 - Math.exp(-25 * dt)) : gnd; if (gnd - player.y > .5) player.y = gnd - .5; player.vy = 0; }
-    else { player.vy = (player.vy || 0) - 25 * dt; player.y += player.vy * dt; if (player.y < gnd) { player.y = gnd; if (player.vy < -14) S.hp -= (-player.vy - 14) * 4; player.vy = 0; } }
+    else { player.vy = (player.vy || 0) - 25 * dt; player.y += player.vy * dt; if (player.y < gnd) { player.y = gnd; if (player.vy < -17) S.hp -= (-player.vy - 17) * 4; player.vy = 0; } }
     S.clampP = lastPlat && lastPlat.clamp ? lastPlat : (S.inside || S.onTower ? S.clampP : null);
     player.g.position.set(player.x, player.y + .08 + (player.dz || 0), player.z); player.g.rotation.y = player.yaw; if (player.punchT > 0) animWalk(player.g, player.ph, 0, player.punchT);
   }
@@ -3332,7 +3333,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -11378,7 +11379,9 @@ function doJump() {
   const g = Math.max(groundAt(player.x, player.z, player.y), roofAt(player.x, player.z, player.y)); if (player.y - g > .25 || (player.vy || 0) > .5) return;
   player.vy = 8.4; player.y += .5; player.jumpT = .5; if (S.snd) beep(320, .05, 'triangle', .06);
 }
-function roofAt(x, z, curY) { if (S.inside || S.onTower) return -1e9; let best = -1e9; bGrid.each(x - 1, z - 1, x + 1, z + 1, b => { if (b.top === undefined || b.top > curY + .8 || b.top < curY - 14 || b.hw < .4 || b.hd < .4) return; const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; if (Math.abs(lx) <= b.hw && Math.abs(lz) <= b.hd && b.top > best) best = b.top; }); return best; }
+function roofH(b, lx, lz) { if (!b.rh) return b.top; const d = b.ax ? Math.abs(lz) / b.hd : Math.abs(lx) / b.hw; return b.eave + b.rh * (1 - Math.min(1, d)); }
+function carTopAt(x, z, curY) { let best = -1e9; for (const c of cars) { if (c === player.car || c.hidden || (c.mesh && !c.mesh.visible) || c.bike || c.moto) continue; const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 9) continue; const f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw), lz = dx * f0 + dz * f1, lx = dx * f1 - dz * f0; if (Math.abs(lx) < .95 && Math.abs(lz) < 2.15) { const t = hgt(c.x, c.z) + (c.isTruck ? 2.8 : 1.45); if (t <= curY + .8 && t > best) best = t; } } return best; }
+function roofAt(x, z, curY) { if (S.inside || S.onTower) return -1e9; let best = -1e9; bGrid.each(x - 1, z - 1, x + 1, z + 1, b => { if (b.top === undefined || b.hw < .4 || b.hd < .4) return; const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; if (Math.abs(lx) <= b.hw && Math.abs(lz) <= b.hd) { const h = roofH(b, lx, lz); if (h <= curY + .8 && h >= curY - 14 && h > best) best = h; } }); return Math.max(best, carTopAt(x, z, curY)); }
 function jumpUI() {
   const pb = $('bRun'); if (pb && !$('bJump')) { const b = document.createElement('button'); b.className = 'cb'; b.id = 'bJump'; b.textContent = 'SALTAR'; pb.after(b); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); doJump(); }); }
   const st = document.createElement('style'); st.textContent = 'body.incar #bJump{display:none}#bJump{background:#2d5a8a}'; document.head.appendChild(st);
@@ -11611,12 +11614,12 @@ function roofPrep() {
 }
 function roofStart() {
   const { x, z, b0 } = ROOF.start, y = hgt(x, z), G = new GB(); ROOF.plats = [];
-  for (let i = 0; i < 2; i++) { const h = (b0.top - y) * (i + 1) / 3, px = x - b0.c * i * .9, pz = z - b0.s * i * .9; G.box(px, y, pz, .55, h, .55, 1, 0, col('#8d6e63'), col('#a1887f')); const p = { x: px, z: pz, hw: .55, hd: .55, y0: y + h }; addPlat(p); ROOF.plats.push(p); }
+  for (let i = 0; i < 2; i++) { const h = ((b0.eave || b0.top) - y) * (i + 1) / 3, px = x - b0.c * i * .9, pz = z - b0.s * i * .9; G.box(px, y, pz, .55, h, .55, 1, 0, col('#8d6e63'), col('#a1887f')); const p = { x: px, z: pz, hw: .55, hd: .55, y0: y + h }; addPlat(p); ROOF.plats.push(p); }
   ROOF.mesh = addMesh(G, matV); ROOF.rings = [];
-  for (const b of ROOF.chain.slice(1)) { const g = new THREE.Mesh(new THREE.TorusGeometry(1.1, .1, 8, 24), new THREE.MeshBasicMaterial({ color: 0xffd23f })); g.position.set(b.x, b.top + 1.3, b.z); g.rotation.x = Math.PI / 2; scene.add(g); ROOF.rings.push({ g, b, done: false }); }
+  for (const b of ROOF.chain.slice(1)) { const g = new THREE.Mesh(new THREE.TorusGeometry(1.1, .1, 8, 24), new THREE.MeshBasicMaterial({ color: 0xffd23f })); g.position.set(b.x, (b.rh ? b.eave + b.rh * .6 : b.top) + 1.2, b.z); g.rotation.x = Math.PI / 2; scene.add(g); ROOF.rings.push({ g, b, done: false }); }
   ROOF.t = 0; hint('Sube por las cajas al tejado y salta de uno a otro. ¡Que no te caigas!', 4);
 }
-function updRoof(dt) { if (!ROOF.rings.length || !(S.mission && S.mission.id === 'tejados')) return; for (const r of ROOF.rings) { r.g.rotation.z += dt * 2; if (!r.done && Math.hypot(player.x - r.b.x, player.z - r.b.z) < 2.6 && Math.abs(player.y - r.b.top) < 2.5) { r.done = true; r.g.material.color.set(0x7cff6b); uiSnd('pickup'); hint(`Aro ${ROOF.rings.filter(q => q.done).length}/${ROOF.rings.length}`, 1.5); } } }
+function updRoof(dt) { if (!ROOF.rings.length || !(S.mission && S.mission.id === 'tejados')) return; for (const r of ROOF.rings) { r.g.rotation.z += dt * 2; if (!r.done && Math.hypot(player.x - r.b.x, player.z - r.b.z) < Math.max(2.6, Math.min(r.b.hw, r.b.hd)) && player.y > (r.b.eave || r.b.top) - 1) { r.done = true; r.g.material.color.set(0x7cff6b); uiSnd('pickup'); hint(`Aro ${ROOF.rings.filter(q => q.done).length}/${ROOF.rings.length}`, 1.5); } } }
 function roofEnd() { for (const r of ROOF.rings) scene.remove(r.g); ROOF.rings = []; if (ROOF.mesh) ROOF.mesh.visible = false; }
 const CALLS = [
   { id: 'broma_yisus', who: 'Número desconocido', txt: 'Oye, ¿eres tú? Tengo un paquete para ti. Ve a la Fuente de la Dueña, que te lo doy en mano. Rápido, que me voy.', m: () => MIS_YIS, prep: ybPrep },
@@ -11865,6 +11868,112 @@ function buildBlock37() {
 }
 function updBlock37(dt) { }
 
+// =====================================================================
+//  BLOQUE 38 · SALTOS DE VERDAD (agarrarse a bordes, subir, trepar muros,
+//  saltar coches y de tejado en tejado) y Mamelo y Jareto dentro de sus casas
+// =====================================================================
+const CL38 = { lastGrab: 0 };
+// altura de lo que haya en un punto (suelo, tejado, techo de coche o plataforma)
+function topAt38(x, z) {
+  let h = S.inside ? -1e9 : hgt(x, z), kind = 'suelo', bb = null;
+  if (!S.inside && !S.onTower) bGrid.each(x - 1, z - 1, x + 1, z + 1, b => { if (b.top === undefined || b.hw < .4 || b.hd < .4) return; const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; if (Math.abs(lx) <= b.hw && Math.abs(lz) <= b.hd) { const t = roofH(b, lx, lz); if (t > h) { h = t; kind = 'bld'; bb = b; } } });
+  if (!S.inside) { const ct = carTopAt(x, z, 1e9); if (ct > h) { h = ct; kind = 'coche'; bb = null; } }
+  pGrid.each(x - 1, z - 1, x + 1, z + 1, p => { const lx = (x - p.x) * p.c + (z - p.z) * p.s, lz = -(x - p.x) * p.s + (z - p.z) * p.c; if (Math.abs(lx) <= p.hw && Math.abs(lz) <= p.hd) { const y = lerp(p.y0, p.y1, (lx + p.hw) / (2 * p.hw)); if (y > h) { h = y; kind = 'plat'; bb = null; } } });
+  return { h, kind, b: bb };
+}
+// ¿hay un borde delante? (mirando hacia donde va o hacia donde mira el jugador)
+function ledge38() {
+  const sp = Math.hypot(player.vx, player.vz), a = sp > 1 ? Math.atan2(player.vx, player.vz) : player.yaw, fx = Math.sin(a), fz = Math.cos(a);
+  for (const d of [.55, .8, 1.1]) {
+    const x = player.x + fx * d, z = player.z + fz * d, T = topAt38(x, z);
+    if (T.h > player.y + .35) {
+      // punto donde quedarse: un poco más adentro si cabe
+      let tx = x + fx * .45, tz = z + fz * .45, T2 = topAt38(tx, tz);
+      if (Math.abs(T2.h - T.h) > .6) { tx = x + fx * .1; tz = z + fz * .1; T2 = T; }
+      return { H: T2.h, x: tx, z: tz, kind: T.kind, b: T.b, fx, fz, d };
+    }
+  }
+  return null;
+}
+function gnd38() { return Math.max(groundAt(player.x, player.z, player.y), roofAt(player.x, player.z, player.y)); }
+function startMantle38(L, T) {
+  player.cl = { m: 'mantle', t: 0, T, x0: player.x, y0: player.y, z0: player.z, x1: L.x, y1: L.H, z1: L.z };
+  player.vx = player.vz = 0; player.vy = 0; if (S.snd) beep(200, .06, 'triangle', .05); CL38.lastGrab = performance.now();
+}
+function startWall38(L) {
+  // pegado a la pared, mirando a ella
+  player.cl = { m: 'wall', x: player.x + L.fx * Math.max(0, L.d - .5), z: player.z + L.fz * Math.max(0, L.d - .5), L, t: 0 };
+  player.yaw = Math.atan2(L.fx, L.fz); player.vx = player.vz = 0; player.vy = 0; player.y += .35;
+  hint('Trepando: mantén hacia delante para subir · SALTAR para soltarte', 2.5);
+}
+const _doJump36 = doJump;
+doJump = function () {
+  if (player.car || S.over > 0 || uiOpen() || isPaused()) return;
+  if (player.cl) { if (player.cl.m === 'wall') { const L = player.cl.L; player.cl = null; player.x -= L.fx * .4; player.z -= L.fz * .4; player.vy = 2; } return; }
+  const g = gnd38(), onGround = player.y - g < .3 && (player.vy || 0) < .5;
+  const L = ledge38();
+  if (L) {
+    const dh = L.H - player.y;
+    if (dh <= 2.45 && (onGround || dh > -.3)) return startMantle38(L, dh < 1.3 ? .38 : .62);
+    if (onGround && L.kind === 'bld' && dh <= 13) return startWall38(L);
+  }
+  if (!onGround) return;
+  const run = Math.hypot(player.vx, player.vz) > 5;
+  player.vy = run ? 9.8 : 9.1; player.y += .3; player.jumpT = .5;
+  if (run) { player.vx *= 1.22; player.vz *= 1.22; }
+  if (S.snd) beep(320, .05, 'triangle', .06);
+};
+function updClimb38(dt) {
+  if (player.car) { player.cl = null; return; }
+  const c = player.cl;
+  if (!c) {
+    if (player.car || S.over > 0) return;
+    const g = gnd38(), air = player.y - g > .4, sp = Math.hypot(player.vx, player.vz), now = performance.now();
+    if (now - CL38.lastGrab < 500) return;
+    // en el aire: agarrarse al borde si queda a mano
+    if (air && (player.vy || 0) < 4) { const L = ledge38(); if (L && L.H - player.y <= 2.1 && L.H - player.y > -.4 && (sp > .5 || Math.abs(inp.y) + Math.abs(inp.x) > .3)) return startMantle38(L, .55); }
+    // corriendo contra algo bajito (vallas, cajas, bancos): saltarlo solo
+    if (!air && sp > 2.5) { const L = ledge38(); if (L && L.d <= .8 && L.H - player.y > .45 && L.H - player.y <= 1.2) return startMantle38(L, .32); }
+    return;
+  }
+  const arms = player.g.userData.arms;
+  if (c.m === 'mantle') {
+    c.t += dt; const k = Math.min(1, c.t / c.T), up = Math.min(1, k / .65), fw = Math.max(0, (k - .45) / .55), e = t => t * t * (3 - 2 * t);
+    player.y = lerp(c.y0, c.y1 + .05, e(up)); player.x = lerp(c.x0, c.x1, e(fw)); player.z = lerp(c.z0, c.z1, e(fw)); player.vy = 0; player.vx = player.vz = 0;
+    if (arms) { arms[0].rotation.x = arms[1].rotation.x = -2.6 + 1.6 * fw; }
+    if (k >= 1) { player.cl = null; player.y = c.y1; }
+  } else if (c.m === 'wall') {
+    c.t += dt; const L = c.L, want = Math.hypot(inp.x, inp.y) > .3;
+    player.x = c.x; player.z = c.z; player.vx = player.vz = 0; player.vy = 0;
+    player.y += (want ? 2.6 : -.7) * dt; player.yaw = Math.atan2(L.fx, L.fz);
+    if (arms) { const T = c.t * 7; arms[0].rotation.x = -2.6 + (want ? Math.sin(T) * .5 : 0); arms[1].rotation.x = -2.6 - (want ? Math.sin(T) * .5 : 0); }
+    player.ph += want ? dt * 6 : 0;
+    const gH = groundAt(c.x, c.z, player.y);
+    if (player.y <= gH + .05 && !want && c.t > .5) { player.y = gH; player.cl = null; }
+    else if (L.H - player.y <= 1.9) startMantle38({ ...L }, .55);
+    else if (c.t > 9) { player.cl = null; hint('No puedes más y te sueltas', 2); }
+  }
+  if (player.cl || c) { player.g.position.set(player.x, player.y + .08, player.z); player.g.rotation.y = player.yaw; }
+}
+
+// ---------- Mamelo y Jareto venden dentro de sus casas ----------
+function homeIn38(id, room, dx, dz) {
+  const c = chr(id), R = ROOMS[room]; if (!c || !R) return;
+  c.room = room; c.y0 = IY; c.hidden = false; c.g.visible = true; c.x = c.hx = R.ox + dx; c.z = c.hz = R.oz + dz; c.wp = null;
+  c.nextWp = cc => ({ x: cc.hx + mr(-.6, .6), z: cc.hz + mr(-.4, .4) }); c.g.position.set(c.x, IY + .08, c.z);
+}
+function dealersHome38() {
+  if (!(PARTY.djNow && PARTY.djNow.mamelo)) homeIn38('mamelo', 'h_mamelo', -1, -1);
+  homeIn38('jareto', 'h_jareto', -.8, -.6);
+  const oFree = freeDJ; freeDJ = k => { oFree(k); if (k === 'mamelo') homeIn38('mamelo', 'h_mamelo', -1, -1); };
+}
+
+function buildBlock38() {
+  dealersHome38();
+  if (window.__game) Object.assign(window.__game, { ledge38, topAt38, updClimb38, inp, doJump: () => doJump(), roofAt, carTopAt });
+}
+function updBlock38(dt) { updClimb38(dt); }
+
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -11901,7 +12010,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();

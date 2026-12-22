@@ -59,8 +59,11 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     36 saltar (`doJump`, tecla V) y andar por tejados (`roofAt`), emboscadas/tiroteos/chivatos al llegar en las misiones (`stepGate`),
     carpas de las peñas tras la plaza de toros, casas abandonadas del Barrio y fiesta clandestina, Hogar del Pensionista (mus, dominó,
     siete y media), llamadas con misiones (`CALLS`: broma de Yisus, tejados), taller de Dámaso (`MODS`, homologar en Talleres) y gasolina (`GAS`).
-    37 radios reales de internet en directo (`RADIOS37`: trap, rap de EEUU, reggaetón, afro y techno;, van en `RADIO` con `live` y `g37`).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **38**: crea `buildBlock38()` (llámalo en `boot()`) y `updBlock38(dt)` (llámalo en `update(dt)`).
+    37 radios reales de internet en directo (`RADIOS37`: trap, rap de EEUU, reggaetón, afro y techno; van en `RADIO` con `live` y `g37`) ·
+    38 saltos de verdad: agarrarse a bordes y subir (`ledge38`, `startMantle38`), trepar muros (`startWall38`), saltar sobre coches
+    (`carTopAt`), salto con carrerilla y control en el aire; los tejados a dos aguas guardan `eave`/`rh` y `roofH()` da su altura en cada punto.
+    Mamelo y Jareto venden dentro de sus casas (`homeIn38`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **39**: crea `buildBlock39()` (llámalo en `boot()`) y `updBlock39(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
