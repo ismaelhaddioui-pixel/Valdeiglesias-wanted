@@ -1,4 +1,15 @@
 {
-  "firestore": { "rules": "firestore.rules", "database": "(default)", "location": "europe-southwest1" },
-  "auth": { "providers": { "emailPassword": true } }
+  "firestore": {
+    "rules": "firestore.rules",
+    "database": "(default)",
+    "location": "europe-southwest1"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true
+    }
+  },
+  "database": {
+    "rules": "database.rules.json"
+  }
 }

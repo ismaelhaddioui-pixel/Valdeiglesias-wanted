@@ -10,19 +10,30 @@ Todo lo que viene de fuera es gratis y de uso libre.
 - Animaciones: «Universal Animation Library» 1 y 2 de Quaternius (https://quaternius.com), licencia CC0 1.0,
   pasadas al esqueleto de MakeHuman y metidas dentro de cada personaje (andar, correr, conducir, sentarse, pelea, pistola...).
 
+## Música (Tanner Helland, CC BY)
+
+- Las pistas de `music/` son de Tanner Helland (https://tannerhelland.com), licencia CC BY: hay que nombrar al autor.
+  El juego lo pone en pantalla al cambiar de canción.
+
 ## Letras (OFL)
 
 - Barlow Condensed (Jeremy Tribby) y DM Serif Text (Colophon Foundry), SIL Open Font License 1.1, en `fuentes/` (solo letras latinas).
 
-- `lib/GLTFLoader.js` y `lib/SkeletonUtils.js`: Three.js r128 (licencia MIT), los mismos que la versión de `lib/three.min.js`.
+- `lib/three-r188.min.js`: Three.js r188 con GLTFLoader y SkeletonUtils (licencia MIT), empaquetado con `npm run vendor:three`.
+
+## Modelos de Said (propios)
+- `coches/said/`: Policía Local (europea y blanca y negra), deportivo negro, 4x4 de camuflaje, moto de campo, moto deportiva
+  y patinete eléctrico. Son de Said (los subió él al repo). Comprimidos con gltf-transform (texturas a 1024/512/256 px, malla al 60 %).
+
+## Coches de la calle (Rally Cars Low Poly, CC0)
+- «Rally Cars Low Poly 3D Models» de Kayque Rotondo, licencia CC0 1.0 (ver `coches/calle/LICENSE-rally-cars.txt`).
+  Son los 12 coches del tráfico (`coches/calle/street_*.glb`); el juego junta sus texturas en una sola al cargarlos.
 
 ## Coches (Kenney, CC0)
 
 - «Car Kit» de Kenney (https://kenney.nl/assets/car-kit), licencia CC0 1.0. Están en `coches/`.
   Cada modelo se pasó a una sola malla con el color en los vértices (como los coches que ya tenía el juego)
   y se marcó la chapa para pintarla del color de cada coche.
-  `coches/police.glb` conserva el modelo policial GLB del mismo pack (CC0 1.0); se usa como patrulla 3D con carrocería,
-  ruedas y barra luminosa. El pack permite modificar y redistribuir los modelos sin atribución.
 
 ## Edificios reales
 
@@ -33,6 +44,11 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - https://polyhaven.com, licencia CC0 1.0. Están en `tex/` (WebP, 1024 px): adoquín, revoco, granito, ladrillo,
   teja, asfalto, acera, tierra y hierba. Se dibujan dentro de las texturas que ya tenía el juego.
+  El granito es «old_stone_wall» de Charlotte Baglioni (mampostería, algo desaturada).
+
+## Leer la historia (js-yaml, MIT)
+
+- `lib/js-yaml.min.js`: js-yaml 4.3.3 de Vitaly Puzrin, licencia MIT. Lee los archivos `historia/*.yaml`.
 
 ## Iconos (Lucide, ISC)
 
@@ -57,3 +73,16 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - Sacado de las fotos de fachada de la Sede Electrónica del Catastro (servicio público gratuito): solo se guarda
   un color por edificio en `data.json` (`catCol`), no las fotos.
+
+## Motor nuevo de pruebas (`motor.html`, Babylon.js)
+
+- Babylon.js 9 (`@babylonjs/core`, `@babylonjs/gui`): Apache 2.0.
+- Havok Physics para la web (`@babylonjs/havok`): MIT.
+- Yuka 0.7.8 (movimiento del tráfico y los peatones): MIT, © Mugen87.
+- Firebase JS SDK (solo para las pruebas de las reglas): Apache 2.0.
+- Coches (`src/game/vehicle.ts`): algoritmo de "vehículo de rayos" (RaycastVehicle de Bullet / cannon-es, MIT),
+  reescrito para Havok. Valores de partida tomados de pmndrs/racing-game (MIT, © Poimandres) y ajustados con pruebas.
+- Sketchbook (swift502, MIT): referencia para subir y bajar del coche y la cámara de conducción (sin copiar código).
+
+## Radios de internet (bloque 37)
+Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales que se escuchan en directo desde sus propios servidores (Radio Record, Hot 97, Hot 107.9, Powerhitz, LOS40, Latina, Afrobeat N1 FM, bigFM, Trap Radio, 24Dubstep.pl, SomaFM). No se guarda ni se copia nada en el repo.

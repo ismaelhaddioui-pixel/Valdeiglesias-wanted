@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Errores de los jugadores · Valdeiglesias Wanted</title>
+<style>
+body { margin: 0; background: #10182b; color: #f4ead6; font: 16px/1.45 system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { font-size: 24px; margin: 0 0 6px; } a { color: #ff9dbb; } p { margin: 8px 0; }
+button { font: inherit; color: #10182b; background: #f4ead6; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.g { background: #1b2540; border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+.g h2 { font-size: 17px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.g small, #info { color: #b9c0d4; } summary { cursor: pointer; margin-top: 8px; }
+[hidden] { display: none !important; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: #10182b; padding: 10px; border-radius: 8px; }
+code { user-select: all; overflow-wrap: anywhere; } .b { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Errores de los jugadores</h1>
+<p id="info">Cargando…</p>
+<div class="b" id="bot" hidden><button id="copiar">Copiar resumen para Claude</button><button id="otra">Actualizar</button></div>
+<div id="lista"></div>
+</main>
+<script>
+// Lee la colección `errores` con la cuenta del juego (la misma sesión). Solo entra quien esté en `admins/{uid}`.
+// Los informes los puede escribir cualquiera: todo se pinta con textContent, nunca como HTML.
+const KEY = 'AIzaSyCHQ5uo2qTNKhIoUYRMSllrrD5hVrNvors', PROJECT = 'valdeiglesias-wanted';
+const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
+const TIPOS = { cierre: 'Cierre de golpe', js: 'Error del código', webgl: 'Se pierde la gráfica', archivo: 'Archivo que no carga' };
+const $ = id => document.getElementById(id), info = t => { $('info').textContent = t; };
+const el = (t, txt) => { const e = document.createElement(t); if (txt !== undefined) e.textContent = txt; return e; };
+const movil = ua => { const m = /iPhone|iPad/.exec(ua) || /Android [\d.]+; ([^;)]+)/.exec(ua); return m ? (m[1] || m[0]) : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'otro'; };
+let grupos = [], tok = '';
+async function token() {
+  let a = {}; try { a = JSON.parse(localStorage.getItem('vw_acc') || '{}'); } catch (e) { }
+  if (!a.rt) return null;
+  const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + KEY, { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: a.rt }) });
+  if (!r.ok) return null; const j = await r.json(); tok = j.id_token; return j.user_id;
+}
+async function cargar() {
+  $('lista').textContent = ''; $('bot').hidden = true; info('Cargando…');
+  try {
+    const uid = await token();
+    if (!uid) { info('Primero entra en tu cuenta dentro del juego y luego vuelve a esta página. '); const a = el('a', 'Ir al juego'); a.href = './'; $('info').append(a); return; }
+    const r = await fetch(BASE + ':runQuery', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'errores' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 300 } }) });
+    if (r.status === 403) { info('Tu cuenta todavía no tiene permiso. En Firebase, crea la colección «admins» con un documento que tenga este id: '); $('info').append(el('code', uid)); return; }
+    if (!r.ok) throw new Error('respuesta ' + r.status);
+    pintar((await r.json()).filter(x => x.document).map(x => { const o = { _n: x.document.name }, f = x.document.fields; for (const k in f) o[k] = f[k].stringValue ?? +f[k].integerValue; try { o.estado = JSON.parse(o.estado); } catch (e) { o.estado = {}; } return o; }));
+  } catch (e) { info('No se han podido leer los errores: ' + e.message); }
+}
+function pintar(L) {
+  const m = new Map(); for (const o of L) { const k = o.tipo + '|' + o.msg; m.has(k) ? m.get(k).push(o) : m.set(k, [o]); }
+  grupos = [...m.values()].sort((a, b) => b.length - a.length);
+  info(L.length ? L.length + ' avisos (los 300 últimos como mucho), de ' + new Set(L.map(o => o.disp)).size + ' dispositivos.' : 'No hay ningún error apuntado.');
+  $('bot').hidden = false;
+  for (const g of grupos) {
+    const c = el('div'), u = g[0]; c.className = 'g';
+    c.append(el('h2', u.msg), el('small', (TIPOS[u.tipo] || u.tipo) + ' · ' + g.length + ' veces · ' + new Set(g.map(o => o.disp)).size + ' dispositivos · último: ' + new Date(u.ts).toLocaleString('es-ES') + ' · ' + [...new Set(g.map(o => movil(o.ua)))].slice(0, 6).join(', ')));
+    const d = el('details'); d.append(el('summary', 'Detalles'));
+    for (const o of g.slice(0, 5)) d.append(el('pre', texto(o)));
+    const b = el('button', 'Ya está arreglado: borrar'); b.onclick = async () => {
+      if (!confirm('¿Borrar estos ' + g.length + ' avisos?')) return; b.disabled = true;
+      const rs = await Promise.all(g.map(o => fetch('https://firestore.googleapis.com/v1/' + o._n, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }).then(r => r.ok, () => false)));
+      if (rs.every(Boolean)) c.remove(); else { b.disabled = false; b.textContent = 'Algunos no se han borrado: probar otra vez'; }
+    };
+    d.append(b); c.append(d); $('lista').append(c);
+  }
+}
+const texto = o => new Date(o.ts).toISOString() + ' ' + (o.version || '') + '\n' + o.ua + '\n' + JSON.stringify(o.estado) + (o.pila ? '\n' + o.pila : '');
+$('copiar').onclick = async () => {
+  const t = grupos.slice(0, 15).map(g => `## ${g[0].tipo}: ${g[0].msg} (${g.length} veces, ${new Set(g.map(o => o.disp)).size} dispositivos)\n` + g.slice(0, 3).map(texto).join('\n\n')).join('\n\n');
+  try { await navigator.clipboard.writeText(t); $('copiar').textContent = 'Copiado ✓'; } catch (e) { $('copiar').textContent = 'No se pudo copiar'; }
+};
+$('otra').onclick = cargar; cargar();
+</script>
+</body>
+</html>

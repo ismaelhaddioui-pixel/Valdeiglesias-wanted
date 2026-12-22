@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Valdeiglesias Wanted · motor nuevo (pruebas)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1d1620;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  #lienzo{width:100%;height:100%;display:block;touch-action:none;outline:none}
+  #carga{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;color:#fff;
+    background:radial-gradient(ellipse at 50% 120%,#f6a04b 0%,#c5532f 35%,#3a1d33 75%);transition:opacity .4s}
+  #carga.oculto{opacity:0;pointer-events:none}
+  #carga h1{margin:0;font:900 clamp(34px,8vw,84px)/1 Impact,system-ui;letter-spacing:1px;text-shadow:4px 4px 0 #000}
+  #carga h1 span{display:block;color:#ffd23f;font-size:.55em}
+  #estado{opacity:.85}
+  #hud{position:fixed;left:10px;bottom:10px;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font-size:13px}
+  #ayuda{position:fixed;right:10px;bottom:10px;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="carga"><h1>VALDEIGLESIAS<span>WANTED</span></h1><div>Motor nuevo (Babylon.js) · versión de pruebas</div><div id="estado">Arrancando…</div><small style="opacity:.6">Datos: © OpenStreetMap · Dirección General del Catastro · MDT25 © IGN</small></div>
+<div id="hud"></div>
+<div id="ayuda">WASD moverse · Shift correr · Espacio saltar · E subir/bajar del coche · R enderezar · ratón: cámara · rueda: zoom</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

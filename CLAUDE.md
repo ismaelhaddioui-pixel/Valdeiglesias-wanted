@@ -1,36 +1,83 @@
 # Valdeiglesias Wanted: guía para trabajar en el juego
 
 Juego 3D estilo GTA de San Martín de Valdeiglesias (Madrid). Se juega en el navegador (móvil y ordenador).
-Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages, rama `main`).
+Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages). Las dos sirven la rama `main`.
 
-## Cómo trabajar sin pisarnos
-- Hay dos personas (cada una con su Claude) tocando el juego. **Nunca subas directo a `main`.**
-- Crea una rama (`git checkout -b nombre-del-cambio`), haz tus cambios y abre un Pull Request.
-  Ismael o Said lo revisan y lo juntan. Así nadie borra lo del otro.
-- Antes de empezar, baja lo último: `git pull origin main`.
-- Haz cambios pequeños y en partes separadas (por ejemplo: un personaje, una misión, un interior).
-- Escribe en español: textos del juego, nombres de commits y mensajes.
-- Said (Said-Oud) también es administrador. Los dos podemos juntar Pull Requests en main, siempre por PR y nunca subiendo directo a main.
+## Cómo trabajamos
+- Somos dos (Said e Ismael, cada uno con su Claude) y los dos somos administradores. No hay normas: se puede
+  subir directo a `main`, abrir un Pull Request o lo que haga falta en cada momento.
+- Para no pisarnos, conviene bajar lo último antes de empezar: `git pull origin main`.
+- Los textos del juego, los commits y los mensajes suelen ir en español.
 
 ## Archivos
 - `index.html`: la página, el menú, el HUD y los estilos.
-- `game.js`: todo el juego (unas 6.500 líneas). Usa Three.js r128 (en `lib/`).
+- `tema.css`: el tema visual (azul noche, crema y rosa). Va al final para pisar los estilos de `index.html`.
+- `game.js`: todo el juego (casi 10.000 líneas, hecho por bloques). Usa Three.js r188 (en `lib/`, ver abajo).
 - `data.json`: calles y edificios reales del pueblo (sacados de OpenStreetMap).
 - `music/`, `sfx/`, `voz/`: música, efectos y voces (`voz/map.js` dice dónde está cada frase).
-- `lib/three.min.js`: Three.js r128 guardado en el repo (antes venía de cdnjs), para que funcione sin conexión.
+- `lib/`: `three-r188.min.js` (Three.js r188 con `GLTFLoader` y `SkeletonUtils`, en un solo archivo que deja todo en
+  `window.THREE`, guardado en el repo para que funcione sin conexión), `js-yaml.min.js` e `iconos.js`.
+  Para cambiar de versión: `npm i -D three@<versión>` y `npm run vendor:three` (sale de `scripts/three-vendor.js`).
+  La versión va en el nombre del archivo: si la cambias, cambia también el nombre (en `index.html`, `sw.js` y `package.json`).
+  Si no, los móviles que ya tenían el juego guardado mezclan el Three.js viejo con el `game.js` nuevo y se rompe.
+  Color real (sRGB) con tono de cine ACES (exposición .7). Las luces van ×π (`LI`). Las `CanvasTexture` salen ya en sRGB.
+  Bloque 29: el cielo del momento se usa como entorno (reflejos de coches y modelos PBR). No cambies `renderer.setPixelRatio` a mano.
+- Modelos 3D (`.glb`): `gente/` (vecinos con animaciones, y sus texturas de piel en `gente/piel/`),
+  `coches/` (coches y policía; los del tráfico en `coches/calle/`, que carga `streetLoad()`; los de Said en `coches/said/`, que carga `realLoad()`: todas las patrullas (Policía Local y Guardia Civil), deportivo, 4x4, motos y patinete) y `arboles/`. Texturas del suelo y paredes en `tex/` (`.webp`).
+- `fuentes/`: letras propias (Barlow Condensed y DM Serif Text, sin pedir nada a Google). `assets/`: imagen del título.
+- `CREDITOS.md`: de dónde sale cada recurso de fuera y su licencia. Si añades uno, apúntalo ahí (solo CC0, OFL, MIT o parecidas).
+- `nube/`: reglas de Firestore y configuración de Firebase (ver «Partida en la nube»).
 - `manifest.webmanifest`, `icons/` y `sw.js`: el juego se puede instalar como app (PWA).
   En iPhone: Safari → Compartir → «Añadir a pantalla de inicio». `sw.js` guarda los archivos para
   que cargue rápido y abra sin conexión. Si añades un archivo básico a la lista `CORE` de `sw.js`,
-  sube el número de `CACHE` (por ejemplo `vw-v2` → `vw-v3`). La música no pasa por el service worker (Safari la pide por trozos).
+  sube el número de `CACHE` (ahora es `vw-v19` → `vw-v20`). La música no pasa por el service worker (Safari la pide por trozos).
 
 ## Cómo está organizado `game.js`
 - Está hecho por **bloques** que se añaden uno detrás de otro. Cada bloque tiene una función
-  `buildBlockN()` que se llama al arrancar (en `boot()`) y otra `updBlockN(dt)` que se llama en cada fotograma.
+  `buildBlockN()` que se llama al arrancar (en `boot()`, al final del archivo) y otra `updBlockN(dt)` que se llama en
+  cada fotograma (dentro de `update(dt)`, junto a `updMission`). No todos tienen las dos: el 4, 5, 12 y 14 solo tienen `updBlockN`, y el 15 ninguna.
+- Cada bloque empieza con un comentario `BLOQUE N · ...` que dice lo que trae. Búscalo para encontrar las cosas:
+  - Principio (sin número): escena, mundo, monumentos, coches, tráfico, gente, jugador y peleas.
+  - EXTRAS: interiores, tiendas, inventario, armas y gente del pueblo. Después, el bloque 3: día y noche, móvil, mapa.
+  - 4 La Oficina y misiones secundarias · 5 modo historia, casas, garajes y negocios · 6 eventos sorpresa y Pelayos ·
+    7 daños, radio, lluvia, helicóptero · 8 cielo, semáforos, marquesinas, buscador del mapa · 9 flechas del móvil,
+    rueda de armas, billar · 10 inmobiliaria «Hogares» · 11 días de la semana, horarios y sonido · 12 conducción en el móvil ·
+    13 alijo de la abuela de Gary, Carrefour, motos · 14 mapa a pantalla completa · 15 rendimiento · 16 la fiesta de cada noche ·
+    17 combate, armas e inventario tipo GTA · 18 pausa · 19 app instalable (PWA) · 20 cuenta y partida en la nube ·
+    21 petanca y el instituto · 22 motos, BET SMV, okupas · 23 Ayu, biblioteca, rasca · 25 todos los comercios, la Nave, DJ ·
+    26 comercios útiles, cocina y despensa · 27 la casa del Barrio, los que arreglan, Jason y Arid ·
+    28 la historia en archivos aparte (`historia/`) · 29 reflejos del cielo (entorno PMREM) ·
+    30 persecuciones (la policía sigue las calles con `findRoute` y te pierde si no te ve) · 31 online (ver «Online») ·
+    32 música de club generada (`CLUB`), cabina de DJ y baile con ritmo, La Nave con Dani Bao, anfiteatro nuevo y liga SMVfree,
+    Pinchegram con publicaciones e historias, salseos, pádel y baloncesto jugables (`mg28`), alcoholemia y multas (`fineDlg`) ·
+    33 Gusap y Petamóvil (dry++), animación al consumir, fiestas y peñas (Morada y Amarilla), techo y luz de lo de Gary,
+    seguridad de coches y registro en Talleres, permiso de armas, Champi, El Primillo, Fuki, Martín y Rafi, Armando y los afters ·
+    34 La Avispa (solo se la liga una vez, en fiestas en el Lillo's); el Zumbido, enfermedad inventada: Daperez avisa por Gusap,
+    Paco Alexis tiene la cura en un sitio al azar y hay 20 horas para encontrarle; si no, animación final y se acaba la partida ·
+    35 margen de la policía al empezar (`S.grace`) y menos patrullas, los minijuegos no abren la pausa, álbum de coleccionables (`COLS`)
+    y la casa de José Ortu (pastilla «Jesús te ama», te fía y te llama para que le pagues) ·
+    36 saltar (`doJump`, tecla V) y andar por tejados (`roofAt`), emboscadas/tiroteos/chivatos al llegar en las misiones (`stepGate`),
+    carpas de las peñas tras la plaza de toros, casas abandonadas del Barrio y fiesta clandestina, Hogar del Pensionista (mus, dominó,
+    siete y media), llamadas con misiones (`CALLS`: broma de Yisus, tejados), taller de Dámaso (`MODS`, homologar en Talleres) y gasolina (`GAS`).
+    37 radios reales de internet en directo (`RADIOS37`: trap, rap de EEUU, reggaetón, afro y techno; van en `RADIO` con `live` y `g37`) ·
+    38 saltos de verdad: agarrarse a bordes y subir (`ledge38`, `startMantle38`), trepar muros (`startWall38`), saltar sobre coches
+    (`carTopAt`), salto con carrerilla y control en el aire; los tejados a dos aguas guardan `eave`/`rh` y `roofH()` da su altura en cada punto.
+    Mamelo y Jareto venden dentro de sus casas (`homeIn38`) ·
+    39 comercios sin repetir (`PLACE_DUP39`: los de `PLACES` que ya existían con otro nombre) y cada comercio pegado a la fachada de su edificio
+    (`attachDoors39`: puerta y cartel en la pared, no flotando); casa nueva de Mamelo en la calle de detrás de la plaza de toros
+    (paredes negras con LED, tele gigante con vídeo, simulador de carreras `raceSim39`, cabina de DJ, cafetera y vitrinas) ·
+    40 escaparates con su negocio bajo cada cartel (`frontTex40`), Otmane trabaja en el Eneldo, sale de fiesta y es un pesado (`OT40`, se calla con un cigarro),
+    la Lola regala joyas (se venden en la Joyería Rubí), misión «Rebuscando con la Lola» con jefe final (`MIS_CONT`, la Bolsa Madre, con animación de cómo se transforma `updTrans40`),
+    la Lola liándose con Paco Gorito o Paco Alexis (`LIO40`, Daperez da la pista en Pinchegram) y coleccionables con rareza, pista, radar y premios (`COL_EXTRA40`) ·
+    41 Alimentación Lili abre hasta la 1 y vende tabaco; algunas noches (1:00–4:30) Lili vende en la puerta con la persiana bajada (`LILI41`):
+    si la pilla la Guardia Civil para 2 días, y a la 11.ª vez le precintan la tienda una semana (`S.lili`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **42**: crea `buildBlock42()` (llámalo en `boot()`) y `updBlock42(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
   - `roomShell(id, índice, ancho, fondo, pared, suelo, techo)` + `finishRoom(R)`: interiores.
-    Cada interior usa un índice distinto (ya están usados del 0 al 27).
+    Cada interior usa un índice distinto. Ya están usados del 0 al 24 y del 26 al 49 (los locales de plantilla
+    `TPL` del bloque 25 usan del 32 al 37, 41 y 42). Para uno nuevo usa el **50** o siguientes (44-45 peñas, 46 casa de José Ortu, 47-48 casas abandonadas, 49 Hogar del Pensionista).
   - `addChar({...})` / `mkChar({...})`: personajes con frases (`lines`) y opciones (`extra`).
   - `roomNPC(sala, x, z, giro, aspecto, nombre)`: gente dentro de los locales.
   - `SHOPS`, `ITEMS`, `WEAP`, `HOURS`: tiendas, objetos, armas y horarios.
@@ -38,11 +85,31 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
   - Pausa (bloque 18): el juego no avanza mientras `isPaused()` es verdad (menú ☰, mapa, misiones,
     inventario, rueda de armas, guardar/cargar o la pantalla de pausa de Esc). Si añades una ventana
     a pantalla completa que deba parar el juego, añádela ahí. Los diálogos, tiendas y el móvil no pausan.
+  - Locales a pie de calle: `SHOPV` (bar, panadería, frutería, se alquila; tira `shopTex`) y `shopWall()` decide qué plantas bajas
+    los llevan (calles de `SHOP_ST` y alguna suelta en el casco). Para otro tipo de local, añádelo a `SHOPV` (como mucho 8: la tira no debe pasar de 4096 px).
+  - `buildKit()`: balcones, persianas, rejas, cornisa, zócalo y esquinas de sillería. `urbanGround()`: grava y huerto junto a las casas.
   - `markShop()` repinta la tienda abierta (qué puedes pagar y cuántos tienes).
   - Resolución automática (`autoRes`): baja la resolución si el móvil va lento. No cambies
     `renderer.setPixelRatio` a mano; usa `applyQuality()`.
+- Ruta del GPS: `routeTo(p)` marca un destino, `gpsGoal()` decide a dónde lleva (misión, marca del jugador o historia) y `findRoute()` busca
+  el camino en una red propia (`buildGps()`, distinta de la del tráfico) que une las calles que se cruzan sin compartir punto.
 - Las coordenadas del mundo salen de lat/lon: `x = (lon + 4.39865) * 84849`, `z = -(lat - 40.3625) * 111030`.
+- Memoria (importa en el iPhone: Safari cierra la página si se pasa): `GB.mesh(material)` guarda la malla comprimida (`pack()`) y vacía el `GB`; además `face()` la va
+  comprimiendo por trozos (`chunk()`) para que no haya un pico al cargar.
+  En el móvil además suelta la copia del ordenador al subirla a la gráfica, así que no leas ni cambies los vértices del pueblo después
+  de dibujarlo. Si necesitas retocar una malla, usa `mesh(null)`. Pruébalo también con `npm run test:humo -- --movil`.
+  Las texturas de los vecinos se reducen a 512 en el móvil (`texMovil()`); úsala con cualquier modelo nuevo que traiga texturas de 1024.
 - `window.__game` expone muchas cosas internas para probar desde la consola del navegador.
+
+## La historia (`historia/`, bloque 28)
+- Las frases de los personajes (`personajes.yaml`) y las misiones secundarias nuevas (`misiones.yaml`) están en archivos
+  de texto que escribe el amigo de Said sin tocar código. Guía para él: `historia/LEEME.md`.
+- Si un personaje sale en `personajes.yaml`, sus frases mandan sobre las de `game.js`: cambia las frases allí, no aquí.
+- El juego los lee al arrancar con `lib/js-yaml.min.js`. Si algo está mal, lo ignora y lo apunta en `__game.historia.errores`;
+  la prueba de humo falla con esos errores.
+- `historia/LISTA.md` (ids de personajes y sitios) se regenera con `npm run test:humo -- --lista` cuando añadas personajes o sitios.
+- `.github/workflows/historia.yml`: un PR que solo cambia `historia/`, de alguien de la lista `AUTORES`, se prueba y se junta solo.
+  Ejecuta el código de main y del PR solo coge `historia/`, así nadie puede colar código por ahí.
 
 ## Partida en la nube (bloque 20, Firebase gratis)
 - Proyecto de Firebase `valdeiglesias-wanted` (plan Spark, gratis). Lo administra Said (soudrich).
@@ -55,11 +122,36 @@ Web: https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages,
 - Para cambiar las reglas: edita `nube/firestore.rules` y, con acceso al proyecto, `cd nube && npx firebase-tools deploy --only firestore`.
 - La clave `apiKey` del código es pública (así funciona Firebase en la web); lo que protege los datos son las reglas.
 
-## Antes de subir
-- Comprueba que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
-- Ábrelo en el navegador y prueba lo que has cambiado, en móvil también si tocas controles o HUD.
+## Online (bloque 31, Firebase Realtime Database gratis)
+- Quien tenga cuenta activa «Jugar online» en la ventana de la cuenta y ve a los demás por el pueblo: nombre, ropa, si van a pie, en coche o en moto.
+  Son «fantasmas»: no chocan ni se pegan (cada uno tiene su propio tráfico y su propia gente).
+- Sin librerías: cada jugador escribe su ficha `online/pueblo/j/{uid}` con `fetch` (hasta 4 veces por segundo si se mueve, un latido cada 3 s si no)
+  y escucha a todos con `EventSource` (streaming de la API REST). Al irse borra su ficha; si se corta, los demás le quitan a los 20 s.
+- Reglas en `nube/database.rules.json`: solo leen los que tienen cuenta, cada uno escribe solo la suya con el nombre de su cuenta,
+  formato fijo y como mucho unas 6 escrituras por segundo. Pruebas: `npm run test:rules` (necesita Java 25).
+- Plan Spark: 100 conexiones a la vez y 10 GB al mes de bajada. Con 10 jugadores a la vez son unos 250 MB por hora.
+- Para cambiar las reglas: `cd nube && npx firebase-tools deploy --only database`.
+- Para probar en local con los emuladores (`firebase emulators:start --only auth,database` en `nube/`): `localStorage.vw_emu = '1'` en `localhost`.
 
-## Normas del juego
-- Los personajes son gente real del pueblo y están de acuerdo, pero no se pone a nadie en situaciones
-  que le puedan perjudicar de verdad.
-- Nada de personajes, logos ni música con derechos de autor (series, pelis, marcas…). Todo inventado.
+## Errores de los jugadores (`errores.js` y `errores.html`)
+- `errores.js` se carga lo primero y manda a Firestore (`errores/`) los errores de JavaScript, los archivos que no cargan, la pérdida
+  de WebGL y los cierres de golpe (deja un «latido» en `localStorage` y, al volver a abrir, ve si se cortó a medias).
+  No manda nombre ni cuenta. Como mucho 10 avisos por sesión, sin repetidos. En `localhost` no manda nada.
+- `errores.html` los enseña agrupados, con un botón para copiar el resumen. Hay que haber entrado en la cuenta del juego y que exista
+  el documento `admins/{uid}` en Firestore (se crea a mano en la consola de Firebase).
+
+## Antes de subir (recomendado)
+- Conviene comprobar que no hay errores de sintaxis: `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`.
+- Y abrirlo en el navegador para probar lo que has cambiado, en móvil también si tocas controles o HUD.
+- Prueba de humo: `npm ci` una vez y luego `npm run test:humo`. Arranca el juego, entra en todos los interiores,
+  empieza todas las misiones y falla si sale algún error de JavaScript o falta un archivo (tarda unos 2 minutos).
+- GitHub Actions (`.github/workflows/pruebas.yml`) pasa estas pruebas solo en cada PR y en cada subida a `main`.
+
+## Contenido del juego
+- No hay normas de contenido: se puede meter lo que se quiera (personajes, marcas, sitios reales…).
+
+## Motor nuevo de pruebas (`motor.html`, Babylon.js)
+- Página aparte, el juego de siempre (`index.html` + `game.js`) no depende de ella.
+- Código en `src/` (TypeScript con Babylon.js, física Havok y tráfico con Yuka) y pruebas en `tests/`.
+- Necesita Node y compilar: `npm ci`, `npm run dev` para probar, `npm test` y `npm run build` (sale en `dist/`).
+- GitHub Pages sirve `main` tal cual, así que `motor.html` no funciona en la web hasta que se monte una compilación automática.
