@@ -3334,7 +3334,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < 10) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = target() || customRoute;
@@ -12376,11 +12376,36 @@ function trashFoe40(x, z, hp, sc, name, colr) {
   for (const ch of b.g.children) if (ch.isSprite) ch.position.y = 2.2 * sc + .3;
   return b;
 }
+// la bolsa sale del contenedor, tiembla, se hincha, se le pegan las demás bolsas, se clona y abre los ojos
+const TRANS40 = { on: false };
 function bossStart40() {
-  const p = CONT40.spots[2]; contClean40(true);
+  const p = CONT40.spots[2]; contClean40(true); CONT40.wave = 0; CONT40.minions = [];
+  const x = p.x + 3, z = p.z + 2, y = hgt(x, z), g = trashMesh40(.3); g.position.set(x, y, z); scene.add(g);
+  const eyes = g.children.filter(c => c.material && c.material.color && c.material.color.getHex() === 0xff1744); for (const e of eyes) e.visible = false;
+  const bits = []; for (let i = 0; i < 14; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(mr(.12, .25), 8, 6), new THREE.MeshStandardMaterial({ color: i % 3 ? 0x111111 : 0x2e7d32, roughness: .4 })); const a = mr(0, 6.28), r = mr(4, 9); b.userData.from = new THREE.Vector3(x + Math.cos(a) * r, y + mr(0, 1), z + Math.sin(a) * r); b.position.copy(b.userData.from); b.visible = false; scene.add(b); bits.push(b); }
+  Object.assign(TRANS40, { on: true, t: 0, g, eyes, bits, x, y, z, roar: false });
+  const P = { x, z, y };
+  playCine([orbitShot(P, 7, 2.5, .4, 1.4, 3.2, 'La Lola', '¡Hijo! ¡Esa bolsa se está moviendo! ¡Es la basura del Buca!'),
+    orbitShot(P, 5.5, 1.6, 1.4, 2.6, 3.2, '', '*la bolsa se hincha y se le pegan todas las bolsas del suelo*'),
+    orbitShot(P, 4.5, 2.6, 2.6, 3.2, 2.6, 'La Bolsa Madre', 'GRRRRRRRRR… *se clona* …')], () => bossSpawn40());
+}
+function updTrans40(dt) {
+  const T = TRANS40; if (!T.on) return; T.t += dt; const t = T.t;
+  // 0-3 s: sale y tiembla · 3-6 s: se hincha y se le pegan bolsas · 6-9 s: ruge, se clona y abre los ojos
+  const sc = t < 3 ? .3 + t * .05 : t < 6 ? .45 + (t - 3) / 3 * 1.2 : 1.65 + Math.min(.25, (t - 6) * .2);
+  const sh = t < 3 ? .12 : t < 6 ? .06 : .03;
+  T.g.scale.setScalar(sc * (1 + Math.sin(t * 22) * .04)); T.g.position.set(T.x + mr(-sh, sh), T.y + (t < 1.2 ? -1.2 + t : 0), T.z + mr(-sh, sh)); T.g.rotation.y += dt * (t < 6 ? 1 : 4);
+  for (let i = 0; i < T.bits.length; i++) { const b = T.bits[i], k = clamp((t - 3 - i * .15) / 1.2, 0, 1); b.visible = t > 3 && k < 1; b.position.lerpVectors(b.userData.from, new THREE.Vector3(T.x, T.y + 1.2 * sc, T.z), k * k); b.position.y += Math.sin(k * Math.PI) * 2; }
+  if (t > 6 && !T.roar) { T.roar = true; for (const e of T.eyes) e.visible = true; camShake = 1; if (S.snd) { beep(70, .8, 'sawtooth', .09); setTimeout(() => beep(52, 1, 'sawtooth', .09), 450); }
+    for (let i = 0; i < 3; i++) { const c = trashMesh40(.15); c.position.set(T.x, T.y, T.z); c.userData.dir = [mr(-1, 1), mr(-1, 1)]; scene.add(c); T.bits.push(c); c.userData.clone = true; } }
+  for (const b of T.bits) if (b.userData.clone) { const k = clamp((t - 6) / 2, 0, 1); b.visible = true; b.scale.setScalar(.15 + k * .55); b.position.set(T.x + b.userData.dir[0] * 4 * k, T.y + Math.sin(k * Math.PI) * 1.5, T.z + b.userData.dir[1] * 4 * k); }
+  if (t > 12) bossSpawn40();
+}
+function bossSpawn40() {
+  const T = TRANS40; if (!T.on) return; T.on = false; scene.remove(T.g); for (const b of T.bits) scene.remove(b);
   banner('¡LA BOLSA MADRE!', 'La basura que tiró el Buca de casa de Ortu se ha clonado', 4);
-  if (S.snd) { beep(70, .8, 'sawtooth', .08); setTimeout(() => beep(55, .9, 'sawtooth', .08), 500); }
-  CONT40.boss = trashFoe40(p.x + 3, p.z + 2, 420, 1.9, 'La Bolsa Madre (jefe)', '#ff5252'); CONT40.boss.maxHp = 420; CONT40.wave = 0; CONT40.minions = [];
+  CONT40.boss = trashFoe40(T.x, T.z, 420, 1.9, 'La Bolsa Madre (jefe)', '#ff5252'); CONT40.boss.maxHp = 420;
+  const clones = T.bits.filter(b => b.userData.clone); for (const c of clones) CONT40.minions.push(trashFoe40(c.position.x, c.position.z, 35, .7, 'Bolsa clonada', '#ffab91'));
   bossBar40(true);
 }
 function bossBar40(on) {
@@ -12449,12 +12474,9 @@ function updLio40(dt) {
 
 // ---------- 6 · coleccionables: más, con pistas, radar y premios ----------
 const COL_EXTRA40 = [
-  { id: 'llavero', n: 'El llavero del Lillo\'s', ic: '🔑', r: 'raro', pista: 'Pancho perdió las llaves del Lillo\'s una noche de fiesta… dicen que en la calle de atrás del pub.', d: 'Las llaves del Lillo\'s con un llavero de una piña. Pancho estuvo una semana entrando por la ventana.', at: () => { const p = DOORS_POS.lillos; return p && roadPointNear({ x: p.x - 18, z: p.z + 14 }); } },
   { id: 'gafas', n: 'Las primeras gafas de Mamelo', ic: '🕶️', r: 'común', pista: 'Mamelo jura que sus primeras gafas de sol eran de marca. Las tiró cerca de la Plaza de Toros cuando vio que eran del mercadillo.', d: 'Del mercadillo, 3 €. Pone «RAI-BAN». Mamelo lo niega todo.', at: () => POI.toros && roadPointNear({ x: POI.toros.x + 25, z: POI.toros.z - 20 }) },
   { id: 'cromo', n: 'El cromo firmado del Valde', ic: '⚽', r: 'raro', pista: 'Un cromo firmado se perdió en la grada del campo de fútbol municipal.', d: 'Firmado con boli bic y con una mancha de pipas. Vale una fortuna (para el Valde).', at: () => POI.deportes && roadPointNear({ x: POI.deportes.x + 30, z: POI.deportes.z + 8 }) },
-  { id: 'boleto', n: 'El boleto que nadie cobró', ic: '🎟️', r: 'legendario', pista: 'En BET SMV cuentan que alguien tiró un boleto ganador sin mirarlo. Busca en la acera, no muy lejos de la puerta.', d: 'Acertó 14 resultados. Caducado hace dos años. El que lo tiró todavía no lo sabe.', at: () => { const p = DOORS_POS.betsmv; return p && roadPointNear({ x: p.x + 12, z: p.z - 9 }); } },
   { id: 'piedra', n: 'La piedra suelta del castillo', ic: '🪨', r: 'raro', pista: 'Al castillo de la Coracera le falta una piedra. Rodó cuesta abajo, hacia la Marquesina.', d: 'Del siglo XV. Si Calover se entera de que la tienes, te da la charla de Álvaro de Luna.', at: () => POI.castillo && POI.corredera && roadPointNear({ x: (POI.castillo.x * 2 + POI.corredera.x) / 3, z: (POI.castillo.z * 2 + POI.corredera.z) / 3 }) },
-  { id: 'patito', n: 'El patito de goma del pantano', ic: '🦆', r: 'legendario', pista: 'Otmane dice que vio un extraterrestre en el pantano. Era un patito de goma, junto al bar de La Presa.', d: 'El famoso «extraterrestre» de Otmane. Amarillo, con un ojo pintado.', at: () => { const p = DOORS.find(d => d.id === 'presa'); return p && { x: p.x + 9, z: p.z + 6 }; } },
   { id: 'cadena_lola', n: 'La primera joya de la Lola', ic: '💍', r: 'legendario', pista: 'La Lola dice que su primera joya la encontró en el contenedor más cercano al Ayuntamiento… y la volvió a perder ahí.', d: 'Un anillo de latón que la Lola juraba que era de oro. Para ella lo es.', at: () => POI.ayto && roadPointNear({ x: POI.ayto.x - 14, z: POI.ayto.z + 12 }) },
 ];
 const COL_PREMIO40 = { común: 50, raro: 120, legendario: 300 };
@@ -12501,8 +12523,76 @@ function buildBlock40() {
   otmaneSetup40(); hookJoyas40(); lolaSetup40(); addSideQ21(MIS_CONT); hookCols40(); colGlow40();
   if (window.__game) Object.assign(window.__game, { OT40, CONT40, LIO40, lioStart40, MIS_CONT, COLS, bossUpd40 });
 }
-function updBlock40(dt) { for (const b of [CONT40.boss, ...CONT40.minions]) if (b) for (const ch of b.g.children) if (ch !== b.tm40 && !ch.isSprite) ch.visible = false;
+function updBlock40(dt) { updTrans40(dt); for (const b of [CONT40.boss, ...CONT40.minions]) if (b) for (const ch of b.g.children) if (ch !== b.tm40 && !ch.isSprite) ch.visible = false;
   updOtmane40(dt); updLio40(dt); updRadar40(dt); for (const c of COLS) { const g = COLM[c.id]; if (g && g.userData.beam) g.userData.beam.material.opacity = .12 + .12 * Math.abs(Math.sin(performance.now() / 600)); } }
+
+// =====================================================================
+//  BLOQUE 41 · Alimentación Lili: la que más tarde cierra del pueblo,
+//  tabaco bajo mano y algunas noches vende con la persiana bajada
+// =====================================================================
+const LILI41 = { on: false, t: 0, raidT: 0, npc: null, seal: null };
+function lili41() { return PLACE_DOORS.find(p => p.n === 'Alimentación Lili'); }
+function liliSetup41() {
+  const p = lili41(); if (!p) return; const id = p.id;
+  HOURS[id] = { n: 'Alimentación Lili', w: sch(ALLD, [[9, 25]]), t: 'todos los días 9:00–1:00 (la que más tarde cierra)' };
+  if (PLACE_SPEC['Alimentación Lili']) PLACE_SPEC['Alimentación Lili'].sub = 'Abierto hasta la 1 · tabaco «bajo mano»';
+  if (!S.lili) S.lili = { busts: 0, pause: -1, closed: -1, night: -1 };
+  // si la han cerrado, la puerta no abre
+  const d = DOORS.find(q => q.id === id); if (d) { const oAct = d.act; d.act = () => liliClosed41() ? dlgPlain('Alimentación Lili', `Persiana bajada con un precinto de la Guardia Civil: «Cerrado por venta ilegal de tabaco». Vuelve a abrir en ${S.lili.closed - S.dayN} día(s).`) : oAct(); }
+  // Lili en la puerta, las noches que vende a escondidas
+  const q = DOORS_POS[id]; if (!q) return;
+  const c = mkChar({ id: 'lili', name: 'Lili', x: q.x + 1.2, z: q.z + .6, look: ['#6a1b9a', '#c68a5e', '#263238', '#111'],
+    lines: ['Pssst… ¿qué necesitas? Rápido, que pasa la patrulla.', 'Oficialmente está cerrado. Oficialmente.', 'Tabaco, birras, patatas… lo que quieras, pero sin hacer ruido.', 'Yo no vendo nada. Tú no has comprado nada. ¿Vale?'],
+    extra: () => [['Comprar a escondidas', () => { closeDlg(); SHOPS.lili = { t: 'Lili · persiana bajada', sub: 'A estas horas no hay otra cosa abierta', items: ['tabaco', 'cerveza', 'litrona', 'refresco', 'patatas', 'chuches', 'mechero'].filter(k => ITEMS[k]) }; openShop('lili'); }]] });
+  if (c) { c.hidden = true; c.g.visible = false; c.nextWp = cc => ({ x: cc.hx + mr(-.4, .4), z: cc.hz + mr(-.3, .3) }); LILI41.npc = c; }
+}
+function liliClosed41() { return S.lili && S.lili.closed > S.dayN; }
+function liliNight41() {
+  const h = gHour(); if (!(h >= 1 && h < 4.5)) return false;
+  if (liliClosed41() || S.lili.pause > S.dayN) return false;
+  // no todas las noches: depende del día (siempre igual para la misma noche)
+  return ((S.dayN * 7 + 3) % 10) < 6;
+}
+function liliRaid41() {
+  const L = S.lili; L.busts++; const c = LILI41.npc;
+  const q = c ? { x: c.x, z: c.z } : null;
+  if (q && Math.hypot(player.x - q.x, player.z - q.z) < 40 && !S.inside) {
+    banner('¡LA GUARDIA CIVIL!', 'Han pillado a Lili vendiendo con la persiana bajada', 3.5);
+    if (typeof newCop === 'function') { const r = roadPointNear({ x: q.x + 8, z: q.z + 6 }), cop = newCop(r.x, r.z, true); if (cop) { cop.temp = true; cop.st = 'idle'; } }
+  }
+  if (L.busts > 10) { L.closed = S.dayN + 7; L.busts = 0; pgPost('daperez', '🚔 La Guardia Civil precinta Alimentación Lili una semana. Más de diez veces pillada vendiendo tabaco con la persiana bajada. Una leyenda.'); }
+  else { L.pause = S.dayN + 2; pgPost('daperez', `🚔 Pillan otra vez a Lili vendiendo con la persiana bajada (van ${L.busts}). Dice que era «para un vecino».`, 'story'); }
+  save(); liliShow41(false);
+}
+function liliShow41(on) {
+  const c = LILI41.npc; if (!c) return; LILI41.on = on; c.hidden = !on; c.g.visible = on;
+  if (on && S.lili.night !== S.dayN) { S.lili.night = S.dayN; save(); }
+}
+function liliSeal41() {
+  const p = lili41(); const q = p && DOORS_POS[p.id]; if (!q) return;
+  const want = liliClosed41();
+  if (want && !LILI41.seal) { const s = textSprite('PRECINTADO · GUARDIA CIVIL', .5, '#fff', 'rgba(20,80,40,.95)'); s.position.set(q.x, hgt(q.x, q.z) + 1.6, q.z); scene.add(s); LILI41.seal = s; }
+  if (!want && LILI41.seal) { scene.remove(LILI41.seal); LILI41.seal = null; }
+}
+function updLili41(dt) {
+  if (!LILI41.npc && !lili41()) return;
+  LILI41.t -= dt; if (LILI41.t > 0) return; LILI41.t = 2;
+  liliSeal41();
+  const want = liliNight41();
+  if (want !== LILI41.on) liliShow41(want);
+  // mientras vende, cada hora de juego hay alguna posibilidad de que pase la patrulla
+  if (LILI41.on) { LILI41.raidT += 2 / (DAY_LEN / 24); if (LILI41.raidT >= 1) { LILI41.raidT = 0; if (Math.random() < .12) liliRaid41(); } }
+}
+
+function buildBlock41() {
+  // guardar en la partida lo nuevo de los bloques 40 y 41
+  const KEYS = ['otQuiet', 'cig40', 'lolaGiftD', 'lolaTipD', 'lioSeen', 'colM5', 'colAll', 'lili'];
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  liliSetup41();
+  if (window.__game) Object.assign(window.__game, { LILI41, liliRaid41, liliNight41, updLili41 });
+}
+function updBlock41(dt) { updLili41(dt); }
 
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
@@ -12540,7 +12630,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
