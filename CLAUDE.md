@@ -73,14 +73,21 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     la Lola regala joyas (se venden en la Joyería Rubí), misión «Rebuscando con la Lola» con jefe final (`MIS_CONT`, la Bolsa Madre, con animación de cómo se transforma `updTrans40`),
     la Lola liándose con Paco Gorito o Paco Alexis (`LIO40`, Daperez da la pista en Pinchegram) y coleccionables con rareza, pista, radar y premios (`COL_EXTRA40`) ·
     41 Alimentación Lili abre hasta la 1 y vende tabaco; algunas noches (1:00–4:30) Lili vende en la puerta con la persiana bajada (`LILI41`):
-    si la pilla la Guardia Civil para 2 días, y a la 11.ª vez le precintan la tienda una semana (`S.lili`).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **42**: crea `buildBlock42()` (llámalo en `boot()`) y `updBlock42(dt)` (llámalo en `update(dt)`).
+    si la pilla la Guardia Civil para 2 días, y a la 11.ª vez le precintan la tienda una semana (`S.lili`) ·
+    42 el Campillo de la Calle del Rosario (`CAMP42`: fútbol Rosario FC contra Los Cristianos de 17:00 a 19:30 con apuestas, baloncesto de los gánsteres
+    de 20:00 a 23:30) y el parque de abajo (petanca y columpio gigante); Bar Araceli (Araceli la cotilla fuera, Antonio el camarero borde y tragaperras `slot42`);
+    más luz de noche; las llamadas sueltan el ratón sin pausar (Enter/Y contesta, N/Retroceso cuelga); `attachRest42` pega los locales que faltaban;
+    carteles de «Se vende» como pancartas de inmobiliaria (`propSigns42`) y música ambiente generada en la pausa (`PM42`) ·
+    43 al cargar apareces en tu mejor casa (`homeSpot43`); garaje por dentro con tu colección (sala `garaje43`, índice 50); los coches guardados recuerdan
+    su modelo y color (`S.cars[id].look`, `carLook43`/`applyLook43`); Talleres Pasa y Monta ya no registra robados, lo hace el Desguace El Chatarras;
+    licencia de armas una sola vez (teórico + práctico en la galería de tiro `range43`), y si te la retiran puedes volver a examinarte.
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **44**: crea `buildBlock44()` (llámalo en `boot()`) y `updBlock44(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
   - `roomShell(id, índice, ancho, fondo, pared, suelo, techo)` + `finishRoom(R)`: interiores.
-    Cada interior usa un índice distinto. Ya están usados del 0 al 24 y del 26 al 49 (los locales de plantilla
-    `TPL` del bloque 25 usan del 32 al 37, 41 y 42). Para uno nuevo usa el **50** o siguientes (44-45 peñas, 46 casa de José Ortu, 47-48 casas abandonadas, 49 Hogar del Pensionista).
+    Cada interior usa un índice distinto. Ya están usados del 0 al 24 y del 26 al 50 (los locales de plantilla
+    `TPL` del bloque 25 usan del 32 al 37, 41 y 42). Para uno nuevo usa el **51** o siguientes (44-45 peñas, 46 casa de José Ortu, 47-48 casas abandonadas, 49 Hogar del Pensionista, 50 garaje).
   - `addChar({...})` / `mkChar({...})`: personajes con frases (`lines`) y opciones (`extra`).
   - `roomNPC(sala, x, z, giro, aspecto, nombre)`: gente dentro de los locales.
   - `SHOPS`, `ITEMS`, `WEAP`, `HOURS`: tiendas, objetos, armas y horarios.
