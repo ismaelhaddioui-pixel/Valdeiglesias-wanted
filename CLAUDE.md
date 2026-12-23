@@ -4,7 +4,7 @@ Juego 3D estilo GTA de San Martín de Valdeiglesias (Madrid). Se juega en el nav
 Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages). Las dos sirven la rama `main`.
 
 ## Cómo trabajamos
-- Somos dos (Said e Ismael, cada uno con su Claude) y los dos somos administradores. No hay normas: se puede
+- Somos tres (Ismael, su hermano y Said, cada uno con su Claude) y los tres somos administradores. No hay normas: se puede
   subir directo a `main`, abrir un Pull Request o lo que haga falta en cada momento.
 - Para no pisarnos, conviene bajar lo último antes de empezar: `git pull origin main`.
 - Los textos del juego, los commits y los mensajes suelen ir en español.
@@ -90,7 +90,10 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     Daperez y los dos Jonis van cada uno por su lado (`updTrio45`, a veces juntos en la Marquesina). Más gastos: ronda en bares, cena con los colegas,
     Rolex y cadena en Rubí, botella VIP, directo de Daperez, invertir con Dani Bao y sobornar a la policía. Trepar edificios enteros solo en la misión
     de Fuki (`climbMax45`). Ayub (`AYUB45`): se te acopla y puede pasar tu material (vende fatal o le roban; tú decides si cobrarle).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **46**: crea `buildBlock46()` (llámalo en `boot()`) y `updBlock46(dt)` (llámalo en `update(dt)`).
+    46 llamadas de todo tipo (`updCalls46`): bromas de Yisus (`YISUS46`), llamadas absurdas (`CHAT46`), salseos de Daperez (`SALSEO46`) y las de misión;
+    `chatCall46(quién, frases, opciones)` hace una llamada de charla. La misión de Fuki es más difícil: aros en orden con tiempo, si tocas el suelo pierdes,
+    luego la policía y Fuki que se escapa sin pagar (`ROOF46`). Las demás misiones pueden traer giros (`twist46`: prisa, la secreta, pinchazo) y más emboscadas.
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **47**: crea `buildBlock47()` (llámalo en `boot()`) y `updBlock47(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
