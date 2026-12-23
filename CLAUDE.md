@@ -4,7 +4,7 @@ Juego 3D estilo GTA de San Martín de Valdeiglesias (Madrid). Se juega en el nav
 Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.github.io/Valdeiglesias-wanted/ (GitHub Pages). Las dos sirven la rama `main`.
 
 ## Cómo trabajamos
-- Somos dos (Said e Ismael, cada uno con su Claude) y los dos somos administradores. No hay normas: se puede
+- Somos tres (Ismael, su hermano y Said, cada uno con su Claude) y los tres somos administradores. No hay normas: se puede
   subir directo a `main`, abrir un Pull Request o lo que haga falta en cada momento.
 - Para no pisarnos, conviene bajar lo último antes de empezar: `git pull origin main`.
 - Los textos del juego, los commits y los mensajes suelen ir en español.
