@@ -8167,18 +8167,20 @@ let rascaUI = null;
 function openRasca() {
   if (!rascaUI) {
     rascaUI = document.createElement('div'); rascaUI.id = 'rascaUI';
-    rascaUI.innerHTML = '<div class="rc"><div class="rt">RASCA Y GANA · San Martín</div><div class="rs">Tres iguales y te llevas el premio</div><div class="rw"><div id="rGrid"></div><canvas id="rCan" width="300" height="300"></canvas></div><div id="rMsg">Rasca con el dedo o con el ratón</div><div class="rb"><button id="rAll">Destapar todo</button><button id="rOk">Cerrar</button></div></div>';
+    rascaUI.innerHTML = '<div class="rc"><div class="rt">RASCA Y GANA · San Martín</div><div class="rs">Tres iguales y te llevas el premio</div><div class="rw"><div id="rGrid"></div><canvas id="rCan" width="300" height="300"></canvas></div><div id="rMsg">Rasca con el dedo o con el ratón</div><div class="rb"><button id="rAll">Destapar todo</button><button id="rAuto"></button><button id="rOk">Cerrar</button></div><div id="rSum"></div></div>';
     document.body.appendChild(rascaUI);
-    const st = document.createElement('style'); st.textContent = `#rascaUI{position:fixed;inset:0;z-index:40;background:#000a;display:none;align-items:center;justify-content:center}#rascaUI.on{display:flex}#rascaUI .rc{background:linear-gradient(160deg,#ffd23f,#ff7043);border-radius:16px;padding:14px;width:min(340px,92vw);text-align:center;color:#3b1d00;box-shadow:0 8px 30px #0008}#rascaUI .rt{font-weight:900;font-size:20px}#rascaUI .rs{font-size:13px;margin-bottom:8px}#rascaUI .rw{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#fff8e1;touch-action:none}#rGrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);font-size:min(14vw,58px);align-items:center;justify-items:center}#rCan{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}#rMsg{font-weight:800;margin:8px 0;min-height:22px}#rascaUI .rb{display:flex;gap:8px;justify-content:center}#rascaUI button{border:0;border-radius:10px;padding:10px 16px;font-weight:800;font-size:15px;background:#3b1d00;color:#fff}#rOk{background:#fff!important;color:#3b1d00!important}`;
+    const st = document.createElement('style'); st.textContent = `#rascaUI{position:fixed;inset:0;z-index:40;background:#000a;display:none;align-items:center;justify-content:center}#rascaUI.on{display:flex}#rascaUI .rc{background:linear-gradient(160deg,#ffd23f,#ff7043);border-radius:16px;padding:14px;width:min(340px,92vw);text-align:center;color:#3b1d00;box-shadow:0 8px 30px #0008}#rascaUI .rt{font-weight:900;font-size:20px}#rascaUI .rs{font-size:13px;margin-bottom:8px}#rascaUI .rw{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#fff8e1;touch-action:none}#rGrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);font-size:min(14vw,58px);align-items:center;justify-items:center}#rCan{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}#rMsg{font-weight:800;margin:8px 0;min-height:22px}#rascaUI .rb{display:flex;gap:8px;justify-content:center}#rascaUI button{border:0;border-radius:10px;padding:10px 16px;font-weight:800;font-size:15px;background:#3b1d00;color:#fff}#rOk{background:#fff!important;color:#3b1d00!important}#rascaUI .rb{flex-wrap:wrap}#rascaUI button[hidden]{display:none}#rSum{font-size:13px;font-weight:700;margin-top:8px}#rSum:empty{display:none}
+@media (max-height:520px) and (orientation:landscape){#rascaUI .rc{width:min(620px,94vw);display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto auto auto auto 1fr;column-gap:16px;align-items:center}#rascaUI .rw{grid-column:1;grid-row:1/7;width:min(300px,calc(100vh - 48px))}#rascaUI .rt{grid-area:2/2}#rascaUI .rs{grid-area:3/2}#rMsg{grid-area:4/2}#rascaUI .rb{grid-area:5/2}#rSum{grid-area:6/2;align-self:start}#rGrid{font-size:50px}}`;
     document.head.appendChild(st);
     const cv = $('rCan'), g = cv.getContext('2d');
     let down = false;
-    const scratch = e => { if (!down || rascaUI.done) return; const r = cv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; const x = (p.clientX - r.left) / r.width * 300, y = (p.clientY - r.top) / r.height * 300;
+    const scratch = e => { if (!down || rascaUI.done || rascaUI.auto) return; const r = cv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; const x = (p.clientX - r.left) / r.width * 300, y = (p.clientY - r.top) / r.height * 300;
       g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(x, y, 20, 0, 7); g.fill(); rascaUI.n = (rascaUI.n || 0) + 1; if (rascaUI.n % 12 === 0) checkRasca(); e.preventDefault(); };
     cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); scratch(e); });
     cv.addEventListener('pointermove', scratch); cv.addEventListener('pointerup', () => { down = false; checkRasca(); });
     $('rAll').onclick = () => { g.clearRect(0, 0, 300, 300); checkRasca(true); };
-    $('rOk').onclick = () => { if (!rascaUI.done) { g.clearRect(0, 0, 300, 300); checkRasca(true); } rascaUI.classList.remove('on'); };
+    $('rAuto').onclick = () => { if (rascaUI.auto) stopRascas(); else startRascas(); };
+    $('rOk').onclick = () => { stopRascas(); if (!rascaUI.done) { g.clearRect(0, 0, 300, 300); checkRasca(true); } rascaUI.classList.remove('on'); };
   }
   // el premio se decide antes de rascar, como en los de verdad
   const w = Math.random(), win = w < .015 ? 4 : w < .04 ? 3 : w < .12 ? 2 : w < .3 ? 1 : w < .45 ? 0 : -1;
@@ -8189,16 +8191,48 @@ function openRasca() {
   $('rGrid').innerHTML = cells.map(c => `<span>${ico(RASCA_SYM[c][0])}</span>`).join(''); $('rMsg').textContent = 'Rasca con el dedo o con el ratón';
   const g = $('rCan').getContext('2d'); g.globalCompositeOperation = 'source-over'; const gr = g.createLinearGradient(0, 0, 300, 300); gr.addColorStop(0, '#b0b6bb'); gr.addColorStop(.5, '#e6e9eb'); gr.addColorStop(1, '#9aa1a6');
   g.fillStyle = gr; g.fillRect(0, 0, 300, 300); g.fillStyle = '#7b8287'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText('RASCA AQUÍ', 150, 158);
-  rascaUI.classList.add('on'); if (document.pointerLockElement) document.exitPointerLock();
+  rascaUI.classList.add('on'); rascaBtns(); if (document.pointerLockElement) document.exitPointerLock();
+}
+// abrir seguidos: se rascan solos uno detrás de otro hasta que no quedan o le das a Parar
+function takeRasca() { if (!S.inv.rasca) return false; S.inv.rasca--; if (!S.inv.rasca) delete S.inv.rasca; save(); try { renderInv(); } catch (e) { } return true; }
+function rascaBtns() {
+  const n = S.inv.rasca || 0, a = rascaUI.auto;
+  $('rAll').hidden = !!a || rascaUI.done; $('rAuto').hidden = !a && !n;
+  $('rAuto').textContent = a ? 'Parar' : `Abrir seguidos (${n})`;
+  $('rSum').textContent = a ? `Abiertos: ${a.n} · Ganado: ${a.won} € · Quedan: ${n}` : '';
+}
+function startRascas() {
+  rascaUI.auto = { n: 0, won: 0, t: 0 };
+  if (rascaUI.done) nextRasca(); else { rascaBtns(); autoScratch(); }
+}
+function nextRasca() { if (takeRasca()) { openRasca(); autoScratch(); } else stopRascas(); }
+function stopRascas() {
+  const a = rascaUI.auto; if (!a) return;
+  clearTimeout(a.t); rascaUI.auto = null; rascaBtns();
+  if (a.n) $('rSum').textContent = `Has abierto ${a.n} y has ganado ${a.won} €`;
+}
+function autoScratch() {
+  const a = rascaUI.auto, g = $('rCan').getContext('2d'); let i = 0;
+  g.globalCompositeOperation = 'destination-out'; g.lineWidth = 64; g.lineCap = 'round';
+  // zigzag de arriba abajo
+  const step = () => {
+    if (rascaUI.auto !== a) return;
+    const y = 25 + i * 50, x0 = i % 2 ? 300 : 0;
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(300 - x0, y); g.stroke();
+    if (++i < 6) { a.t = setTimeout(step, 70); return; }
+    checkRasca(true); a.n++; a.won += rascaUI.prize; rascaBtns();
+    a.t = setTimeout(nextRasca, rascaUI.prize ? 1300 : 650);
+  };
+  a.t = setTimeout(step, 150);
 }
 function checkRasca(force) {
   if (rascaUI.done) return; const d = $('rCan').getContext('2d').getImageData(0, 0, 300, 300).data; let clear = 0; for (let i = 3; i < d.length; i += 64) if (d[i] === 0) clear++;
   if (!force && clear / (d.length / 64) < .62) return;
   rascaUI.done = true; $('rCan').getContext('2d').clearRect(0, 0, 300, 300);
   const p = rascaUI.prize; if (p) { S.money += p; updMoney(); uiSnd('cash'); } save();
-  $('rMsg').textContent = p ? `¡PREMIO! +${p} €` : 'Nada… ¡el próximo seguro!';
+  $('rMsg').textContent = p ? `¡PREMIO! +${p} €` : 'Nada… ¡el próximo seguro!'; rascaBtns();
 }
-useItem = (function (orig) { return function (id) { if (id === 'rasca' && S.inv.rasca) { S.inv.rasca--; if (!S.inv.rasca) delete S.inv.rasca; save(); if (typeof renderInv === 'function') try { renderInv(); } catch (e) { } return openRasca(); } return orig(id); }; })(useItem);
+useItem = (function (orig) { return function (id) { if (id === 'rasca' && takeRasca()) return openRasca(); return orig(id); }; })(useItem);
 
 // ---------- menú e inventario más sencillos ----------
 function simpleMenu() {
