@@ -93,7 +93,13 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     46 llamadas de todo tipo (`updCalls46`): bromas de Yisus (`YISUS46`), llamadas absurdas (`CHAT46`), salseos de Daperez (`SALSEO46`) y las de misión;
     `chatCall46(quién, frases, opciones)` hace una llamada de charla. La misión de Fuki es más difícil: aros en orden con tiempo, si tocas el suelo pierdes,
     luego la policía y Fuki que se escapa sin pagar (`ROOF46`). Las demás misiones pueden traer giros (`twist46`: prisa, la secreta, pinchazo) y más emboscadas.
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **47**: crea `buildBlock47()` (llámalo en `boot()`) y `updBlock47(dt)` (llámalo en `update(dt)`).
+    47 `save()` mezcla con lo que ya había en `localStorage` (antes borraba lo de los bloques que aún no habían cargado: por eso no se guardaban los coleccionables).
+    Coleccionables con reto (`RETO47`: de noche, en un tejado bajo, enterrados con `dig47`, con candado `lock47`, vigilados), sin columna de luz y radar solo de cerca.
+    El amor con conversaciones (`LOVEQ47` y gustos de cada una en `LOVEP47`: una mala respuesta la enfada ese día), Gusap con ellas y citas con plan.
+    Incendio del pantano: camión al lado, depósito de agua que se rellena en la orilla, viento y excursionista atrapado (`FIRE47`); si la misión queda lejos
+    y vas a pie, aparece un coche cerca (`lift47`). Fiestas: el DJ admite estilos, propina, saludo por el micro, cubata y subir a la cabina (`djExtra47`),
+    y momentos en la pista (`MOMENTS47`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **48**: crea `buildBlock48()` (llámalo en `boot()`) y `updBlock48(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.

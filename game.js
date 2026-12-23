@@ -257,7 +257,7 @@ const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !TOUCH, powerPreference: 'high-performance' });
 const S = { inv: {}, weap: {}, ammo: 0, eq: 'puno', str: 1, sta: 1, fame: 0, quests: {}, known: {}, chap: 0, gang: 0, props: {}, cars: {}, biz: {}, name: '', job: null, jobLv: {}, jobSt: {}, endings: {}, friends: {}, tox: 0, inside: null, danceT: 0, clampP: null, money: 0, done: {}, wanted: 0, lost: 0, hp: 100, cam: 0, snd: true, mission: null, step: 0, tLeft: 0, bust: 0, over: 0, armed: false, hq: !TOUCH, wave: 0 };
 try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); S.money = sv.money || 0; S.done = sv.done || {}; if (sv.hq !== undefined) S.hq = sv.hq; for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party']) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
-function save() { try { localStorage.setItem('valdeiglesias', JSON.stringify({ money: S.money, done: S.done, hq: S.hq, inv: S.inv, weap: S.weap, ammo: S.ammo, eq: S.eq, str: S.str, sta: S.sta, fame: S.fame, quests: S.quests, known: S.known, hair: S.hair, chap: S.chap, gang: S.gang, props: S.props, cars: S.cars, biz: S.biz, name: S.name, job: S.job, jobLv: S.jobLv, jobSt: S.jobSt, endings: S.endings, friends: S.friends, ctl: S.ctl, shirt: S.shirt, pant: S.pant, dayN: S.dayN, drive: S.drive, stash: S.stash, party: S.party })); } catch (e) { } }
+function save() { try { let old = {}; try { old = JSON.parse(localStorage.getItem('valdeiglesias') || '{}') || {}; } catch (e) { } localStorage.setItem('valdeiglesias', JSON.stringify(Object.assign(old, { money: S.money, done: S.done, hq: S.hq, inv: S.inv, weap: S.weap, ammo: S.ammo, eq: S.eq, str: S.str, sta: S.sta, fame: S.fame, quests: S.quests, known: S.known, hair: S.hair, chap: S.chap, gang: S.gang, props: S.props, cars: S.cars, biz: S.biz, name: S.name, job: S.job, jobLv: S.jobLv, jobSt: S.jobSt, endings: S.endings, friends: S.friends, ctl: S.ctl, shirt: S.shirt, pant: S.pant, dayN: S.dayN, drive: S.drive, stash: S.stash, party: S.party }))); } catch (e) { } } // mezcla con lo que ya había: así no se borran los datos de los bloques que aún no han cargado (coleccionables, etc.)
 window.claude?.hot?.snapshot?.(() => ({ money: S.money, done: S.done, inv: S.inv, weap: S.weap, ammo: S.ammo, quests: S.quests }));
 const hotData = window.claude?.hot?.data;
 if (hotData && hotData.money !== undefined) { S.money = hotData.money; S.done = hotData.done || {}; for (const k of ['inv', 'weap', 'ammo', 'quests']) if (hotData[k] !== undefined) S[k] = hotData[k]; }
@@ -3362,7 +3362,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -13798,6 +13798,272 @@ function buildBlock46() {
   const oN = nextStep; nextStep = () => { if (TWIST46.car) { TWIST46.car.max = TWIST46.max; TWIST46.car = null; } oN(); };
   if (window.__game) Object.assign(window.__game, { MIS_ROOF, ROOF, chatCall46, flavorCall46, missionCall46, roofPrep46, ROOF46, fukiRun46, twist46, YISUS46, CHAT46, SALSEO46 });
 }
+// =====================================================================
+//  BLOQUE 47 · Coleccionables que se guardan de verdad y cuestan conseguirlos (escondidos, de noche, en tejados,
+//  enterrados, con candado o vigilados), el amor con conversaciones (respuestas buenas y malas), Gusap y citas,
+//  el incendio del pantano con camión al lado, depósito de agua, excursionista atrapado y viento, un coche cerca
+//  si la misión está lejos y vas a pie, y fiestas con más vida: el DJ (géneros, propina, saludo, cabina) y momentos en la pista.
+// =====================================================================
+
+// ---------- 1 · coleccionables con reto ----------
+// noche: solo aparece de 22 a 6 · tejado: está en un tejado bajo · cavar: enterrado (machaca E) · candado: adivina el número · vigilado: dos tipos lo guardan
+const RETO47 = { diente: ['vigilado'], doritos: ['cavar'], movil: ['noche'], pastilla: ['candado'], tfue: ['vigilado'], gafas: ['tejado'], cromo: ['candado'], piedra: ['cavar'], cadena_lola: ['noche', 'cavar'] };
+const COL47 = { door: {}, ry: {}, guards: {}, lock: {} };
+function hideCols47() {
+  for (const c of COLS) {
+    const g = COLM[c.id]; if (!g) continue;
+    if (g.userData.beam) { g.remove(g.userData.beam); scene.remove(g.userData.beam); g.userData.beam.visible = false; } // fuera la columna de luz
+    const d = DOORS.find(dd => dd.short === 'COGER' && Math.abs(dd.x - g.position.x) < .01 && Math.abs(dd.z - g.position.z) < .01); if (!d) continue;
+    COL47.door[c.id] = d; c.reto = RETO47[c.id] || [pickM(['cavar', 'noche', 'vigilado'])];
+    if (c.reto.includes('tejado')) {
+      let best = null; bGrid.each(g.position.x - 60, g.position.z - 60, g.position.x + 60, g.position.z + 60, b => { if (b.top === undefined || b.hw < 2.5 || b.hd < 2.5) return; const h = b.top - hgt(b.x, b.z); if (h < 2.4 || h > 4.4) return; const dd = Math.hypot(b.x - g.position.x, b.z - g.position.z); if (!best || dd < best.d) best = { b, d: dd }; });
+      if (best) { const b = best.b, rr = roofAt(b.x, b.z, b.top + 1), ry = rr > b.top - 4 ? rr : b.top; g.position.set(b.x, ry, b.z); d.x = b.x; d.z = b.z; COL47.ry[c.id] = ry; }
+      else c.reto = ['cavar'];
+    }
+    const o = d.act; d.act = () => reto47(c, o);
+    Object.defineProperty(d, 'label', { configurable: true, get() { return retoLabel47(c); } });
+  }
+}
+function nightNow47() { const h = gHour(); return h >= 22 || h < 6; }
+function retoLabel47(c) {
+  if (S.col && S.col[c.id]) return '';
+  if (c.reto.includes('noche') && !nightNow47()) return '';
+  if (COL47.ry[c.id] !== undefined && player.y < COL47.ry[c.id] - 1.3) return 'Hay algo brillando en el tejado…';
+  if (c.reto.includes('vigilado') && (COL47.guards[c.id] || []).some(b => b.st !== 'down')) return 'Te están vigilando: tumba a los que lo guardan';
+  if (c.reto.includes('cavar')) return 'Hay tierra removida… Cavar';
+  if (c.reto.includes('candado')) return COL47.lock[c.id] > absHour() ? 'Caja con candado (atascado, vuelve luego)' : 'Caja con candado: abrirla';
+  return 'Coger: ' + c.n;
+}
+function reto47(c, take) {
+  if (S.col && S.col[c.id]) return;
+  if (c.reto.includes('noche') && !nightNow47()) return;
+  if (COL47.ry[c.id] !== undefined && player.y < COL47.ry[c.id] - 1.3) return hint('Está ahí arriba, en el tejado. Busca por dónde subir (un muro bajo, unas cajas…)', 3);
+  if (c.reto.includes('vigilado') && (COL47.guards[c.id] || []).some(b => b.st !== 'down')) return hint('Primero quítate de encima a los que lo vigilan', 2.5);
+  if (c.reto.includes('cavar') && !COL47.dug) return dig47(() => { COL47.dug = true; reto47(c, take); COL47.dug = false; });
+  if (c.reto.includes('candado') && !COL47.open) { if (COL47.lock[c.id] > absHour()) return hint('El candado se ha atascado. Prueba dentro de un rato.', 2.5); return lock47(c, () => { COL47.open = true; reto47(c, take); COL47.open = false; }); }
+  take();
+}
+function updCols47() {
+  for (const c of COLS) {
+    const g = COLM[c.id]; if (!g || !c.reto || (S.col && S.col[c.id])) continue;
+    if (c.reto.includes('noche')) g.visible = nightNow47();
+    if (c.reto.includes('vigilado') && !COL47.guards[c.id] && !S.inside && Math.hypot(player.x - g.position.x, player.z - g.position.z) < 16) {
+      const gs = []; for (let i = 0; i < 2; i++) { const p = roadPointNear({ x: g.position.x + mr(-6, 6), z: g.position.z + mr(-6, 6) }); const b = newPelayero(p.x, p.z, false); b.st = 'fight'; b.hp = 70; foeLabel(b, pickM(['Vigilante', 'Chungo', 'El que lo guarda']), '#ff5252'); gs.push(b); }
+      COL47.guards[c.id] = gs; banner('¡ESTÁ VIGILADO!', 'Dos tipos guardan algo valioso. Túmbalos', 2.5);
+    }
+    if (COL47.guards[c.id] && Math.hypot(player.x - g.position.x, player.z - g.position.z) > 120 && COL47.guards[c.id].every(b => b.st === 'down')) COL47.guards[c.id] = null; // si te vas, vuelven otros
+  }
+}
+// minijuego: cavar (machacar E o el botón)
+function mini47(html) {
+  let el = $('mini47'); if (!el) { el = document.createElement('div'); el.id = 'mini47'; el.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:41;background:#111e;color:#fff;border-radius:16px;padding:14px 18px;text-align:center;min-width:280px;max-width:92vw;box-shadow:0 0 30px #000;font-family:inherit'; document.body.appendChild(el); }
+  el.innerHTML = html; el.style.display = 'block'; if (document.pointerLockElement) document.exitPointerLock(); return el;
+}
+function dig47(ok) {
+  let n = 0, t = 7; const need = 18;
+  const el = mini47(`<b style="font-size:19px">⛏️ Cavar</b><div style="font-size:13px;color:#ccc;margin:4px 0">Pulsa <b>E</b> o el botón muy rápido</div><div style="background:#333;border-radius:8px;height:14px;margin:8px 0"><i id="dg47" style="display:block;height:100%;width:0;background:#c69c6d;border-radius:8px"></i></div><div id="dgT47" style="font-size:13px"></div><button id="dgB47" style="margin-top:8px;background:#8d6e63;color:#fff;border:none;border-radius:12px;padding:12px 22px;font-size:16px;font-family:inherit">¡CAVAR!</button>`);
+  const hit = () => { n++; $('dg47').style.width = Math.min(100, n / need * 100) + '%'; if (S.snd) beep(140 + n * 8, .05, 'square', .05); if (n >= need) fin(true); };
+  const key = e => { if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) hit(); } };
+  addEventListener('keydown', key, true); $('dgB47').onclick = hit;
+  const iv = setInterval(() => { t -= .1; $('dgT47').textContent = t.toFixed(1) + ' s'; if (t <= 0) fin(false); }, 100);
+  function fin(good) { clearInterval(iv); removeEventListener('keydown', key, true); el.style.display = 'none'; if (good) { uiSnd('pickup'); ok(); } else hint('Te has cansado antes de llegar. Vuelve a intentarlo.', 2.5); relockSoon(); }
+}
+// minijuego: candado (adivina un número del 0 al 99 con pistas de mayor/menor, 7 intentos)
+function lock47(c, ok) {
+  const code = Math.floor(Math.random() * 100); let tries = 7;
+  const el = mini47(`<b style="font-size:19px">🔒 Candado</b><div id="lkM47" style="font-size:13px;color:#ccc;margin:6px 0">Un número del 0 al 99. Tienes ${tries} intentos: te digo si es mayor o menor.</div><input id="lkI47" type="number" min="0" max="99" inputmode="numeric" style="width:90px;font-size:20px;text-align:center;border-radius:10px;border:none;padding:6px"> <button id="lkB47" style="background:#2d6cdf;color:#fff;border:none;border-radius:12px;padding:10px 16px;font-size:15px;font-family:inherit">Probar</button> <button id="lkX47" style="background:#444;color:#fff;border:none;border-radius:12px;padding:10px 12px;font-size:15px;font-family:inherit">Dejarlo</button>`);
+  const inp = $('lkI47'); inp.focus();
+  const end = () => { el.style.display = 'none'; relockSoon(); };
+  const go = () => {
+    const v = parseInt(inp.value, 10); if (isNaN(v)) return; tries--; inp.value = ''; inp.focus();
+    if (v === code) { end(); uiSnd('success'); hint('¡Clic! El candado se abre.', 2); return ok(); }
+    if (tries <= 0) { end(); COL47.lock[c.id] = absHour() + 1; return hint(`Era el ${code}. El candado se ha atascado: vuelve dentro de un rato.`, 3); }
+    $('lkM47').textContent = `${v} no es. El número es ${v < code ? 'MAYOR' : 'MENOR'}. Te quedan ${tries}.`; if (S.snd) beep(200, .08, 'square', .05);
+  };
+  $('lkB47').onclick = go; inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); if (e.key === 'Escape') end(); }; $('lkX47').onclick = end;
+}
+
+// ---------- 2 · el amor: conversaciones con respuestas buenas y malas ----------
+const LOVEP47 = {
+  laura: { gracioso: 8, sincero: 4, romantico: 3, culto: 2, fiestero: 0, pasota: -4, fanfarron: -6, borde: -8, plan: ['cena', 'pantano'] },
+  nerea: { fiestero: 8, gracioso: 5, sincero: 2, pasota: 1, fanfarron: 0, culto: -2, romantico: -2, borde: -4, plan: ['copas'] },
+  sara: { culto: 8, sincero: 5, gracioso: 2, borde: 1, romantico: 0, fiestero: -4, pasota: -5, fanfarron: -8, plan: ['castillo'] },
+  cristina: { sincero: 8, romantico: 4, gracioso: 3, culto: 2, fiestero: -2, pasota: -3, borde: -6, fanfarron: -10, plan: ['cena', 'pantano'] },
+  marta: { romantico: 8, culto: 4, fiestero: 4, gracioso: 3, sincero: 3, pasota: -4, fanfarron: -4, borde: -6, plan: ['copas', 'castillo', 'pantano'] },
+  alba: { sincero: 6, gracioso: 5, romantico: 3, culto: 2, fiestero: -1, pasota: -2, fanfarron: -6, borde: -8, plan: ['castillo', 'cena'] },
+};
+const LOVEQ47 = [
+  ['¿Qué haces un sábado por la noche?', [['Salir hasta que cierren el Lillo\'s', 'fiestero'], ['Peli y manta, sin dudarlo', 'romantico'], ['Lo que salga, me da igual', 'pasota'], ['Contar los billetes que gano', 'fanfarron']]],
+  ['¿Y qué piensas de mí, la verdad?', [['Que me encanta cómo te ríes', 'romantico'], ['Que eres más lista que yo y eso me pone nervioso', 'sincero'], ['Bah, normalita', 'borde'], ['Que tienes suerte de que te hable', 'fanfarron']]],
+  ['¿Cuál es tu plan de futuro?', [['Montar algo mío aquí en el pueblo', 'sincero'], ['Ser el más conocido de San Martín', 'fanfarron'], ['Ni idea, vivo al día', 'pasota'], ['Viajar, leer, aprender cosas', 'culto']]],
+  ['Cuéntame un chiste, venga.', [['¿Qué hace una abeja en el gimnasio? ¡Zum-ba!', 'gracioso'], ['No sé contar chistes, pero te escucho a ti', 'sincero'], ['Mi vida entera es un chiste', 'gracioso'], ['Paso, eso es de críos', 'borde']]],
+  ['¿Qué música te gusta?', [['Reggaetón hasta que me duela la cadera', 'fiestero'], ['Un poco de todo, me encanta descubrir', 'culto'], ['La que pongas tú', 'romantico'], ['La mía, que pincho. ¿No lo sabías?', 'fanfarron']]],
+  ['¿Has leído algo últimamente?', [['«Historia del castillo de la Coracera». Un tocho', 'culto'], ['Los mensajes de mi madre', 'gracioso'], ['Leer es para los que no tienen vida', 'borde'], ['No, pero recomiéndame algo y lo leo', 'sincero']]],
+  ['Mi ex me ha vuelto a escribir… ¿qué hago?', [['Bloquéale, te mereces algo mejor', 'romantico'], ['Haz lo que te haga feliz', 'sincero'], ['Me da igual tu ex', 'pasota'], ['Dile que ahora estás conmigo, jaja', 'fanfarron']]],
+  ['¿Te gustan los animales?', [['Me encantan, tengo perro desde crío', 'sincero'], ['Solo en el plato', 'borde'], ['Mi animal favorito eres tú', 'romantico'], ['Los perros de la Bola me conocen todos', 'gracioso']]],
+  ['¿Qué es lo que más te gusta de San Martín?', [['Las vistas desde el castillo', 'romantico'], ['Las fiestas y las peñas', 'fiestero'], ['Su historia: Álvaro de Luna, la Coracera…', 'culto'], ['Que me conoce todo el mundo', 'fanfarron']]],
+  ['Hoy he tenido un día horrible.', [['Cuéntame, que te escucho', 'sincero'], ['Vamos a por algo dulce y se te pasa', 'romantico'], ['Uf, pues yo peor', 'pasota'], ['Con lo guapa que eres, mañana se arregla', 'gracioso']]],
+  ['¿Eres de los que se quedan o de los que se van del pueblo?', [['De los que se quedan, aquí está mi gente', 'sincero'], ['Me iría a Madrid mañana mismo', 'pasota'], ['Me quedo, pero viajando mucho', 'culto'], ['Me quedo y me compro media Corredera', 'fanfarron']]],
+  ['¿Bailas?', [['Como un pato, pero bailo', 'gracioso'], ['Hasta que me echen de la pista', 'fiestero'], ['Contigo, lo que haga falta', 'romantico'], ['Bailar es de flipados', 'borde']]],
+];
+const LOVE_R47 = { bien: ['Jajaja, me gusta cómo piensas.', 'Vaya… no me esperaba esa respuesta. Me gusta.', 'Eres diferente a los demás del pueblo, ¿eh?', 'Mira, eso me ha llegado.'], meh: ['Ya…', 'Bueno, vale.', 'Hmm. Puede ser.'], mal: ['¿En serio? Qué decepción.', 'Pues vaya respuesta…', 'Me acabas de bajar el ánimo, ¿sabes?', 'Eso no se le dice a una chica, guapo.'] };
+function loveQ47(l, done, k = 1) {
+  const P = LOVEP47[l.id] || {}, [q, A] = pickM(LOVEQ47), ans = A.slice().sort(() => Math.random() - .5);
+  openDlg({ name: l.n, text: q, opts: ans.map(([t, tag]) => [t, () => {
+    const d = Math.round(((P[tag] || 0) + mr(-1, 1)) * k), o = L26(l.id);
+    if (d < 0) o.mood = S.dayN;
+    const r = d >= 4 ? 'bien' : d >= 0 ? 'meh' : 'mal';
+    loveAdd(l.id, d); if (done) done(d); else dlgText(l.n, pickM(LOVE_R47[r]) + ` (${d >= 0 ? '+' : ''}${d} ♥)`);
+  }]) });
+}
+function lovePlanDate47(l) {
+  const o = L26(l.id), P = LOVEP47[l.id] || { plan: [] };
+  const plans = [['cena', 'Cenar en la Parrilla de Corona (30 €)', 30], ['castillo', 'Paseo hasta el castillo (gratis)', 0], ['copas', 'Copas en el Lillo\'s (20 €)', 20], ['pantano', 'Atardecer en el pantano (hace falta coche)', 0]];
+  setOpts([...plans.map(([k, t, pr]) => [t, () => {
+    if (k === 'pantano' && !cars.some(c => !c.dead && Math.hypot(c.x - player.x, c.z - player.z) < 18)) return dlgText(l.n, '¿Y cómo vamos al pantano, andando? Ven con coche.');
+    if (k === 'copas' && !(gHour() >= 21 || gHour() < 4)) return dlgText(l.n, '¿Copas a estas horas? Mejor esta noche.');
+    if (pr && !buy(pr)) return;
+    o.last = S.dayN; const fit = P.plan.includes(k);
+    let sum = fit ? 8 : 2;
+    dlgText(l.n, fit ? '¡Me encanta ese plan! Vamos.' : 'Vale… no es lo que más me gusta, pero venga.');
+    setTimeout(() => { fade(); skipHours(2); loveQ47(l, d1 => { sum += d1; setTimeout(() => loveQ47(l, d2 => { sum += d2; const t = sum >= 16 ? ['CITA PERFECTA', 'Se ríe con todo y al final te da un beso.'] : sum >= 6 ? ['BUENA CITA', 'Os lo habéis pasado bien. Quiere repetir.'] : sum >= 0 ? ['CITA RARA', 'Ha habido silencios incómodos…'] : ['DESASTRE', 'Se ha ido antes del postre.']; loveAdd(l.id, Math.round(sum / 2)); closeDlg(); banner(t[0] + ' CON ' + l.n.toUpperCase(), t[1], 3.5); }, 1.4), 600); }, 1.4); }, 1300);
+  }]), ['Otro día', closeDlg]]);
+}
+function loveGus47(l) {
+  const id = 'lv_' + l.id;
+  if (!GUS_C[id]) GUS_C[id] = { n: l.n, c: l.look[0], av: l.n[0], ok: () => !!L26(l.id).num };
+}
+function loveOpts47(base, l) {
+  const o = L26(l.id), d = S.dayN || 0;
+  if (o.st === 'ex') return base;
+  const opts = base.filter(x => !/^Hablar un rato|^Invitarla a cenar|^Tirarle la caña/.test(x[0]));
+  opts.unshift(['Hablar con ella', () => {
+    if (o.talk !== d) { o.talk = d; o.talkN = 0; }
+    if (o.talkN >= 3) return dlgText(l.n, 'Me tengo que ir ya, ¿vale? Mañana más.');
+    if (o.mood === d && Math.random() < .5) return dlgText(l.n, 'Hoy no estoy de humor después de lo de antes…');
+    o.talkN++; save(); loveQ47(l);
+  }]);
+  if (o.st !== 'novia') opts.splice(1, 0, ['Tirarle la caña', () => {
+    const ch = .15 + o.v / 140 + lookBonus() + Math.min(.15, (S.fame || 0) / 600) - (o.mood === d ? .25 : 0);
+    if (Math.random() < ch) { loveAdd(l.id, 6); dlgText(l.n, pickM(['Jajaja… vale, me has sacado una sonrisa.', 'Eres un liante. Pero me gusta.', 'Cuidado, que me lo voy a creer.'])); }
+    else { loveAdd(l.id, -4); o.mood = d; dlgText(l.n, pickM(['Eso se lo dices a todas, ¿no?', 'Qué mal. De verdad, qué mal.', 'Vuelve a intentarlo cuando te duches.'])); } }]);
+  if (!o.num && o.v >= 20) opts.push(['Pedirle el Gusap', () => {
+    if (o.numTry === d) return dlgText(l.n, 'Ya te he dicho que hoy no. Insistir no te va a ayudar.');
+    o.numTry = d; if (Math.random() < .3 + o.v / 90 - (o.mood === d ? .3 : 0)) { o.num = 1; save(); loveGus47(l); dlgText(l.n, 'Vale, apúntalo. Pero no me mandes audios de cinco minutos.'); hint(l.n + ' está ahora en tu Gusap', 2.5); } else dlgText(l.n, pickM(['Todavía no te conozco tanto.', 'Uy, no sé… otro día.'])); }]);
+  if (o.v >= 25 && o.last !== d) opts.push(['Proponerle una cita', () => { dlgText(l.n, o.mood === d ? 'Hoy… bueno, a ver qué propones.' : '¡Vale! ¿Qué plan tienes?'); lovePlanDate47(l); }]);
+  return opts;
+}
+function gusLove47(k) {
+  const id = k.slice(3), l = LOVERS.find(x => x.id === id); if (!l) return null; const o = L26(id), d = S.dayN || 0;
+  return [['Escribirle', () => {
+    if (o.gus === d) return gusSay(k, 0, pickM(['Ya hemos hablado hoy 😅', 'Estoy liada, luego te digo', '👍']));
+    o.gus = d; const [q, A] = pickM(LOVEQ47); gusSay(k, 0, q);
+    GUS47.q = { k, l, A: A.slice().sort(() => Math.random() - .5) }; save(); setTimeout(() => { if (typeof gusRender === 'function') gusRender(k); }, 50);
+  }], ...(GUS47.q && GUS47.q.k === k ? GUS47.q.A.map(([t, tag]) => ['➜ ' + t, () => { gusSay(k, 1, t); const P = LOVEP47[id] || {}, dd = Math.round(P[tag] || 0); GUS47.q = null; loveAdd(id, dd); if (dd < 0) o.mood = d; setTimeout(() => gusSay(k, 0, pickM(LOVE_R47[dd >= 4 ? 'bien' : dd >= 0 ? 'meh' : 'mal'])), 900); }]) : []),
+  ['Mandarle un piropo', () => { gusSay(k, 1, pickM(['Hoy estás más guapa que ayer', 'Me he acordado de ti viendo el atardecer', '¿Tienes un mapa? Me he perdido en tus ojos'])); const ok = Math.random() < .4 + o.v / 150; setTimeout(() => gusSay(k, 0, ok ? pickM(['Jajaja tonto 🙈', 'Ay, qué mono ❤️', 'Me has sacado una sonrisa']) : pickM(['¿Eso es de internet? 😑', 'Qué cutre jajaja', 'Visto.'])), 1000); loveAdd(id, ok ? 2 : -2); }]];
+}
+const GUS47 = { q: null };
+
+// ---------- 3 · el incendio del pantano, con más emoción ----------
+const FIRE47 = { on: false, water: 100, windT: 40, hiker: null, saved: false, arrow: null };
+function fireStart47() {
+  // el camión aparece al lado, no en Pelayos
+  if (truck) { const a = player.yaw + Math.PI, p = roadPointNear({ x: player.x + Math.sin(a) * 12, z: player.z + Math.cos(a) * 12 }); truck.x = p.x; truck.z = p.z; placeCar(truck); routeTo({ x: p.x, z: p.z }); }
+  const ar = textSprite('🚒 CAMIÓN', .7, '#fff', 'rgba(200,30,30,.85)'); scene.add(ar); FIRE47.arrow = ar;
+  Object.assign(FIRE47, { on: true, water: 100, windT: 35, saved: false });
+  // un excursionista atrapado entre las llamas
+  const f = fires[Math.floor(fires.length / 2)];
+  if (f) { const g = personMesh('#ff9800', '#e0ac83', '#4e342e', '#111'), x = f.x + 14, z = f.z + 8; g.position.set(x, hgt(x, z), z); scene.add(g); const lb = textSprite('¡SOCORRO!', .5, '#fff', 'rgba(255,60,0,.85)'); lb.position.y = 2.4; g.add(lb); FIRE47.hiker = { g, x, z }; }
+  banner('¡FUEGO EN EL PANTANO!', 'El camión está aquí al lado. Hay un excursionista atrapado', 3.5);
+}
+function fireEnd47() { FIRE47.on = false; if (FIRE47.hiker) scene.remove(FIRE47.hiker.g); FIRE47.hiker = null; if (FIRE47.arrow) scene.remove(FIRE47.arrow); FIRE47.arrow = null; }
+function updFire47(dt) {
+  if (!FIRE47.on) return;
+  if (!fireOn) return fireEnd47();
+  if (FIRE47.arrow && truck) { FIRE47.arrow.visible = player.car !== truck; FIRE47.arrow.position.set(truck.x, hgt(truck.x, truck.z) + 4.5, truck.z); }
+  // depósito: se rellena en la orilla del pantano
+  if (player.car === truck) {
+    const ex = (truck.x - LAKE.x) / LAKE.rx, ez = (truck.z - LAKE.z) / LAKE.rz, r = Math.hypot(ex, ez);
+    if (r < 1.06 && FIRE47.water < 100) { const was = FIRE47.water; FIRE47.water = Math.min(100, FIRE47.water + dt * 25); if (was < 100 && FIRE47.water >= 100) hint('Depósito lleno. ¡A por el fuego!', 2); }
+    misHTML += `<div style="font-size:12px">💧 Agua: ${Math.round(FIRE47.water)}% · 🔥 Focos: ${fires.length}</div>`;
+  }
+  // el viento cambia y aviva el fuego
+  FIRE47.windT -= dt;
+  if (FIRE47.windT <= 0) { FIRE47.windT = mr(35, 55); const n = 2 + Math.floor(Math.random() * 2); for (let i = 0; i < n && fires.length; i++) { const f = pickM(fires); addFire(f.x - mr(15, 35), f.z + mr(-25, 25)); } banner('¡CAMBIA EL VIENTO!', 'El fuego se aviva y salta a otros pinos', 2.2); }
+  // rescatar al excursionista (a pie)
+  const h = FIRE47.hiker;
+  if (h && !FIRE47.saved) { if (!player.car && Math.hypot(player.x - h.x, player.z - h.z) < 2.6) { FIRE47.saved = true; scene.remove(h.g); FIRE47.hiker = null; S.money += 300; S.fame = (S.fame || 0) + 20; updMoney(); save(); banner('¡RESCATADO!', 'Has sacado al excursionista de las llamas: +300 €', 3); } }
+}
+function hookFire47() {
+  const oS = sprayWater; sprayWater = () => {
+    if (player.car && player.car === truck && FIRE47.on) { if (FIRE47.water <= 0) { if (!FIRE47.empT || performance.now() > FIRE47.empT) { FIRE47.empT = performance.now() + 4000; hint('¡Depósito vacío! Ve a la orilla del pantano a rellenarlo', 3); } return; } FIRE47.water = Math.max(0, FIRE47.water - 1.6); }
+    oS();
+  };
+}
+// coche cerca si la misión manda lejos y vas a pie
+const LIFT47 = { mis: null };
+function lift47() {
+  const m = S.mission, st = m && m.steps[S.step]; if (!m || !st || player.car || S.inside) return;
+  const t = (st.to || st.fire) ? (st.fire ? POI.pantano : (typeof target === 'function' ? target() : null)) : null; if (!t) return;
+  if (Math.hypot(t.x - player.x, t.z - player.z) < 500 || LIFT47.mis === S.mission) return;
+  if (cars.some(c => !c.dead && Math.hypot(c.x - player.x, c.z - player.z) < 30)) return;
+  LIFT47.mis = S.mission;
+  const a = player.yaw + mr(-1, 1), p = roadPointNear({ x: player.x + Math.sin(a) * 10, z: player.z + Math.cos(a) * 10 }), car = makeCar('civil', pickM(['#7f8c8d', '#2c3e50', '#c0392b', '#f1c40f']));
+  car.x = p.x; car.z = p.z; car.yaw = a; car.mode = 'parked'; car.driver = false; car.keep = true; placeCar(car);
+  hint('Está lejos: un colega te ha dejado un coche aquí al lado. ¡Cógelo!', 3.5);
+}
+
+// ---------- 4 · fiestas con más vida ----------
+const PARTY47 = { t: 60, mic: -1, mate: {} };
+const GENRES47 = [['Reggaetón', ['regue', 'dembow', 'reguet']], ['Techno', ['techno']], ['House', ['house']], ['Remember y pop', ['remember', 'pop']], ['Trap', ['trap']], ['Electrolatino', ['latino']]];
+function djExtra47(base, k) {
+  const p = planFor(); if (!eventOn(p) || (p.k === 'batalla' && p.djs.includes(k))) return base;
+  const D = DJS[k], n = D ? D.n : 'DJ', night = p.dayN, mate = PARTY47.mate[k] === night;
+  const o = base.filter(x => !/^Pedirle una canción/.test(x[0]));
+  o.push(['Pedirle un estilo de música', () => setOpts(GENRES47.map(([g, keys]) => [g, () => {
+    const hit = keys.some(w => (D ? D.style : '').toLowerCase().includes(w));
+    if (hit) { addParty(9, 'Ha puesto tu estilo'); banner('¡LA PISTA EXPLOTA!', n + ' pone ' + g.toLowerCase() + ' y no queda nadie sentado', 2.5); dlgText(n, '¡Eso es lo mío! Agárrate.'); }
+    else if (mate || Math.random() < .35) { addParty(4, 'Te hace el favor'); dlgText(n, 'No es lo mío, pero por ti, una. Solo una.'); }
+    else dlgText(n, pickM(['¿' + g + '? ¿Aquí? Ni de broma, primo.', 'Eso no lo pongo ni muerto. Invítame a algo y hablamos.', 'Mi sesión, mis normas.']));
+  }]))]);
+  o.push(['Darle 15 € para que ponga la tuya', () => { if (!buy(15)) return; addParty(11, 'Suena tu canción'); S.fame = (S.fame || 0) + 2; dlgText(n, 'Esta va por ti. ¡Que suba el volumen!'); }]);
+  if (PARTY47.mic !== night) o.push(['Pedirle que te salude por el micro', () => { PARTY47.mic = night; S.fame = (S.fame || 0) + 5; addParty(5, 'Saludo por el micro'); closeDlg(); banner('🎤 «¡UN SALUDO PARA ' + (S.name || 'MI GENTE').toUpperCase() + '!»', 'Todo el local grita tu nombre', 3); }]);
+  if (!mate) o.push(['Invitarle a un cubata (8 €)', () => { if (!buy(8)) return; PARTY47.mate[k] = night; dlgText(n, '¡Tú sí que sabes! Si quieres, luego te dejo subir a la cabina.'); }]);
+  if (mate || (S.fame || 0) >= 250) o.push(['Subir a la cabina y pinchar', () => { closeDlg(); djSet28(VENUES[S.inside] ? VENUES[S.inside].n : 'la cabina', () => { addParty(12, 'Has pinchado en la cabina'); S.fame = (S.fame || 0) + 8; save(); }); }]);
+  return o;
+}
+const MOMENTS47 = [
+  ['¡SUENA EL TEMAZO DEL VERANO!', 'Todo el mundo salta. ¿Qué haces?', [['¡A saltar como el que más!', () => addParty(8, 'Temazo')], ['Grabarlo para Pinchegram', () => { S.fame = (S.fame || 0) + 3; addParty(3, 'Vídeo para Pinchegram'); }], ['Ir a la barra mientras tanto', () => { }]]],
+  ['El camarero invita a una ronda de chupitos', '«¡Esta la paga la casa!»', [['Tomarte uno', () => { addItem('chupito'); useItem('chupito'); }], ['Tomarte dos', () => { addItem('chupito', 2); useItem('chupito'); useItem('chupito'); }], ['Pasar', () => { }]]],
+  ['Dos se están pegando en la pista', 'Se empujan y uno ya ha tirado un cubata', [['Separarlos', () => { if (Math.random() < .6) { S.fame = (S.fame || 0) + 5; addParty(5, 'Has puesto paz'); hint('Los separas y todo el mundo te aplaude', 2.5); } else { S.hp = Math.max(5, (S.hp || 100) - 15); hint('Te llevas una hostia sin comerlo ni beberlo (−15 vida)', 2.5); } }], ['Meter cizaña', () => { addParty(7, 'Salseo en la pista'); if (Math.random() < .4) { S.hp = Math.max(5, (S.hp || 100) - 10); hint('Al final te salpica a ti también (−10 vida)', 2.5); } }], ['Apartarte', () => { }]]],
+  ['¡CONCURSO DE BAILE!', 'El DJ busca valientes para salir al centro', [['Salir a bailar', () => danceMini28(VENUES[S.inside] ? VENUES[S.inside].n : 'la pista')], ['Mirar desde la barra', () => addParty(1)]]],
+  ['El DJ te pasa el micro', '«¡Venga, di algo, que te veo con ganas!»', [['Saludar al pueblo', () => { S.fame = (S.fame || 0) + 6; addParty(6, 'Saludo épico'); }], ['Cantar un trozo de canción', () => { if (Math.random() < .5) { addParty(12, '¡Ovación!'); banner('¡OVACIÓN!', 'Cantas fatal, pero con mucho arte', 2.5); } else { addParty(-5); hint('Te abuchean un poco. Bueno, bastante.', 2.5); } }], ['Devolverle el micro', () => { }]]],
+  ['¡Es el cumple de alguien!', 'Sale una tarta con bengalas y apagan la música', [['Cantar el «Cumpleaños feliz» a gritos', () => addParty(5, 'Cumpleaños feliz')], ['Invitar a una ronda al cumpleañero (25 €)', () => { if (S.money < 25) return hint('No te llega', 2); S.money -= 25; updMoney(); S.fame = (S.fame || 0) + 8; addParty(8, 'Ronda para el cumpleañero'); }], ['Seguir a lo tuyo', () => { }]]],
+  ['¡CAÑÓN DE CONFETI!', 'Se llena todo de papelitos y luces', [['¡Brazos arriba!', () => addParty(5, 'Confeti')]]],
+  ['Alguien te mira desde la barra…', 'Te sonríe y levanta el vaso', [['Acercarte a saludar', () => { if (Math.random() < .55) { addParty(6, 'Buen rollo'); hint('Charláis un rato. Buena gente.', 2.5); } else hint('Era al de detrás. Qué vergüenza.', 2.5); }], ['Hacerte el interesante', () => addParty(2)], ['Ignorarlo', () => { }]]],
+];
+function updParty47(dt) {
+  if (!inVenueNow() || !eventOn(planFor()) || uiOpen() || DJ28.on || DN.on) return;
+  PARTY47.t -= dt; if (PARTY47.t > 0) return; PARTY47.t = mr(70, 110);
+  const [t, sub, ops] = pickM(MOMENTS47); uiSnd('notif');
+  openDlg({ name: '🎉 ' + t, text: sub, opts: ops.map(([lb, fx]) => [lb, () => { closeDlg(); fx(); save(); }]) });
+}
+
+// ---------- montaje ----------
+function buildBlock47() {
+  hideCols47();
+  const oLO = loveOpts; loveOpts = l => loveOpts47(oLO(l), l);
+  for (const l of LOVERS) if (L26(l.id).num) loveGus47(l);
+  const oG = gusOpts; gusOpts = k => (k.startsWith('lv_') && gusLove47(k)) || oG(k);
+  const oDJ = djExtra; djExtra = k => djExtra47(oDJ(k), k);
+  hookFire47();
+  const oSF = startFire; startFire = () => { oSF(); fireStart47(); };
+  const oB = beginStep; beginStep = () => { oB(); lift47(); };
+  // el radar de coleccionables solo pita de cerca
+  const oR = updRadar40; updRadar40 = dt => { oR(dt); const el = $('radar40'); if (el && el.style.display === 'block' && !/ARDIENDO|Caliente/.test(el.textContent)) el.style.display = 'none'; };
+  if (window.__game) Object.assign(window.__game, { RETO47, COL47, reto47, dig47, lock47, loveQ47, lovePlanDate47, LOVERS, L26, FIRE47, MOMENTS47, PARTY47, djExtra, updParty47, startFire, truck: () => truck });
+}
+function updBlock47(dt) { updCols47(); updFire47(dt); updParty47(dt); }
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -13848,7 +14114,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
