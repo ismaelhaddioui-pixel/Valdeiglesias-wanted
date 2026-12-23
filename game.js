@@ -148,6 +148,19 @@ function soltar() { this.array = null; }
 const col = h => new THREE.Color(h);
 // Modelos .glb: vienen comprimidos con meshoptimizer (npm run modelos) y todos se cargan con este cargador
 const GLB = new THREE.GLTFLoader().setMeshoptDecoder(THREE.MeshoptDecoder);
+// En algunos iPhone falla a veces la imagen que va dentro del modelo (y el modelo sale sin su dibujo): se prueba otra vez y,
+// si tampoco, se carga como una imagen normal del navegador
+GLB.register(parser => {
+  const normal = parser.textureLoader, bitmap = normal.isImageBitmapLoader;
+  const otra = new THREE.TextureLoader(normal.manager);
+  parser.textureLoader = {
+    load(url, ok, _, ko) {
+      const bien = im => { const t = bitmap ? new THREE.Texture(im) : im; t.needsUpdate = true; lista(t); }, lista = t => { texMovil(t); ok(t); }; // en el móvil, a 512
+      normal.load(url, bien, undefined, () => setTimeout(() => normal.load(url, bien, undefined, () => otra.load(url, lista, undefined, ko)), 300));
+    }
+  };
+  return { name: 'VW_REINTENTO' };
+});
 // los vértices comprimidos son enteros de 8 y 16 bits: para mover o escalar la malla hay que pasarlos antes a decimales
 function geoFloat(src) {
   const geo = new THREE.BufferGeometry();
@@ -1523,7 +1536,7 @@ var SKIN_AGE = { 'hombre-campo': 'old', 'hombre-traje': 'middleage', 'hombre-obr
 // mujeres del juego (el resto de personajes con nombre son hombres; la gente de la calle va al azar)
 function esMujer(name) { return /^La /.test(name || '') || ['María Lastras', 'Rocío'].includes(name); }
 function skinLoad() { SKIN.ready = true; skinModel('hombre-sudadera'); for (const g of PEOPLE) skinUpgrade(g); }
-// En el móvil, ropa y piel a 512: con los 12 tipos de vecino a 1024 se iban unos 250 MB en la gráfica y otro tanto en imágenes sueltas,
+// En el móvil, las texturas de los modelos a 512 (lo aplica el cargador GLB): con los 12 tipos de vecino a 1024 se iban unos 250 MB en la gráfica y otro tanto en imágenes sueltas,
 // y Safari acababa cerrando el juego al rato de dar vueltas por el pueblo.
 function texMovil(t) {
   const im = t && t.image; if (!TOUCH || !im || !(im.width > 512)) return;
@@ -1537,7 +1550,6 @@ function skinModel(n) {
   GLB.load('gente/' + n + '.glb', g => {
     const root = g.scene, meshes = []; root.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
     const box = new THREE.Box3().setFromObject(root), h = box.max.y - box.min.y;
-    for (const m of meshes) texMovil(m.material.map);
     const clips = {}; for (const c of g.animations) clips[c.name] = c;
     if (!clips.Idle || !clips.Walk) { console.warn('vecino sin animaciones', n); return; } // copia vieja en caché
     SKIN.models[n] = { root, meshes, clips, k: h > 1.3 && h < 2.1 ? 1 : 1.76 / h, fem: n.startsWith('mujer'), age: SKIN_AGE[n] || 'young' };
