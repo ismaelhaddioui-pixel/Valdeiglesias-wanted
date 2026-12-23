@@ -11336,7 +11336,7 @@ function stepGate(m, st, t) {
   if (st.noGate || m.noGate || m.jobStory) return true;
   if (GATE.mis !== S.mission) { GATE.mis = S.mission; GATE.run++; }
   const key = m.id + ':' + S.step + ':' + GATE.run;
-  if (GATE.key !== key) { GATE.key = key; const last = S.step === m.steps.length - 1; GATE.k = Math.random() < (last ? .55 : .35) ? pickM(['emboscada', 'emboscada', 'tiroteo', 'chivato']) : null; GATE.on = false; }
+  if (GATE.key !== key) { GATE.key = key; const last = S.step === m.steps.length - 1; GATE.k = Math.random() < (last ? .7 : .45) ? pickM(['emboscada', 'emboscada', 'tiroteo', 'chivato']) : null; GATE.on = false; }
   if (!GATE.k) return true;
   if (!GATE.on) { GATE.on = true; spawnGate(GATE.k, t); return false; }
   const left = brawlers.filter(b => b.gate && b.st !== 'down').length; if (left === 0) { GATE.k = null; hint('Despejado. ¡Sigue!', 2); return true; }
@@ -13543,6 +13543,215 @@ function buildBlock45() {
 }
 function updBlock45(dt) { updVictor45(); updNaveInv45(); updPara45(dt); updMoney45(); updAyub45(dt); }
 
+// =====================================================================
+//  BLOQUE 46 · Llamadas de todo tipo (bromas de Yisus, llamadas absurdas, salseos de Daperez) y misiones más difíciles:
+//  la de Fuki por los tejados con aros en orden, tiempo, caída = fallo, policía y Fuki que no quiere pagar;
+//  el resto de misiones pueden traer giros (prisa, la secreta detrás, rueda pinchada) y más emboscadas.
+// =====================================================================
+
+// ---------- 1 · llamadas ----------
+// lines: lo que te dicen (va saliendo poco a poco). opts: [texto del botón, lo que contestan, efecto]. Sin opts, solo «Colgar».
+const YISUS46 = [
+  { lines: ['¿Oiga? ¿Es usted el dueño de un frigorífico?', '¿Y está funcionando?', '¡Pues corra a cogerlo, que se le escapa! JAJAJAJA'], opts: [['¿Yisus?', '¡Que soy Yisus, tontooo! Te la he colado como a un niño.'], ['Colgar', '']] },
+  { lines: ['Buenas, le llamo de Telefónica. Le hemos detectado un exceso de tontería en la línea.', 'Vamos a tener que cortarle el servicio.', 'Bueno, mejor no, que entonces no te puedo seguir llamando. Soy Yisus, payaso.'] },
+  { lines: ['(Voz grave) Sabemos lo que hiciste el verano pasado en el pantano…', '…', 'Te comiste seis bocatas de calamares tú solo. Eso no se hace. JAJAJA, soy Yisus.'] },
+  { lines: ['¿Hablo con la persona más fea de San Martín?', '¡Ah, perdona! Me he equivocado de número… Iba a llamar a tu primo. Ah no, que es igual. JAJAJA'] },
+  { lines: ['Hola, le llamo de la Guardia Civil. Tiene usted una multa por ir demasiado guapo por la Corredera.', 'Son 300 euros.', 'Pero aceptamos pago en bocadillos de la Avenida. Te espero. Firmado: el cabo Yisus.'], opts: [['Seguirle el rollo', '¡Que no me lo creo, que te lo has tragado! Mañana te llamo otra vez.'], ['Colgar', '']] },
+  { lines: ['¿Está Paco?', '¿No? ¿Y Paco Alexis? ¿Y Paco Gorito?', '¿Cuántos Pacos hay en este pueblo, por Dios? Venga, un abrazo, soy Yisus.'] },
+  { lines: ['Le llamamos del Ayuntamiento: le ha tocado ser alcalde un día.', 'Tiene que presentarse mañana a las 7 en la plaza con chándal.', 'Si no vienes, el cargo pasa a Ayub. Piénsatelo. JAJAJA'] },
+];
+const CHAT46 = [
+  { id: 'abuela_paqui', who: 'Número desconocido', lines: ['¿Paqui? ¿Eres tú, Paqui?', 'Hija, que no te oigo bien… ¿has puesto ya las lentejas?', 'Ay, que no eres Paqui. Bueno, pues pon tú las lentejas igualmente. Adiós, cariño.'] },
+  { id: 'madre', who: 'Mamá', lines: ['¿Has comido?', '¿Y has comido bien o has comido porquerías?', 'Vale. Ponte una chaqueta que refresca. Un beso. Y llama a tu abuela.'], opts: [['Sí, mamá', 'Así me gusta. Ya te dejo, que está la telenovela.'], ['Porquerías', '¡Ya estamos! Ven a casa que te hago un cocido.', () => { S.hp = Math.min(100, (S.hp || 100) + 10); }]] },
+  { id: 'teleoperador', who: 'Oferta especial', lines: ['Buenas tardes, ¿hablo con el titular de la línea?', 'Le llamo para ofrecerle fibra óptica en su casa por solo 9,99 al mes.', '…', '¿Cómo que vive debajo de una inmobiliaria? Eso no lo tengo en el guion. Le paso con mi supervisor.', '(Música de espera durante un buen rato)'] },
+  { id: 'ayub_paloma', who: 'Ayub', req: () => S.ayubMet, lines: ['Tío. Tío. Tío.', 'He visto una paloma con una sola pata.', 'Y me ha mirado. Ya está. Solo era eso. Adiós.'] },
+  { id: 'ayub_pregunta', who: 'Ayub', req: () => S.ayubMet, lines: ['¿Los peces beben agua?', 'Porque si beben agua… ¿se mean dentro?', 'Me voy a rayar toda la noche con esto. Gracias por nada.'] },
+  { id: 'fuki_grito', who: 'Fuki', lines: ['¡¡¡HERMANOOOO!!!', '¡¡NADA, NADA!! ¡¡QUE TE QUERÍA OÍR!!', '¡¡VOIII!!'] },
+  { id: 'pizza', who: 'Número desconocido', lines: ['¿Es la pizzería? Quiero una familiar con piña, doble de piña.', '¿Cómo que no es la pizzería? Pues que sepas que ya me has quitado el hambre. Qué disgusto.'] },
+  { id: 'encuesta', who: 'Encuesta automática', lines: ['Encuesta de satisfacción del pueblo. Pulse uno si está contento con San Martín.', 'Pulse dos si echa de menos la piscina abierta todo el año.', 'Gracias. Su respuesta no se guardará en ningún sitio.'], opts: [['Pulsar 1', 'Opción registrada. Bueno, no. Adiós.'], ['Pulsar 2', 'Usted y todo el pueblo. Adiós.']] },
+  { id: 'champi_nada', who: 'Champi', lines: ['¡Fiu-fiu!', '…', 'Nada, que se me ha colado la llamada en el bolsillo. ¡Voiii!'] },
+  { id: 'dani_obra', who: 'Dani Bao', req: () => fr('danibao') >= 1, lines: ['¿Tú sabes poner pladur?', '¿No? Vaya mierda. Pues nada, a buscar a otro. Lo de La Nave sigue en pie, ¿eh?'] },
+  { id: 'otmane', who: 'Otmane', lines: ['¿Dónde estás? ¿Sales hoy? ¿Vamos al Lillo\'s? ¿Tienes tabaco? ¿Me invitas a algo?', '¿Hola? ¿Sigues ahí?', 'Bueno, te llamo en cinco minutos. Y en diez. Y en quince.'] },
+];
+const SALSEO46 = [
+  ['¿Te has enterado? La Lola se ha liado otra vez con uno de los Pacos. No digo cuál, pero empieza por Paco.', null],
+  ['Me han dicho que Victor, el de la Parrilla, le ha regalado popper hasta al cura. Bueno, eso igual me lo invento, pero queda bien.', null],
+  ['Ojo: Lili esta noche igual vende tabaco por la puerta con la persiana bajada. Tú no sabes nada por mí.', () => { const pl = PLACE_DOORS.find(q => q.n === 'Alimentación Lili'), d = pl && DOORS_POS[pl.id]; if (d) routeTo(qPOI('q_lili46', 'Alimentación Lili', d.x, d.z)); }],
+  ['Dicen que en la nave de piedra abandonada se oyen pasos de noche. Yo no voy ni de coña, pero si grabas algo te lo compro.', null],
+  ['Antonio, el del Bar Araceli, ha echado a tres clientes esta semana. A uno por pedir un descafeinado.', null],
+  ['A Otmane le han prohibido la entrada en el Eneldo… a su propio trabajo. Bueno, solo por una tarde.', null],
+  ['Ayub ha estado tres horas mirando una farola en la Bola. Dice que le estaba hablando.', null],
+  ['Fuki se ha caído del tejado de la Corredera intentando hacer un vídeo. Está bien, pero el canalón no.', null],
+  ['Mamelo se ha comprado una tele tan grande que no le entraba por la puerta. La han metido por el balcón.', null],
+  ['Han visto al Porroncho en el Carrefour comprando 40 latas. Dice que es para un cumple. ¿Qué cumple, Porroncho?', null],
+  ['La Araceli dice que sabe quién robó la virgen de la ermita en 1998. No te lo cuento por teléfono. Bueno, no lo sabe nadie.', null],
+  ['Dani Bao está preparando una Nave gorda este finde. Pórtate bien con él, que la lista es corta.', null],
+  ['La abuela de Gary ha puesto cámara en el patio. Cuidadito con lo que guardas allí, que ahora te graba.', null],
+  ['Corre el rumor de que han dejado una cartera tirada al lado de la marquesina. Si vas rápido igual la pillas.', () => wallet46()],
+];
+function wallet46() {
+  const p = roadPointNear(POI.corredera || POI.ayto), q = { x: p.x + mr(-3, 3), z: p.z + mr(-3, 3) };
+  qPOI('q_cartera46', 'La cartera del salseo', q.x, q.z); routeTo(POI.q_cartera46);
+  WALLET46.p = q; WALLET46.t = 240;
+}
+const WALLET46 = { p: null, t: 0 };
+function updWallet46(dt) {
+  const w = WALLET46; if (!w.p) return; w.t -= dt;
+  if (w.t <= 0) { w.p = null; hint('Alguien se ha llevado la cartera antes que tú.', 2.5); return; }
+  if (!S.inside && Math.hypot(player.x - w.p.x, player.z - w.p.z) < 3) { const m = Math.round(mr(20, 90)); S.money += m; updMoney(); save(); w.p = null; uiSnd('pickup'); hint(`¡La cartera! Dentro hay ${m} €. Del dueño, ni rastro.`, 3); }
+}
+
+let callT46 = 150;
+function callBox46(who) {
+  let el = $('call36'); if (!el) { el = document.createElement('div'); el.id = 'call36'; el.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;background:#111e;color:#fff;border-radius:18px;padding:14px 18px;text-align:center;min-width:270px;max-width:92vw;box-shadow:0 0 30px #000'; document.body.appendChild(el); }
+  const B = (id, bg, t) => `<button id="${id}" style="background:${bg};color:#fff;border:none;border-radius:12px;padding:10px 14px;font-size:15px;font-family:inherit">${t}</button>`;
+  el.innerHTML = `<div style="font-size:13px;color:#aaa">Llamada entrante</div><div style="font-size:21px;font-weight:700;margin:4px 0">📞 ${esc(who)}</div><div id="c36t" style="font-size:14px;color:#ffd9a0;min-height:18px;max-width:340px;margin:0 auto"></div><div id="c36b" style="display:flex;gap:10px;justify-content:center;margin-top:10px">${B('c36a', '#27ae60', 'Coger')}${B('c36c', '#c0392b', 'Colgar')}</div>`;
+  el.style.display = 'block'; return { el, B };
+}
+// llamada de charla: va soltando las frases y al final enseña las respuestas
+function chatCall46(who, lines, opts) {
+  const { el, B } = callBox46(who); let ring = 0, tl = [];
+  const ri = setInterval(() => { if (S.snd) beep(ring++ % 2 ? 660 : 820, .25, 'sine', .08); }, 600);
+  const end = () => { clearInterval(ri); for (const t of tl) clearTimeout(t); el.style.display = 'none'; };
+  const tmo = setTimeout(() => { if (el.style.display === 'block' && ring < 999) { end(); hint('Llamada perdida de ' + who, 2.5); } }, 14000);
+  $('c36c').onclick = () => { clearTimeout(tmo); end(); };
+  $('c36a').onclick = () => {
+    clearInterval(ri); clearTimeout(tmo); ring = 999; const t = $('c36t'), b = $('c36b'); b.innerHTML = B('c36n', '#c0392b', 'Colgar'); $('c36n').onclick = end;
+    lines.forEach((ln, i) => tl.push(setTimeout(() => { t.textContent = ln; if (S.snd) beep(420 + (i % 3) * 40, .05, 'square', .03); }, i * 2600)));
+    tl.push(setTimeout(() => {
+      const O = opts && opts.length ? opts : [['Colgar', '']];
+      b.innerHTML = O.map((o, i) => B('c46o' + i, i === O.length - 1 && !o[1] ? '#c0392b' : '#2d6cdf', esc(o[0]))).join('');
+      O.forEach((o, i) => { $('c46o' + i).onclick = () => { if (o[2]) o[2](); if (!o[1]) return end(); t.textContent = o[1]; b.innerHTML = B('c36n', '#c0392b', 'Colgar'); $('c36n').onclick = end; tl.push(setTimeout(end, 5200)); }; });
+      if (!opts || !opts.length) tl.push(setTimeout(end, 4200));
+    }, lines.length * 2600));
+  };
+}
+function flavorCall46() {
+  if (!S.calls46) S.calls46 = {};
+  const r = Math.random();
+  if (r < .3) { const y = pickM(YISUS46); return chatCall46(Math.random() < .5 ? 'Número oculto' : 'Número desconocido', y.lines, y.opts); }
+  if (r < .58) {
+    const i = Math.floor(Math.random() * SALSEO46.length), [txt, fx] = SALSEO46[i];
+    return chatCall46('Daperez', ['¡Ey! Tengo salseo del bueno. Escucha, que esto no lo sabe nadie todavía…', txt, 'Bueno, te dejo, que voy a subirlo a Pinchegram. ¡No lo cuentes!'],
+      [['¡No me digas!', 'Te lo digo. Y mañana más. Daperez informa, tú disfrutas.', () => { if (fx) fx(); S.fame = (S.fame || 0) + 1; setTimeout(() => pgPost('Daperez', '🍵 SALSEO: ' + txt), 8000); }], ['Me da igual', '¿Cómo que te da igual? Tú te lo pierdes. Colgando con indignación.']]);
+  }
+  const L = CHAT46.filter(c => (!c.req || c.req()) && S.calls46[c.id] !== S.dayN); if (!L.length) return;
+  const c = pickM(L); S.calls46[c.id] = S.dayN; chatCall46(c.who, c.lines, c.opts);
+}
+function updCalls46(dt) {
+  updWallet46(dt);
+  callT46 -= dt; if (callT46 > 0 || S.mission || uiOpen() || S.inside === 'ortu' || S.dead) return; callT46 = mr(150, 320);
+  if ($('call36') && $('call36').style.display === 'block') return;
+  const ms = CALLS.filter(c => !S.done[c.id] && (!c.req || c.req()));
+  if (ms.length && Math.random() < .4) return missionCall46(pickM(ms));
+  flavorCall46();
+}
+// las llamadas con misión, como antes (misma caja y mismos botones)
+function missionCall46(c) {
+  const { el, B } = callBox46(c.who); let ring = 0;
+  const ri = setInterval(() => { if (S.snd) beep(ring++ % 2 ? 660 : 820, .25, 'sine', .08); }, 600); const end = () => { clearInterval(ri); el.style.display = 'none'; };
+  const tmo = setTimeout(() => { if (el.style.display === 'block') { end(); hint('Llamada perdida de ' + c.who, 2.5); } }, 14000);
+  $('c36c').onclick = () => { clearTimeout(tmo); end(); };
+  $('c36a').onclick = () => { clearInterval(ri); clearTimeout(tmo); $('c36t').textContent = c.txt; $('c36b').innerHTML = B('c36y', '#27ae60', 'Vale, voy') + B('c36n', '#444', 'Paso');
+    $('c36n').onclick = () => end(); $('c36y').onclick = () => { end(); if (c.prep && c.prep() === false) return hint('Al final se cancela la cosa…', 2.5); startSide(c.m()); }; };
+}
+
+// ---------- 2 · la misión de Fuki, más difícil ----------
+const ROOF46 = { onRoof: false, t: 0, next: 0, fuki: null, catchT: 0 };
+function roofCourse46() {
+  const c0 = POI.corredera || POI.ayto, cand = [];
+  bGrid.each(c0.x - 220, c0.z - 220, c0.x + 220, c0.z + 220, b => { if (b.top !== undefined && b.fl === 1 && b.hw > 2 && b.hd > 2 && !cand.includes(b)) cand.push(b); });
+  let best = null;
+  for (const b0 of cand.slice(0, 160)) {
+    const chain = [b0]; let cur = b0;
+    for (let k = 0; k < 7; k++) { const nx = cand.find(b => !chain.includes(b) && Math.abs(b.top - cur.top) < 1.6 && Math.hypot(b.x - cur.x, b.z - cur.z) < cur.hw + cur.hd + b.hw + b.hd + 1.5 && Math.hypot(b.x - cur.x, b.z - cur.z) > 5); if (!nx) break; chain.push(nx); cur = nx; }
+    if (!best || chain.length > best.length) best = chain; if (best.length >= 7) break;
+  }
+  return best && best.length >= 4 ? best : null;
+}
+function roofPrep46() {
+  const ch = roofCourse46(); if (!ch) return roofPrep(); ROOF.chain = ch;
+  const b0 = ch[0], gx = b0.x + (b0.hw + 1.2) * b0.c, gz = b0.z + (b0.hw + 1.2) * b0.s; ROOF.start = { x: gx, z: gz, b0 };
+  qPOI('q_roof0', 'Salida por los tejados', gx, gz); return true;
+}
+function roofBegin46() {
+  roofStart(); ROOF46.onRoof = false; ROOF46.all = ROOF.rings.slice(); ROOF46.t = 30 + ROOF46.all.length * 16; ROOF46.next = 0;
+  for (const r of ROOF46.all) r.g.visible = false;
+  ROOF.rings = [ROOF46.all[0]]; ROOF46.all[0].g.visible = true; // solo se ve (y cuenta) el siguiente aro
+  hint(`Pasa los ${ROOF46.all.length} aros EN ORDEN antes de que acabe el tiempo. Si pisas el suelo, pierdes la apuesta.`, 4.5);
+}
+function roofUpd46(dt) {
+  const A = ROOF46.all; if (!A || !A.length) return false;
+  const gy = hgt(player.x, player.z), up = player.y - gy > 1.4;
+  if (up && !ROOF46.onRoof) { ROOF46.onRoof = true; hint('¡Arriba! Fuki lo está grabando todo…', 2); }
+  if (ROOF46.onRoof) {
+    ROOF46.t -= dt;
+    if (ROOF46.t <= 0) { ROOF46.fail = 'Se acabó el tiempo. Fuki: «¡JAJAJA! ¡Págame tú a mí!»'; return 'fail'; }
+    if (!up && !player.air && !player.cl && Math.hypot(player.x - ROOF.start.x, player.z - ROOF.start.z) > 4) { ROOF46.fail = 'Has tocado el suelo. Fuki se mea de la risa: «¡Apuesta perdida, hermano!»'; return 'fail'; }
+  }
+  const r = A[ROOF46.next];
+  if (r && r.done) {
+    ROOF46.next++; ROOF46.t += 4; hint(`Aro ${ROOF46.next}/${A.length} · +4 s`, 1.5);
+    if (ROOF46.next < A.length) { const n = A[ROOF46.next]; n.g.visible = true; ROOF.rings.push(n); }
+    if (ROOF46.next === Math.ceil(A.length / 2)) banner('¡UN VECINO TE HA VISTO!', 'Ha llamado a la Policía Local. Date prisa', 2.5);
+  }
+  return ROOF46.next >= A.length;
+}
+function roofClean46() { for (const r of (ROOF46.all || [])) scene.remove(r.g); ROOF46.all = null; roofEnd(); }
+function fukiRun46() {
+  const a = player.yaw + mr(-.8, .8), p = roadPointNear({ x: player.x + Math.sin(a) * 25, z: player.z + Math.cos(a) * 25 });
+  const g = personMesh('#ffeb3b', '#e0ac83', '#212121', '#111'); g.position.set(p.x, hgt(p.x, p.z), p.z); scene.add(g);
+  const lab = textSprite('Fuki', .34, '#ffe08a', 'rgba(0,0,0,.6)'); lab.position.y = 2.2; g.add(lab);
+  ROOF46.fuki = { g, x: p.x, z: p.z, ph: 0, wp: null }; ROOF46.catchT = 70;
+  banner('FUKI NO QUIERE PAGAR', '¡Se te escapa corriendo! Píllalo', 2.5);
+}
+function fukiUpd46(dt) {
+  const f = ROOF46.fuki; if (!f) return false;
+  ROOF46.catchT -= dt; if (ROOF46.catchT <= 0) { ROOF46.fail = 'Fuki se te ha escapado con tu dinero. Mañana dirá que fue «una broma».'; return 'fail'; }
+  const d = Math.hypot(player.x - f.x, player.z - f.z);
+  if (d < 2.2) { hint('Fuki: «¡Vale, vale, que era broma, hermano! Toma tus 250 y no se lo digas a nadie»', 4); return true; }
+  if (!f.wp || Math.hypot(f.wp.x - f.x, f.wp.z - f.z) < 2) { const ax = f.x - player.x, az = f.z - player.z, L = Math.hypot(ax, az) || 1, a = Math.atan2(ax / L, az / L) + mr(-.9, .9); f.wp = roadPointNear({ x: f.x + Math.sin(a) * 18, z: f.z + Math.cos(a) * 18 }); }
+  const sp = d < 12 ? 6.4 : d > 45 ? 3.5 : 5.6, dx = f.wp.x - f.x, dz = f.wp.z - f.z, L = Math.hypot(dx, dz) || 1, st = Math.min(L, sp * dt);
+  f.x += dx / L * st; f.z += dz / L * st; f.ph += dt; animWalk(f.g, f.ph * 10, .8); f.g.position.set(f.x, hgt(f.x, f.z), f.z); f.g.rotation.y = Math.atan2(dx, dz);
+  return false;
+}
+function fukiEnd46() { const f = ROOF46.fuki; if (f) scene.remove(f.g); ROOF46.fuki = null; }
+function mission46() {
+  MIS_ROOF.pay = 400;
+  MIS_ROOF.steps = [
+    { to: 'q_roof0', txt: 'Ve al punto de salida: hay unas cajas para subir al tejado', k: 1.5 },
+    { txt: 'Cruza los tejados pasando los aros en orden (sin tocar el suelo)', custom: { begin: () => roofBegin46(), upd: dt => { const r = roofUpd46(dt); if (r === 'fail') MIS_ROOF.steps[1].failTxt = ROOF46.fail; return r; } } },
+    { txt: '¡La Policía Local te busca! Bájate y piérdela', custom: { begin: () => { roofClean46(); setWanted(Math.max(S.wanted, 2)); }, upd: () => S.wanted === 0 } },
+    { txt: 'Fuki se escapa sin pagar: ¡píllalo!', custom: { begin: () => fukiRun46(), upd: dt => { const r = fukiUpd46(dt); if (r === 'fail') MIS_ROOF.steps[3].failTxt = ROOF46.fail; return r; } } },
+  ];
+  const oA = MIS_ROOF.after; MIS_ROOF.after = () => { if (oA) oA(); roofClean46(); fukiEnd46(); };
+  const c = CALLS.find(c => c.id === 'tejados'); if (c) { c.prep = roofPrep46; c.txt = '¡¡HERMANO!! ¡¡Te apuesto 400 € a que no cruzas la Corredera por los tejados sin tocar el suelo!! ¡¡Y con tiempo, eh!! ¡¡Que yo lo grabo!!'; }
+  // si se acaba la misión por fallo, limpiar también
+  const oE = endMission; endMission = (ok, why) => { const was = S.mission === MIS_ROOF; oE(ok, why); if (was && !ok) { roofClean46(); fukiEnd46(); } };
+}
+
+// ---------- 3 · giros en las demás misiones ----------
+const TWIST46 = { car: null, max: 0 };
+function twist46() {
+  const m = S.mission, st = m && m.steps[S.step];
+  if (TWIST46.car) { TWIST46.car.max = TWIST46.max; TWIST46.car = null; }
+  if (!m || !st || m === MIS_ROOF || m.race || m.noGate || m.jobStory || st.custom || st.wanted || st.fight || st.fire || st.gang || S.step === 0) return;
+  if (Math.random() > .3) return;
+  const k = pickM(['prisa', 'secreta', player.car ? 'pinchazo' : 'prisa', 'secreta']);
+  if (k === 'prisa') { S.tLeft = Math.max(15, Math.round(S.tLeft * .7)); banner('¡CAMBIO DE PLANES!', 'Te han adelantado la hora: tienes menos tiempo', 2.5); }
+  if (k === 'secreta') { setWanted(Math.max(S.wanted, 1)); banner('¡TE SIGUEN!', 'Un coche de la secreta te ha visto salir', 2.5); }
+  if (k === 'pinchazo') { const c = player.car; TWIST46.car = c; TWIST46.max = c.max; c.max *= .6; S.tLeft = Math.round(S.tLeft * 1.15); banner('¡PINCHAZO!', 'Se te ha pinchado una rueda: llegas cojeando', 2.5); }
+}
+
+function buildBlock46() {
+  const KEYS = ['calls46'];
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k] === undefined ? null : S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  updCalls = updCalls46; mission46();
+  const oB = beginStep; beginStep = () => { oB(); twist46(); };
+  const oN = nextStep; nextStep = () => { if (TWIST46.car) { TWIST46.car.max = TWIST46.max; TWIST46.car = null; } oN(); };
+  if (window.__game) Object.assign(window.__game, { MIS_ROOF, ROOF, chatCall46, flavorCall46, missionCall46, roofPrep46, ROOF46, fukiRun46, twist46, YISUS46, CHAT46, SALSEO46 });
+}
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -13593,7 +13802,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
