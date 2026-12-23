@@ -90,7 +90,10 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     Daperez y los dos Jonis van cada uno por su lado (`updTrio45`, a veces juntos en la Marquesina). Más gastos: ronda en bares, cena con los colegas,
     Rolex y cadena en Rubí, botella VIP, directo de Daperez, invertir con Dani Bao y sobornar a la policía. Trepar edificios enteros solo en la misión
     de Fuki (`climbMax45`). Ayub (`AYUB45`): se te acopla y puede pasar tu material (vende fatal o le roban; tú decides si cobrarle).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **46**: crea `buildBlock46()` (llámalo en `boot()`) y `updBlock46(dt)` (llámalo en `update(dt)`).
+    46 llamadas de todo tipo (`updCalls46`): bromas de Yisus (`YISUS46`), llamadas absurdas (`CHAT46`), salseos de Daperez (`SALSEO46`) y las de misión;
+    `chatCall46(quién, frases, opciones)` hace una llamada de charla. La misión de Fuki es más difícil: aros en orden con tiempo, si tocas el suelo pierdes,
+    luego la policía y Fuki que se escapa sin pagar (`ROOF46`). Las demás misiones pueden traer giros (`twist46`: prisa, la secreta, pinchazo) y más emboscadas.
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **47**: crea `buildBlock47()` (llámalo en `boot()`) y `updBlock47(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
