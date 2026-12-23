@@ -5742,14 +5742,14 @@ function friskRoom(E) {
 // =====================================================================
 //  SONIDO
 // =====================================================================
-const SFX_FILES = ['engine', 'siren', 'horn', 'shot', 'explosion', 'punch', 'crash', 'skid', 'cash', 'click', 'door', 'notif', 'success', 'fail', 'pickup', 'whoosh', 'thunder', 'amb_day', 'amb_night', 'amb_rain', 'amb_bar', 'heli'];
+const SFX_FILES = ['engine', 'siren', 'horn', 'shot', 'explosion', 'punch', 'crash', 'skid', 'cash', 'click', 'door', 'notif', 'success', 'fail', 'pickup', 'whoosh', 'thunder', 'amb_day', 'amb_rain', 'amb_bar', 'heli'];
 const SND = { buf: {}, ok: false, started: false, loops: {}, bus: null };
 async function sndLoad() {
   SND.bus = AC.createGain(); SND.bus.gain.value = 1; SND.bus.connect(master);
   await Promise.all(SFX_FILES.map(async n => { try { const r = await fetch('sfx/' + n + '.mp3'); if (!r.ok) return; const ab = await r.arrayBuffer(); SND.buf[n] = await new Promise((ok, ko) => AC.decodeAudioData(ab, ok, ko)); } catch (e) { } }));
   if (Object.keys(SND.buf).length < 8) return;
   SND.ok = true; try { engG.disconnect(); sirG.disconnect(); } catch (e) { }
-  for (const n of ['engine', 'siren', 'skid', 'heli', 'amb_day', 'amb_night', 'amb_rain', 'amb_bar']) {
+  for (const n of ['engine', 'siren', 'skid', 'heli', 'amb_day', 'amb_rain', 'amb_bar']) {
     if (!SND.buf[n]) continue; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = SND.buf[n]; s.loop = true; { const d = SND.buf[n].getChannelData(0); let i0 = 0, i1 = d.length - 1; while (i0 < d.length && Math.abs(d[i0]) < 1e-4) i0++; while (i1 > i0 && Math.abs(d[i1]) < 1e-4) i1--; s.loopStart = i0 / SND.buf[n].sampleRate; s.loopEnd = i1 / SND.buf[n].sampleRate; } g.gain.value = 0; s.connect(g); g.connect(SND.bus); s.start(0, Math.random() * SND.buf[n].duration * .9); SND.loops[n] = { s, g };
   }
 }
@@ -5802,8 +5802,8 @@ function updSound(dt) {
   { const on = !S.inside && near < 150; if (on) sirRun += dt; else sirRun = Math.max(0, sirRun - dt * 2); const duty = sirRun % 26 < 9; // 9 s sonando, 17 s callada
     set('siren', on && duty ? .2 * (1 - near / 150) : 0); }
   set('heli', heli && heli.on && !S.inside ? .5 * Math.max(0, 1 - Math.hypot(heli.x - player.x, heli.z - player.z) / 300) : 0);
-  const inK = S.inside ? .12 : 1, rainy = weather === 'lluvia';
-  set('amb_day', 0); set('amb_night', .55 * nightK * inK * (rainy ? .4 : 1)); set('amb_rain', rainy ? .6 * (S.inside ? .2 : 1) : 0);
+  const rainy = weather === 'lluvia';
+  set('amb_day', 0); set('amb_rain', rainy ? .6 * (S.inside ? .2 : 1) : 0);
   const busy = S.inside && (GARITOS.includes(S.inside) || S.inside === 'presa' || S.inside === 'kebab');
   set('amb_bar', busy ? (S.inside === 'ortiz' || S.inside === 'presa' || S.inside === 'kebab' ? .5 : .32) : 0);
   if (rainy) { thunderT -= dt; if (thunderT <= 0) { thunderT = mr(25, 60); sndPlay('thunder', S.inside ? .25 : .6, mr(.85, 1.1)); } }
@@ -12913,7 +12913,7 @@ const PM_PROG42 = [[[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 5
 function pmStart42() {
   if (PM42.on || !AC || !S.snd) return; PM42.on = true;
   try { if (AC.state === 'suspended') AC.resume(); } catch (e) { }
-  // silencia los bucles del juego (motor, grillos, lluvia…) y la música del bar
+  // silencia los bucles del juego (motor, lluvia…) y la música del bar
   for (const k in SND.loops) { const l = SND.loops[k]; if (l && l.g) l.g.gain.setTargetAtTime(0, AC.currentTime, .2); }
   try { barAudio.pause(); } catch (e) { }
   const out = AC.createGain(); out.gain.value = 0; out.gain.setTargetAtTime(.22, AC.currentTime, 1.5);
