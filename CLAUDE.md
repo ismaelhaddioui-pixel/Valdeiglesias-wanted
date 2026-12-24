@@ -99,7 +99,12 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     Incendio del pantano: camión al lado, depósito de agua que se rellena en la orilla, viento y excursionista atrapado (`FIRE47`); si la misión queda lejos
     y vas a pie, aparece un coche cerca (`lift47`). Fiestas: el DJ admite estilos, propina, saludo por el micro, cubata y subir a la cabina (`djExtra47`),
     y momentos en la pista (`MOMENTS47`).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **48**: crea `buildBlock48()` (llámalo en `boot()`) y `updBlock48(dt)` (llámalo en `update(dt)`).
+    48 casino de BET SMV en ventana propia (`CAS48`, pausa el juego): ruleta con tapete completo (plenos, docenas, columnas, suertes), rueda animada y crupier;
+    póker de cambio contra Igli con reparto animado, descartes y faroles (`PK48`). Goricar trae también los coches del garaje (15 €, `jakiList48`).
+    Hambre (`S.hunger`, barra naranja bajo la vida): baja con el tiempo, a 0 pierdes vida y bien comido te curas solo; la comida la sube según su `hp`.
+    Piscina municipal (11–20:30): 100 m con récord (`swim48`), trampolín (`dive48`) y tomar el sol. Pádel: toda la pista sirve para jugar, torneo de 3 rondas
+    (`padelRound48`, `PADEL48.cb` recibe si ganas) y gente jugando. Enemigos de misión que nacen dentro de casas o se atascan aparecen cerca (`updStuck48`).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **49**: crea `buildBlock49()` (llámalo en `boot()`) y `updBlock49(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
