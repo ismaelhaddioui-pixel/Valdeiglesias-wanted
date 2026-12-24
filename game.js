@@ -3362,7 +3362,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -10533,7 +10533,7 @@ function padelGame(rival, skill) {
       this.hud();
     },
     hud() { const N = ['0', '15', '30', '40', 'AD']; $('m8S').textContent = `Juegos ${this.games[0]}-${this.games[1]} · ${N[Math.min(4, this.pts[0])]}-${N[Math.min(4, this.pts[1])]}`; if (this.msg) { $('m8M').textContent = this.msg; this.msg = ''; } },
-    finish() { this.over = true; const win = this.games[0] >= 3; if (win) { S.money += 25; updMoney(); frAdd(rival === 'Mesut' ? 'mesut' : 'gusa', .5); } S.sta = Math.min(100, (S.sta || 0) + 2); save();
+    finish() { this.over = true; const win = this.games[0] >= 3; if (typeof PADEL48 !== 'undefined' && PADEL48.cb) { const f = PADEL48.cb; PADEL48.cb = null; setTimeout(() => f(win), 0); } if (win) { S.money += 25; updMoney(); frAdd(rival === 'Mesut' ? 'mesut' : 'gusa', .5); } S.sta = Math.min(100, (S.sta || 0) + 2); save();
       $('m8M').textContent = win ? `¡Ganas ${this.games[0]}-${this.games[1]}! ${rival} te paga 25 € de la apuesta.` : `${rival} gana ${this.games[1]}-${this.games[0]}. «El pádel es lo mío, chaval.»`;
       $('m8Ctl').innerHTML = '<button id="pdA">Revancha</button><button id="pdQ">Salir</button>'; $('pdA').onclick = () => { MG.on = false; padelGame(rival, skill); }; $('pdQ').onclick = () => mgEnd(); },
     draw(g, w, h) {
@@ -14064,6 +14064,332 @@ function buildBlock47() {
   if (window.__game) Object.assign(window.__game, { RETO47, COL47, reto47, dig47, lock47, loveQ47, lovePlanDate47, LOVERS, L26, FIRE47, MOMENTS47, PARTY47, djExtra, updParty47, startFire, truck: () => truck });
 }
 function updBlock47(dt) { updCols47(); updFire47(dt); updParty47(dt); }
+// =====================================================================
+//  BLOQUE 48 · Casino de verdad en BET SMV (ruleta con tapete completo, rueda animada y crupier; póker de cambio con
+//  reparto animado, descartes y faroles de Igli), Goricar trae también los coches del garaje, hambre (si no comes
+//  pierdes vida; bien comido te curas solo), la piscina municipal (largos, trampolín, tomar el sol), el pádel con
+//  partido en la pista, torneo y gente jugando, y los enemigos de las misiones ya no se quedan atascados sin salir.
+// =====================================================================
+
+// ---------- 1 · casino ----------
+const CAS48 = { on: false, chip: 10, bets: {}, last: null, spinning: false, crp: null };
+const WHEEL48 = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+function casUI48() {
+  if ($('cas48')) return $('cas48');
+  const el = document.createElement('div'); el.id = 'cas48';
+  el.innerHTML = `<div class="cb48"><div class="ch48"><div class="crp48" id="crp48"><div class="hd"></div><div class="bd"><i class="arm"></i></div></div><div class="sp48" id="csp48">Hagan juego, señores.</div><button id="cX48">Salir ✕</button></div><div id="cBody48"></div></div>`;
+  document.body.appendChild(el);
+  const st = document.createElement('style');
+  st.textContent = `#cas48{position:fixed;inset:0;z-index:39;display:none;align-items:center;justify-content:center;background:#000b;font-family:inherit}#cas48.on{display:flex}
+  .cb48{background:radial-gradient(#0f5a33,#073a20);border:4px solid #c9a227;border-radius:18px;padding:10px;width:min(96vw,760px);max-height:94vh;overflow:auto;color:#fff;box-shadow:0 0 40px #000}
+  .ch48{display:flex;align-items:center;gap:10px;margin-bottom:6px}.ch48 button{margin-left:auto;background:#5b1a1a;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-family:inherit}
+  .crp48{width:46px;height:58px;position:relative;flex:none}.crp48 .hd{width:22px;height:22px;border-radius:50%;background:#e0ac83;position:absolute;left:12px;top:0;box-shadow:inset 0 6px 0 #222}
+  .crp48 .bd{width:38px;height:32px;border-radius:10px 10px 4px 4px;background:#fff;position:absolute;left:4px;top:22px;border-top:6px solid #111}.crp48 .arm{position:absolute;width:8px;height:22px;background:#fff;border:1px solid #ccc;right:-6px;top:2px;border-radius:4px;transform-origin:top center;transform:rotate(20deg)}
+  .crp48.go .arm{animation:arm48 .5s ease-in-out 3}.crp48.deal .arm{animation:arm48 .25s ease-in-out 6}@keyframes arm48{50%{transform:rotate(-70deg)}}.crp48.go .hd,.crp48.deal .hd{animation:nod48 .5s 3}@keyframes nod48{50%{transform:translateY(2px)}}
+  .sp48{background:#fff;color:#111;border-radius:12px;padding:6px 10px;font-size:14px;position:relative;max-width:520px}.sp48:before{content:'';position:absolute;left:-8px;top:12px;border:6px solid transparent;border-right-color:#fff}
+  .rw48{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.rw48 canvas{width:230px;height:230px;flex:none}
+  .tp48{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;flex:1;min-width:300px}.tp48 button{border:1px solid #c9a227;color:#fff;font:700 12px inherit;padding:6px 0;border-radius:4px;position:relative;cursor:pointer;font-family:inherit}
+  .tp48 .r{background:#b71c1c}.tp48 .n{background:#111}.tp48 .z{background:#1b5e20;grid-row:span 3}.tp48 .o{background:#0b4d2b;font-size:11px}.tp48 b.ch{position:absolute;right:-4px;top:-6px;background:#ffd23f;color:#111;border-radius:50%;min-width:18px;font-size:10px;padding:2px;border:2px dashed #b8860b}
+  .ct48{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}.ct48 button{background:#1e3a5f;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-family:inherit;font-size:14px}.ct48 .on{outline:3px solid #ffd23f}.ct48 .big{background:#c9a227;color:#111;font-weight:700}
+  .cards48{display:flex;gap:8px;justify-content:center;margin:8px 0;min-height:98px}.card48{width:62px;height:90px;border-radius:8px;background:#fff;color:#111;font:700 20px inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 8px #0008;transition:transform .25s,opacity .25s;cursor:pointer}
+  .card48.red{color:#c62828}.card48.back{background:repeating-linear-gradient(45deg,#7b1fa2,#7b1fa2 6px,#4a148c 6px,#4a148c 12px);color:transparent}.card48.chg{transform:translateY(12px);opacity:.55;outline:3px solid #ef5350}.card48.chg:after{content:'CAMBIAR';position:absolute;font-size:10px;color:#ef5350;margin-top:70px}.card48{position:relative}.card48.in{animation:in48 .35s ease-out}@keyframes in48{from{transform:translate(-160px,-80px) rotate(-30deg);opacity:0}}
+  .card48.flip{animation:fl48 .4s}@keyframes fl48{50%{transform:scaleX(0)}}`;
+  document.head.appendChild(st);
+  $('cX48').onclick = casClose48;
+  return el;
+}
+function casOpen48(kind) { const el = casUI48(); CAS48.on = true; el.classList.add('on'); if (document.pointerLockElement) document.exitPointerLock(); closeDlg(); if (kind === 'ruleta') ruletaUI48(); else pokerUI48(); }
+function casClose48() { if (CAS48.spinning) return; CAS48.on = false; $('cas48').classList.remove('on'); save(); relockSoon(); }
+function say48(t, anim) { const s = $('csp48'); if (s) s.textContent = t; const c = $('crp48'); if (c && anim) { c.classList.remove('go', 'deal'); void c.offsetWidth; c.classList.add(anim); } if (CAS48.crp) CAS48.crp.anim = 1.6; }
+// --- ruleta ---
+const RB48 = { col1: n => n % 3 === 1, col2: n => n % 3 === 2, col3: n => n && n % 3 === 0, d1: n => n >= 1 && n <= 12, d2: n => n >= 13 && n <= 24, d3: n => n >= 25, lo: n => n >= 1 && n <= 18, hi: n => n >= 19, par: n => n && n % 2 === 0, imp: n => n % 2 === 1, rojo: n => ROJOS.has(n), negro: n => n && !ROJOS.has(n) };
+const RPAY48 = { col1: 3, col2: 3, col3: 3, d1: 3, d2: 3, d3: 3, lo: 2, hi: 2, par: 2, imp: 2, rojo: 2, negro: 2 };
+function ruletaUI48() {
+  CAS48.bets = {}; say48('Hagan juego, señores. Pongan sus fichas donde quieran.');
+  let grid = '<button class="z" data-b="n0">0</button>';
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 12; c++) { const n = c * 3 + (3 - r); grid += `<button class="${ROJOS.has(n) ? 'r' : 'n'}" data-b="n${n}" style="grid-column:${c + 2};grid-row:${r + 1}">${n}</button>`; }
+  grid += ['col3', 'col2', 'col1'].map((k, r) => `<button class="o" data-b="${k}" style="grid-column:14;grid-row:${r + 1}">2:1</button>`).join('');
+  const out = [['d1', '1ª 12'], ['d2', '2ª 12'], ['d3', '3ª 12'], ['lo', '1-18'], ['par', 'PAR'], ['rojo', '◆ ROJO'], ['negro', '◆ NEGRO'], ['imp', 'IMPAR'], ['hi', '19-36']];
+  $('cBody48').innerHTML = `<div class="rw48"><canvas id="rwC48" width="460" height="460"></canvas><div class="tp48" id="tp48" style="grid-template-columns:repeat(14,1fr)">${grid}${out.map(([k, t], i) => `<button class="o" data-b="${k}" style="grid-row:${i < 3 ? 4 : 5};grid-column:${i < 3 ? 2 + i * 4 : 2 + (i - 3) * 2} / span ${i < 3 ? 4 : 2}">${t}</button>`).join('')}</div></div>
+  <div class="ct48"><span>Ficha:</span>${[1, 5, 10, 25, 100].map(v => `<button data-c="${v}" class="${v === CAS48.chip ? 'on' : ''}">${v} €</button>`).join('')}<button id="rClr48">Quitar fichas</button><button id="rRep48">Repetir</button><button id="rSpin48" class="big">¡GIRAR!</button><span id="rTot48"></span></div>`;
+  for (const b of $('cBody48').querySelectorAll('[data-c]')) b.onclick = () => { CAS48.chip = +b.dataset.c; for (const x of $('cBody48').querySelectorAll('[data-c]')) x.classList.toggle('on', x === b); };
+  for (const b of $('tp48').querySelectorAll('[data-b]')) b.onclick = () => { if (CAS48.spinning) return; const k = b.dataset.b; if (rTotal48() + CAS48.chip > S.money) return say48('No le llega para esa ficha, caballero.'); CAS48.bets[k] = (CAS48.bets[k] || 0) + CAS48.chip; if (S.snd) beep(1200, .03, 'square', .04); rPaint48(); };
+  $('rClr48').onclick = () => { if (!CAS48.spinning) { CAS48.bets = {}; rPaint48(); } };
+  $('rRep48').onclick = () => { if (!CAS48.spinning && CAS48.last) { const t = Object.values(CAS48.last).reduce((a, b) => a + b, 0); if (t > S.money) return say48('No le llega para repetir.'); CAS48.bets = Object.assign({}, CAS48.last); rPaint48(); } };
+  $('rSpin48').onclick = rSpin48;
+  CAS48.ang = CAS48.ang || 0; rDraw48(CAS48.ang, null); rPaint48();
+}
+function rTotal48() { return Object.values(CAS48.bets).reduce((a, b) => a + b, 0); }
+function rPaint48() {
+  for (const b of $('tp48').querySelectorAll('[data-b]')) { const v = CAS48.bets[b.dataset.b]; let ch = b.querySelector('b.ch'); if (v) { if (!ch) { ch = document.createElement('b'); ch.className = 'ch'; b.appendChild(ch); } ch.textContent = v; } else if (ch) ch.remove(); }
+  $('rTot48').textContent = `Apostado: ${rTotal48()} € · Tienes ${Math.floor(S.money)} €`;
+}
+function rDraw48(ang, ball) {
+  const c = $('rwC48'); if (!c) return; const g = c.getContext('2d'), W = 460, R = 220, cx = 230, cy = 230, n = 37, a0 = Math.PI * 2 / n;
+  g.clearRect(0, 0, W, W); g.fillStyle = '#5a2e14'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.fillStyle = '#3e1f0d'; g.beginPath(); g.arc(cx, cy, R - 14, 0, 7); g.fill();
+  for (let i = 0; i < n; i++) { const v = WHEEL48[i], s = ang + i * a0 - Math.PI / 2 - a0 / 2; g.fillStyle = v === 0 ? '#1b8a3a' : ROJOS.has(v) ? '#c62828' : '#111'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R - 20, s, s + a0); g.closePath(); g.fill();
+    g.save(); g.translate(cx, cy); g.rotate(s + a0 / 2 + Math.PI / 2); g.fillStyle = '#fff'; g.font = 'bold 17px sans-serif'; g.textAlign = 'center'; g.fillText(v, 0, -R + 42); g.restore(); }
+  g.fillStyle = '#c9a227'; g.beginPath(); g.arc(cx, cy, R - 78, 0, 7); g.fill(); g.fillStyle = '#7a5a12'; g.beginPath(); g.arc(cx, cy, 30, 0, 7); g.fill();
+  for (let i = 0; i < 4; i++) { g.save(); g.translate(cx, cy); g.rotate(ang + i * Math.PI / 2); g.fillStyle = '#e6c35c'; g.fillRect(-5, -R + 80, 10, R - 110); g.restore(); }
+  if (ball) { g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + Math.cos(ball.a) * ball.r, cy + Math.sin(ball.a) * ball.r, 9, 0, 7); g.fill(); g.strokeStyle = '#999'; g.stroke(); }
+}
+function rSpin48() {
+  const tot = rTotal48(); if (CAS48.spinning) return; if (!tot) return say48('Ponga alguna ficha en el tapete primero.');
+  if (tot > S.money) return say48('No le llega, caballero.');
+  S.money -= tot; updMoney(); CAS48.last = Object.assign({}, CAS48.bets); CAS48.spinning = true;
+  const res = WHEEL48[Math.floor(Math.random() * 37)], idx = WHEEL48.indexOf(res), a0 = Math.PI * 2 / 37;
+  say48('No va más.', 'go'); if (BET.wheel) BET.spinT48 = 6;
+  const T = 5.2, start = performance.now(), wA0 = CAS48.ang, wSp = 7;
+  // ángulo final de la rueda y bola: la bola acaba en la casilla idx
+  const wEnd = wA0 + wSp * T * .5, bEnd = wEnd + idx * a0 - Math.PI / 2;
+  const tick = now => {
+    const t = Math.min(1, (now - start) / 1000 / T), e = 1 - Math.pow(1 - t, 3);
+    const wa = wA0 + (wEnd - wA0) * e, br = t < .7 ? 205 : 205 - (t - .7) / .3 * 50;
+    const ballA = bEnd + (wa - wEnd) - Math.pow(1 - e, 2) * 46; CAS48.ang = wa; rDraw48(wa, { a: ballA, r: br });
+    if (S.snd && Math.random() < .25 * (1 - t)) beep(1800 + Math.random() * 400, .01, 'square', .02);
+    if (t < 1) return requestAnimationFrame(tick);
+    CAS48.spinning = false; rDraw48(wEnd, { a: bEnd, r: 155 });
+    let win = 0; for (const [k, v] of Object.entries(CAS48.bets)) { if (k[0] === 'n') { if (+k.slice(1) === res) win += v * 36; } else if (RB48[k](res)) win += v * RPAY48[k]; }
+    const col = res === 0 ? 'verde' : ROJOS.has(res) ? 'rojo' : 'negro';
+    say48(`¡${res}, ${col}${res ? ', ' + (res % 2 ? 'impar' : 'par') : ''}! ` + (win ? `Paga ${win} €. ¡Enhorabuena!` : pickM(['La banca gana.', 'Mala suerte, caballero.', 'Hoy la ruleta no le quiere.'])), 'deal');
+    if (win) { payWin(win); if (win >= 300) { S.fame = (S.fame || 0) + 10; banner('¡GRAN PREMIO!', `${win} € en la ruleta`, 3); } } else save();
+    CAS48.bets = {}; rPaint48();
+  };
+  requestAnimationFrame(tick);
+}
+// --- póker de cambio (cinco cartas) contra Igli ---
+const PK48 = {};
+function cardHTML48(c, i, back, cls = '') { return `<div class="card48 ${back ? 'back' : (c.s === '♥' || c.s === '♦' ? 'red' : '')} ${cls}" data-i="${i}">${back ? '' : `<span>${RANKS[c.r] === 'T' ? '10' : RANKS[c.r]}</span><span>${c.s}</span>`}</div>`; }
+function pokerUI48() {
+  Object.assign(PK48, { st: 'ante', pot: 0 });
+  say48(`Mesa de póker de cambio. Igli ya está sentado. Ciega: ${CAS48.chip} €.`);
+  $('cBody48').innerHTML = `<div style="text-align:center">Igli <span id="pkI48" style="color:#ffd23f"></span></div><div class="cards48" id="pkO48"></div><div style="text-align:center;font-size:20px" id="pkP48">Bote: 0 €</div><div class="cards48" id="pkM48"></div><div style="text-align:center;font-size:13px;color:#cfc" id="pkH48"></div><div class="ct48" id="pkC48"></div>`;
+  pkCtl48([[`Repartir (ciega ${CAS48.chip} €)`, pkDeal48], ...[5, 10, 25, 100].map(v => [`Ciega ${v} €`, () => { CAS48.chip = v; pokerUI48(); }])]);
+}
+function pkCtl48(list) { $('pkC48').innerHTML = list.map((x, i) => `<button data-k="${i}" class="${i === 0 ? 'big' : ''}">${x[0]}</button>`).join(''); for (const b of $('pkC48').querySelectorAll('button')) b.onclick = () => list[+b.dataset.k][1](); }
+function pkShow48(revealIgli, anim) {
+  $('pkM48').innerHTML = PK48.me.map((c, i) => cardHTML48(c, i, false, (PK48.st === 'draw' && !PK48.hold[i] ? 'chg ' : '') + (anim ? 'in' : ''))).join('');
+  $('pkO48').innerHTML = PK48.ig.map((c, i) => cardHTML48(c, i, !revealIgli, revealIgli ? 'flip' : (anim ? 'in' : ''))).join('');
+  $('pkP48').textContent = `Bote: ${PK48.pot} €`; $('pkH48').textContent = HAND_N[handVal(PK48.me)[0]];
+  if (PK48.st === 'draw') for (const el of $('pkM48').querySelectorAll('.card48')) el.onclick = () => { const i = +el.dataset.i; PK48.hold[i] = !PK48.hold[i]; pkShow48(false); };
+}
+function pkDeal48() {
+  const b = CAS48.chip; if (S.money < b) return say48('No le llega ni para la ciega.');
+  S.money -= b; updMoney(); PK48.deck = deck(); PK48.me = PK48.deck.splice(0, 5); PK48.ig = PK48.deck.splice(0, 5); PK48.pot = b * 2; PK48.hold = [1, 1, 1, 1, 1]; PK48.st = 'draw';
+  say48('Reparto… Toque las cartas que quiera cambiar y luego pulse «Cambiar».', 'deal'); pkShow48(false, true);
+  $('pkI48').textContent = pickM(['«Hoy me toca, lo noto.»', '«Tú no sabes lo que llevo yo.»', '«Prepara la cartera.»']);
+  pkCtl48([['Cambiar las marcadas', pkDraw48], ['Me quedo con todas', () => { PK48.hold = [1, 1, 1, 1, 1]; pkDraw48(); }]]);
+}
+function igliKeep48(h) { const cnt = {}; for (const c of h) cnt[c.r] = (cnt[c.r] || 0) + 1; const v = handVal(h)[0]; if (v >= 4) return h.map(() => 1); return h.map(c => cnt[c.r] > 1 || (v === 0 && c.r >= 11) ? 1 : 0); }
+function pkDraw48() {
+  PK48.me = PK48.me.map((c, i) => PK48.hold[i] ? c : PK48.deck.pop());
+  const k = igliKeep48(PK48.ig), nCh = k.filter(x => !x).length; PK48.ig = PK48.ig.map((c, i) => k[i] ? c : PK48.deck.pop());
+  PK48.st = 'bet'; PK48.hold = [0, 0, 0, 0, 0]; pkShow48(false, true);
+  say48(`Igli cambia ${nCh} carta${nCh === 1 ? '' : 's'}. Su turno de apostar.`, 'deal');
+  const b = CAS48.chip; pkCtl48([[`Apostar ${b} €`, () => pkBet48(b)], [`Subir fuerte (${b * 3} €)`, () => pkBet48(b * 3)], ['Pasar', () => pkBet48(0)], ['Retirarse', pkFold48]]);
+}
+function pkBet48(x) {
+  if (x > S.money) return say48('No le llega para esa apuesta.');
+  S.money -= x; updMoney(); PK48.pot += x;
+  const iv = handVal(PK48.ig)[0], bluff = Math.random() < .18;
+  // Igli decide: ver, subir o retirarse
+  if (x > 0 && iv === 0 && !bluff && Math.random() < .55) { $('pkI48').textContent = '«Bah… me retiro. Tú ganas esta.»'; return pkEnd48(1); }
+  if ((iv >= 2 || bluff) && Math.random() < .5) {
+    const r = Math.max(CAS48.chip, x) * 2; PK48.pot += r; $('pkI48').textContent = bluff ? '«Subo. Y no me tiembla el pulso.»' : '«Subo. Vamos a ver de qué estás hecho.»';
+    say48(`Igli sube ${r} €. ¿Lo ve?`); return pkCtl48([[`Ver (${r} €)`, () => { if (r > S.money) return say48('No le llega para ver.'); S.money -= r; updMoney(); PK48.pot += r; pkShowdown48(); }], ['Retirarse', pkFold48]]);
+  }
+  PK48.pot += x; $('pkI48').textContent = x ? '«Veo.»' : '«Paso también.»'; pkShowdown48();
+}
+function pkFold48() { $('pkI48').textContent = pickM(['«Cobarde. Así no se hace uno rico.»', '«JAJA. Sabía que te ibas a cagar.»']); pkEnd48(-1); }
+function pkShowdown48() { PK48.st = 'show'; pkShow48(true); const r = cmpHand(handVal(PK48.me), handVal(PK48.ig)); say48(`Igli enseña ${HAND_N[handVal(PK48.ig)[0]]}. Usted tiene ${HAND_N[handVal(PK48.me)[0]]}.`, 'deal'); setTimeout(() => pkEnd48(r > 0 ? 1 : r < 0 ? -1 : 0), 700); }
+function pkEnd48(r) {
+  if (r > 0) { payWin(PK48.pot); say48(`¡Gana usted! Se lleva el bote: ${PK48.pot} €.`); if (PK48.pot >= 300) S.fame = (S.fame || 0) + 8; $('pkI48').textContent = $('pkI48').textContent || '«Me has robado, eso es trampa.»'; }
+  else if (r === 0) { payWin(Math.floor(PK48.pot / 2)); say48('Empate: se reparte el bote.'); }
+  else { save(); say48(`La mano es para Igli. Bote de ${PK48.pot} € para él.`); }
+  PK48.st = 'end'; pkCtl48([['Otra mano', pokerUI48], ['Levantarse', casClose48]]);
+}
+function casinoRoom48() {
+  const R = ROOMS.betsmv; if (!R) return;
+  const o = roomNPC('betsmv', R.ox - 4, R.oz - 2.6, 0, ['#ffffff', '#e0ac83', '#111111', '#111'], 'Crupier'); o.talk = () => casOpen48('ruleta'); CAS48.crp = o;
+  for (const d of DOORS) { if (d.room !== 'betsmv') continue; if (d.short === 'RULETA') { d.act = () => casOpen48('ruleta'); d.label = 'Ruleta: mesa completa'; } if (d.short === 'PÓKER') { d.act = () => casOpen48('poker'); d.label = 'Mesa de póker (contra Igli)'; } }
+  const ig = inNPC.find(n => n.room === 'betsmv' && n.talk === pokerDlg); if (ig) ig.talk = () => casOpen48('poker');
+}
+function updCasino48(dt) {
+  if (BET.spinT48 > 0 && BET.wheel) { BET.spinT48 -= dt; BET.wheel.rotation.y += dt * 8 * Math.min(1, BET.spinT48); }
+  const c = CAS48.crp; if (c && c.anim > 0) { c.anim -= dt; c.g.rotation.y = Math.sin(c.anim * 10) * .25; c.g.position.y = IY + Math.abs(Math.sin(c.anim * 8)) * .05; }
+}
+
+// ---------- 2 · Goricar: también los coches del garaje ----------
+function hookGoricar48() {
+  const v = $('phJaki'); if (!v || $('jakiG48')) return;
+  const d = document.createElement('div'); d.id = 'jakiG48'; d.style.cssText = 'display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto'; $('jakiS').after(d);
+  const oP = phoneApp; phoneApp = a => { oP(a); if (a === 'jaki') jakiList48(); };
+}
+function jakiList48() {
+  const d = $('jakiG48'); if (!d) return; const ids = Object.keys(S.cars || {});
+  d.innerHTML = ids.length ? '<div style="font-size:13px;color:#aaa;margin-top:6px">De tus garajes (te lo traen por 15 €):</div>' + ids.map(id => `<button class="sb" data-c="${id}">🚗 ${esc(S.cars[id].n || id)}</button>`).join('') : '<div style="font-size:13px;color:#aaa">No tienes coches en el garaje todavía.</div>';
+  for (const b of d.querySelectorAll('[data-c]')) b.onclick = () => {
+    if (player.car) return ($('jakiS').textContent = 'Bájate del coche primero.');
+    if (S.money < 15) return ($('jakiS').textContent = 'No te llega para el porte (15 €).');
+    S.money -= 15; updMoney(); spawnOwned(b.dataset.c, player.x, player.z); const car = ownedCars[b.dataset.c]; if (car && S.cars[b.dataset.c].look && typeof applyLook43 === 'function') applyLook43(car, S.cars[b.dataset.c].look);
+    $('jakiS').textContent = 'Te han traído tu ' + (S.cars[b.dataset.c].n || 'coche') + '. Está aquí al lado.'; save();
+  };
+}
+
+// ---------- 3 · hambre ----------
+const FOODX48 = { botiquin: 0, ibuprofeno: 0, vitaminas: 0 };
+function hungerUI48() {
+  if ($('hun48')) return; const hp = $('hp'); if (!hp) return;
+  const d = document.createElement('div'); d.id = 'hun48'; d.title = 'Hambre'; d.style.cssText = 'height:6px;border-radius:4px;background:#0006;margin-top:3px;overflow:hidden;width:' + (hp.offsetWidth || 160) + 'px;margin-left:auto';
+  d.innerHTML = '<i style="display:block;height:100%;width:100%;background:#ffa726;transition:width .5s"></i>'; hp.after(d);
+}
+function updHunger48(dt) {
+  if (S.hunger === undefined) S.hunger = 100;
+  if (!isPaused()) S.hunger = Math.max(0, S.hunger - dt * (player.run ? .15 : .11));
+  const el = $('hun48'); if (el) { el.firstChild.style.width = S.hunger + '%'; el.firstChild.style.background = S.hunger < 25 ? '#ef5350' : S.hunger < 50 ? '#ffca28' : '#ffa726'; }
+  HUN48.t -= dt; if (HUN48.t > 0) return; HUN48.t = 3;
+  if (S.hunger <= 0) { S.hp = Math.max(5, S.hp - 3); if (!HUN48.w0 || performance.now() > HUN48.w0) { HUN48.w0 = performance.now() + 30000; hint('🍽️ Te mueres de hambre: estás perdiendo vida. ¡Come algo!', 3.5); } }
+  else if (S.hunger < 25 && (!HUN48.w1 || performance.now() > HUN48.w1)) { HUN48.w1 = performance.now() + 60000; hint('🍽️ Tienes hambre. Come algo antes de que empieces a perder vida', 3); }
+  else if (S.hunger >= 70 && S.hp < 100 && !S.dead) S.hp = Math.min(100, S.hp + 1.5); // bien comido: te recuperas solo
+  HUN48.saveT = (HUN48.saveT || 0) + 3; if (HUN48.saveT > 30) { HUN48.saveT = 0; save(); }
+}
+const HUN48 = { t: 3 };
+function hookFood48() {
+  const oU = useItem; useItem = id => {
+    const it = ITEMS[id], had = S.inv[id]; oU(id); if (!it || !had || S.inv[id] === had) return;
+    let g = 0; if (it.k === 'comida' && FOODX48[id] === undefined) g = clamp(Math.round((it.hp || 5) * 1.4 + 10), 12, 85); else if (it.k === 'bebida') g = 4;
+    if (!g) return; const was = S.hunger || 0; S.hunger = Math.min(100, was + g); save();
+    if (it.k === 'comida') hint(`${it.n}: +${Math.round(S.hunger - was)} 🍽️` + (S.hunger >= 70 ? ' · bien comido: te curas poco a poco' : ''), 2.2);
+  };
+}
+
+// ---------- 4 · la piscina municipal ----------
+const POOL48 = { swimmers: [], ok: false };
+function poolOpen48() { const h = gHour(); return h >= 11 && h < 20.5; }
+function buildPool48() {
+  const p = POI.piscina; if (!p) return; const y = hgt(p.x, p.z), G = new GB();
+  G.box(p.x + 12.9, y, p.z, .6, .5, .9, 1, 0, col('#eeeeee')); G.box(p.x + 12.3, y + .5, p.z, 1.6, .06, .35, 1, 0, col('#1e88e5')); // trampolín
+  for (let i = 0; i < 6; i++) G.box(p.x - 10 + i * 4, y + .02, p.z + 10, .8, .02, 1.7, 1, 0, col(pickM(['#e53935', '#fdd835', '#43a047', '#1e88e5', '#ff7043']))); // toallas
+  G.box(p.x - 14.5, y, p.z - 4, .5, 2.2, .5, 1, 0, col('#ffffff')); G.box(p.x - 14.5, y + 2.2, p.z - 4, .7, .1, .7, 1, 0, col('#e53935')); // silla del socorrista
+  addMesh(G, matV);
+  mkChar({ id: 'socorrista48', name: 'Socorrista', x: p.x - 13.5, z: p.z - 4, look: ['#e53935', '#c68a5e', '#e53935', '#111'], lines: ['¡No se corre por el borde!', 'Ducha antes de entrar, que te estoy viendo.', 'Si te tiras de bomba otra vez te echo.', 'Abrimos de 11 a 20:30. Luego, a casa.'] });
+  for (let i = 0; i < 5; i++) { const g = personMesh(pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#2b1d14'])); g.scale.setScalar(.9); g.visible = false; scene.add(g); POOL48.swimmers.push({ g, x: p.x + mr(-10, 10), z: p.z + mr(-4.5, 4.5), ph: Math.random() * 6, v: mr(.6, 1.2) * (Math.random() < .5 ? 1 : -1) }); }
+  DOORS.push({ x: p.x, z: p.z + 7.5, r: 4, get label() { return poolOpen48() ? 'Piscina municipal: nadar, trampolín, tomar el sol' : 'Piscina municipal (cerrada: abre de 11 a 20:30)'; }, short: 'PISCINA', act: poolDlg48 });
+  DOORS.push({ x: p.x + 13.2, z: p.z, r: 2.2, get label() { return poolOpen48() ? 'Subir al trampolín' : ''; }, short: 'TRAMPOLÍN', act: () => poolOpen48() && dive48() });
+  POOL48.ok = true;
+}
+function poolDlg48() {
+  if (!poolOpen48()) return hint('La piscina está cerrada. Abre de 11 a 20:30', 2.5);
+  openDlg({ name: 'Piscina Municipal', text: 'Agua fresquita, socorrista con silbato y niños tirándose de bomba. Entrada: 3 €.' + (S.swimRec ? ` Tu récord en 100 m: ${S.swimRec.toFixed(1)} s.` : ''), opts: [
+    ['Nadar 100 m (4 largos)', () => { if (!buy(3)) return; closeDlg(); swim48(); }],
+    ['Subir al trampolín', () => { if (!buy(3)) return; closeDlg(); dive48(); }],
+    ['Tomar el sol una hora', () => { if (!buy(3)) return; closeDlg(); fade(); skipHours(1); S.hp = Math.min(100, S.hp + 25); S.tanD48 = S.dayN; save(); banner('MORENITO', 'Más vida y mejor pinta un par de días (ligas más)', 2.5); }],
+    ['Nada', closeDlg]] });
+}
+function swim48() {
+  let pos = 0, last = null, t = 0, lap = 1; const len = 25, t0 = performance.now();
+  const el = mini47(`<b style="font-size:19px">🏊 100 m libres</b><div style="font-size:13px;color:#ccc;margin:4px 0">Alterna ◀ y ▶ (A/D o las flechas) al ritmo. Repetir el mismo lado te frena.</div><div style="background:#0d47a1;border-radius:8px;height:26px;position:relative;margin:8px 0"><i id="sw48" style="position:absolute;left:0;top:2px;font-style:normal;font-size:18px">🏊</i></div><div id="swT48">Largo 1/4 · 0.0 s</div><div style="display:flex;gap:12px;justify-content:center;margin-top:8px"><button id="swL48" style="background:#1565c0;color:#fff;border:none;border-radius:12px;padding:14px 22px;font-size:20px">◀</button><button id="swR48" style="background:#1565c0;color:#fff;border:none;border-radius:12px;padding:14px 22px;font-size:20px">▶</button></div>`);
+  const stroke = s => { if (s === last) { pos = Math.max(0, pos - .6); if (S.snd) beep(160, .05, 'square', .04); } else { pos += 1.15 * (1 + (S.sta || 0) / 400); if (S.snd) beep(500 + pos * 6, .03, 'sine', .04); } last = s;
+    if (pos >= len) { pos = 0; lap++; if (lap > 4) return fin(); } $('sw48').style.left = (lap % 2 ? pos / len : 1 - pos / len) * 92 + '%'; };
+  const key = e => { const m = { KeyA: 'L', ArrowLeft: 'L', KeyD: 'R', ArrowRight: 'R' }[e.code]; if (m) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) stroke(m); } };
+  addEventListener('keydown', key, true); $('swL48').onclick = () => stroke('L'); $('swR48').onclick = () => stroke('R');
+  const iv = setInterval(() => { t = (performance.now() - t0) / 1000; $('swT48').textContent = `Largo ${Math.min(4, lap)}/4 · ${t.toFixed(1)} s`; if (t > 120) fin(); }, 100);
+  function fin() {
+    t = (performance.now() - t0) / 1000; clearInterval(iv); removeEventListener('keydown', key, true); el.style.display = 'none'; relockSoon();
+    if (t > 120) return hint('Te has quedado sin fuerzas a mitad de piscina…', 2.5);
+    const rec = !S.swimRec || t < S.swimRec; if (rec) S.swimRec = t; S.sta = Math.min(100, (S.sta || 0) + 2); S.hp = Math.min(100, S.hp + 15); S.hunger = Math.max(0, (S.hunger || 0) - 8);
+    let prize = 0; if (rec && t < 45 && !S.swim45) { S.swim45 = 1; prize = 60; } if (rec && t < 35 && !S.swim35) { S.swim35 = 1; prize += 150; S.fame = (S.fame || 0) + 20; }
+    if (prize) { S.money += prize; updMoney(); } save();
+    banner(rec ? '¡NUEVO RÉCORD!' : '100 M COMPLETADOS', `${t.toFixed(1)} s · +2 resistencia${prize ? ` · +${prize} € del club de natación` : ''}`, 3);
+  }
+}
+function dive48() {
+  let v = 0, dir = 1, done = false;
+  const el = mini47(`<b style="font-size:19px">🤸 Trampolín</b><div style="font-size:13px;color:#ccc;margin:4px 0">Pulsa E o el botón cuando la barra esté en verde</div><div style="background:linear-gradient(90deg,#c62828 0 40%,#fdd835 40% 70%,#2e7d32 70% 88%,#fdd835 88%);border-radius:8px;height:22px;position:relative;margin:10px 0"><i id="dv48" style="position:absolute;top:-4px;width:6px;height:30px;background:#fff;left:0"></i></div><button id="dvB48" style="background:#1e88e5;color:#fff;border:none;border-radius:12px;padding:12px 22px;font-size:16px">¡SALTAR!</button>`);
+  const iv = setInterval(() => { v += dir * 2.4; if (v >= 100 || v <= 0) dir *= -1; $('dv48').style.left = v + '%'; }, 16);
+  const jump = () => {
+    if (done) return; done = true; clearInterval(iv); removeEventListener('keydown', key, true); el.style.display = 'none'; relockSoon();
+    if (v >= 70 && v < 88) { S.fame = (S.fame || 0) + 6; banner('¡TRIPLE MORTAL!', 'Entrada limpia. Hasta el socorrista aplaude', 2.5); uiSnd('success'); }
+    else if (v >= 40) { S.fame = (S.fame || 0) + 2; banner('¡BOMBA!', 'Empapas a media piscina. Los niños te adoran', 2.2); }
+    else { S.hp = Math.max(5, S.hp - 8); banner('¡PANZAZO!', 'Suena en todo el pueblo. Duele (−8 vida)', 2.2); }
+    save();
+  };
+  const key = e => { if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) jump(); } };
+  addEventListener('keydown', key, true); $('dvB48').onclick = jump;
+}
+function updPool48(dt) {
+  if (!POOL48.ok) return; const p = POI.piscina, on = poolOpen48() && !S.inside && Math.hypot(player.x - p.x, player.z - p.z) < 160, y = hgt(p.x, p.z);
+  for (const s of POOL48.swimmers) { s.g.visible = on; if (!on) continue; s.ph += dt; s.x += s.v * dt; if (Math.abs(s.x - p.x) > 11) s.v *= -1; s.g.position.set(s.x, y - .75 + Math.sin(s.ph * 3) * .05, s.z); s.g.rotation.y = s.v > 0 ? Math.PI / 2 : -Math.PI / 2; }
+}
+
+// ---------- 5 · pádel ----------
+const PADEL48 = { cb: null, players: [], ok: false };
+function padelSetup48() {
+  const F = ball.F; if (!F) return; const px = F.x + 20, pz = F.z - F.hd - 18;
+  for (const d of DOORS) if (!d.room && d.short === 'PÁDEL') { d.x = px; d.z = pz; d.r = 9; }
+  DOORS.push({ x: px, z: pz, r: 9, label: 'Pádel: torneo del pueblo o clase', short: 'TORNEO', act: padelMenu48 });
+  for (let i = 0; i < 4; i++) { const g = personMesh(pickM(['#ffffff', '#ffeb3b', '#00bcd4', '#e91e63']), pickM(SKINS), pickM(['#111', '#1a237e']), pickM(['#111', '#2b1d14'])); g.visible = false; scene.add(g); PADEL48.players.push({ g, i, ph: Math.random() * 6 }); }
+  PADEL48.ball = new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd4ff00 })); PADEL48.ball.visible = false; scene.add(PADEL48.ball);
+  PADEL48.c = { x: px, z: pz }; PADEL48.ok = true;
+}
+function padelMenu48() {
+  const won = (S.padelT48 || 0);
+  openDlg({ name: 'Pista de pádel', text: `Torneo del pueblo: 3 rondas (Gusa, Mesut y el campeón, El Tolo). Inscripción 20 €, premio 300 €.${won ? ` Has ganado el torneo ${won} ${won === 1 ? 'vez' : 'veces'}.` : ''}`, opts: [
+    ['Apuntarme al torneo (20 €)', () => { if (!buy(20)) return; closeDlg(); padelRound48(0); }],
+    ['Clase con el monitor (15 €)', () => { if (!buy(15)) return; closeDlg(); fade(); skipHours(1); S.sta = Math.min(100, (S.sta || 0) + 4); S.hunger = Math.max(0, (S.hunger || 0) - 10); save(); banner('CLASE DE PÁDEL', 'Bandeja, víbora y salida de pared: +4 resistencia', 2.5); }],
+    ['Nada', closeDlg]] });
+}
+function padelRound48(r) {
+  const R = [['Gusa', .45], ['Mesut', .7], ['El Tolo', .9]][r];
+  banner(`TORNEO · RONDA ${r + 1}/3`, 'Contra ' + R[0], 2);
+  PADEL48.cb = win => {
+    if (!win) return setTimeout(() => banner('ELIMINADO', `${R[0]} te echa en la ronda ${r + 1}`, 3), 400);
+    if (r < 2) return setTimeout(() => { mgEnd(); padelRound48(r + 1); }, 1500);
+    S.padelT48 = (S.padelT48 || 0) + 1; S.money += 300; S.fame = (S.fame || 0) + 40; updMoney(); save();
+    setTimeout(() => { banner('🏆 CAMPEÓN DEL TORNEO', '+300 € y el trofeo de la peña del pádel', 4); pgPost('Daperez', '🎾 Tenemos nuevo campeón del torneo de pádel de San Martín. El Tolo no se lo cree.'); }, 600);
+  };
+  setTimeout(() => padelGame(R[0], R[1]), 300);
+}
+function updPadel48(dt) {
+  if (!PADEL48.ok) return; const c = PADEL48.c, h = gHour(), near = !S.inside && Math.hypot(player.x - c.x, player.z - c.z) < 120, on = near && h >= 9 && h < 22 && !MG.on && Math.hypot(player.x - c.x, player.z - c.z) > 4;
+  const y = hgt(c.x, c.z) + .08; PADEL48.ball.visible = on; PADEL48.t = (PADEL48.t || 0) + dt; const T = PADEL48.t;
+  for (const p of PADEL48.players) { p.g.visible = on; if (!on) continue; const side = p.i < 2 ? -1 : 1, x = c.x + (p.i % 2 ? 2.2 : -2.2) + Math.sin(T * 1.3 + p.i) * 1.2, z = c.z + side * (6 + Math.sin(T * .9 + p.i * 2) * 1.2); p.g.position.set(x, y, z); p.g.rotation.y = side < 0 ? 0 : Math.PI; animWalk(p.g, T * 8 + p.i, .4); }
+  if (on) { const k = (Math.sin(T * 2.2) + 1) / 2; PADEL48.ball.position.set(c.x + Math.sin(T * 1.7) * 3, y + .6 + Math.abs(Math.sin(T * 4.4)) * 1.6, c.z - 6 + k * 12); }
+}
+
+// ---------- 6 · enemigos de misión que no salen o se quedan atascados ----------
+function inBld48(x, z) { let hit = false; const me = { x, z, hw: .35, hd: .35, c: 1, s: 0 }; bGrid.each(x - 1, z - 1, x + 1, z + 1, b => { if (!hit && b.top !== undefined && overlap(me, b)) hit = true; }); return hit; }
+function unstuck48(b) { const p = roadPointNear({ x: b.x, z: b.z }); b.x = b.hx = p.x; b.z = b.hz = p.z; b.g.position.set(p.x, hgt(p.x, p.z), p.z); }
+function hookSpawns48() {
+  const oP = newPelayero; newPelayero = (x, z, armed) => { const b = oP(x, z, armed); if (!S.inside && inBld48(b.x, b.z)) unstuck48(b); return b; };
+  const oC = newCop; newCop = (...a) => { const b = oC(...a); if (b && !S.inside && !b.room && inBld48(b.x, b.z)) unstuck48(b); return b; };
+}
+const STUCK48 = { t: 0 };
+function updStuck48(dt) {
+  STUCK48.t -= dt; if (STUCK48.t > 0 || !S.mission) return; STUCK48.t = 1;
+  for (const b of brawlers) {
+    if (!(b.mission || b.gate) || b.st === 'down' || (b.room || null) !== (S.inside || null)) continue;
+    const d = Math.hypot(b.x - player.x, b.z - player.z), mv = Math.hypot(b.x - (b.lx48 ?? b.x), b.z - (b.lz48 ?? b.z)); b.lx48 = b.x; b.lz48 = b.z;
+    b.stk48 = (d > 5 && mv < .15) || d > 70 ? (b.stk48 || 0) + 1 : 0;
+    if (b.st !== 'fight') b.st = 'fight';
+    if (b.stk48 >= 6 && !S.inside) { // atascado o perdido: aparece en la calle, cerca de ti
+      const a = Math.random() * 6.28, p = roadPointNear({ x: player.x + Math.cos(a) * 14, z: player.z + Math.sin(a) * 14 }); b.x = p.x; b.z = p.z; b.vx = b.vz = 0; b.g.position.set(p.x, hgt(p.x, p.z), p.z); b.stk48 = 0;
+    }
+  }
+}
+
+// ---------- montaje ----------
+function buildBlock48() {
+  const KEYS = ['hunger', 'swimRec', 'swim45', 'swim35', 'tanD48', 'padelT48'];
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) if (sv[k] !== undefined && sv[k] !== null) S[k] = sv[k]; } catch (e) { }
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); for (const k of KEYS) sv[k] = S[k] === undefined ? null : S[k]; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  if (S.hunger === undefined) S.hunger = 100;
+  casinoRoom48(); hookGoricar48(); hungerUI48(); hookFood48(); buildPool48(); padelSetup48(); hookSpawns48();
+  const oPz = isPaused; isPaused = () => oPz() || CAS48.on;
+  const oLB = lookBonus; lookBonus = () => oLB() + (S.tanD48 !== undefined && S.dayN - S.tanD48 < 2 ? .06 : 0);
+  if (window.__game) Object.assign(window.__game, { CAS48, casOpen48, casClose48, rSpin48, PK48, pkDeal48, pkDraw48, jakiList48, updHunger48, swim48, dive48, poolDlg48, padelMenu48, padelRound48, PADEL48, inBld48, updStuck48 });
+}
+function updBlock48(dt) { updCasino48(dt); updHunger48(dt); updPool48(dt); updPadel48(dt); updStuck48(dt); }
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -14114,7 +14440,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
