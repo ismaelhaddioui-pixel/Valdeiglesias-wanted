@@ -17,6 +17,7 @@ fetch('index.html', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Erro
   const antes = html.lastIndexOf('</body>');
   if (antes < 0) throw new Error('index.html no tiene </body>');
   html = html.slice(0, antes) + '<script type="module" src="next/main.js"><\/script>' + html.slice(antes);
+  html = html.replace(/<link rel="preload" href="assets\/title[^>]*>/, '').replace('</head>', '<link rel="stylesheet" href="next/interfaz.css"></head>');
   html = html.replace(/<title>[^<]*<\/title>/, '<title>Valdeiglesias Next</title><meta name="robots" content="noindex">');
   document.open(); document.write(html); document.close();
 }).catch(e => { document.getElementById('m').textContent = 'No se ha podido cargar: ' + e.message; });

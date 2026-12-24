@@ -16,10 +16,19 @@ Misiones, partida guardada y controles son los de siempre. **O** abre los ajuste
 | `cielo.js` | Nubes y horizonte real (Guisando, Gredos y Guadarrama) |
 | `hierba.js` | Hierba en 3D donde la ortofoto es verde (calidad media y alta) |
 | `panel.js` | Ajustes, niveles de calidad y comparación |
+| `calle.js` | Sombra de contacto (móvil), contenedores con forma, coches de calle con el color del juego, pies a la altura del suelo |
+| `tijera.js` | Reparte las mallas enormes en cuadros y pinta solo los que se ven |
+| `ritmo.js` | En el móvil, resolución que sube o baja sola |
+| `interfaz.css` | Portada y avisos en pantallas pequeñas |
 
 Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/gente/*.glb` `scripts/next-texturas.py` y `scripts/next-horizonte.py`.
 
 **Jugar desde un enlace:** `npm run next:navegador` monta `web-next/`, una carpeta que funciona en cualquier alojamiento de archivos, sin instalar nada.
+
+## El móvil
+- Nivel «bajo»: un solo pase de imagen, texturas `-m` de 512 y nada de `backdrop-filter`.
+- Medido a 766×360, misma escena, antes y después: descarga hasta poder jugar 20,4 → 18,1 MB; texturas 294 → 224 MB; triángulos 547.000 → 257.000.
+- **No** ha mejorado el tiempo de pintado sin tarjeta gráfica (317 y 335 ms, dentro del ruido): ahí manda el número de píxeles. Falta medir en un teléfono de verdad.
 
 ## De dónde salen las ideas (GTA IV en PC)
 - Path tracing con RTX Remix: calles mojadas y luces dinámicas. <https://www.dsogaming.com/mods/grand-theft-auto-4-path-tracing-rtx-remix-mod-released/>

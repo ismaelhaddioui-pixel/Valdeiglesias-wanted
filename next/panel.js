@@ -1,12 +1,12 @@
 // Panel de ajustes de Next (tecla O o botón NEXT) y comparación con el juego de siempre (tecla T).
 export const NIVELES = {
-  bajo: { msaa: 0, oclusion: false, reflejos: true, pasos: 20, luces: true, rayos: false, bruma: true, movimiento: false, brillo: true, exposicion: true, cine: true },
-  medio: { msaa: 2, oclusion: true, reflejos: true, pasos: 28, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true },
-  alto: { msaa: 4, oclusion: true, reflejos: true, pasos: 44, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true },
+  bajo: { ligero: true, msaa: 2, oclusion: false, reflejos: true, pasos: 20, luces: true, rayos: false, bruma: true, movimiento: false, brillo: true, exposicion: true, cine: true },
+  medio: { ligero: false, msaa: 2, oclusion: true, reflejos: true, pasos: 28, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true },
+  alto: { ligero: false, msaa: 4, oclusion: true, reflejos: true, pasos: 44, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true },
 };
-const FISICA = { pueblo: true, cielo: true, hierba: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true };
+const FISICA = { pueblo: true, cielo: true, hierba: true, calle: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true };
 const NOMBRES = [
-  ['Pueblo'], ['pueblo', 'Suelos, fachadas y tejados reales'], ['cielo', 'Nubes y horizonte real de la sierra'], ['hierba', 'Hierba en 3D (calidad media o alta)'], ['vecinos', 'Vecinos nuevos'], ['heroe', 'Protagonista nuevo (no enseña la ropa comprada)'],
+  ['Pueblo'], ['pueblo', 'Suelos, fachadas y tejados reales'], ['cielo', 'Nubes y horizonte real de la sierra'], ['hierba', 'Hierba en 3D (calidad media o alta)'], ['calle', 'Coches, contenedores y sombras de contacto'], ['vecinos', 'Vecinos nuevos'], ['heroe', 'Protagonista nuevo (no enseña la ropa comprada)'],
   ['Imagen'], ['reflejos', 'Calle mojada con reflejos'], ['luces', 'Farolas, faros y sirenas que alumbran'], ['oclusion', 'Sombras de contacto'], ['rayos', 'Rayos de sol'], ['bruma', 'Bruma'], ['movimiento', 'Desenfoque al correr'], ['brillo', 'Brillo de las luces'], ['exposicion', 'El ojo se acostumbra a la luz'], ['cine', 'Color de cine'],
   ['Física'], ['peso', 'Coches con peso'], ['abolladuras', 'Chapa que se abolla'], ['cuerpos', 'Caídas con peso'], ['camara', 'Cámara que acompaña'],
 ];
@@ -16,7 +16,7 @@ const CLAVE = 'vw_next';
 export function opciones(tactil) {
   let g = {}; try { g = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch { /* sin guardado: se usan los de fábrica */ }
   const pide = new URLSearchParams(location.search).get('calidad'), nivel = NIVELES[pide] ? pide : NIVELES[g.nivel] ? g.nivel : tactil ? 'bajo' : 'alto';
-  return { nivel, ...NIVELES[nivel], ...FISICA, mojado: 1, ...(pide ? {} : g), corte: 0 };
+  return { nivel, ...NIVELES[nivel], ...FISICA, mojado: 1, ...(pide ? {} : g), ligero: NIVELES[nivel].ligero, msaa: NIVELES[nivel].msaa, corte: 0 };
 }
 export function creaPanel(g, op, avisa) {
   const guarda = () => { try { const { corte: _, ...x } = op; localStorage.setItem(CLAVE, JSON.stringify(x)); } catch { /* modo privado */ } };
@@ -48,6 +48,9 @@ ${NOMBRES.map(([k, n]) => n ? `<label>${n}<input type="checkbox" data-k="${k}"><
   const bot = document.createElement('button'); bot.id = 'nxB'; bot.textContent = 'Next'; bot.title = 'Ajustes de Next (O)'; bot.onclick = () => abre(true); document.getElementById('menu')?.append(bot);
   const jugando = () => document.getElementById('start').style.display === 'none';
   addEventListener('keydown', (e) => { if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !jugando()) return; if (e.code === 'KeyO') abre(true); if (e.code === 'KeyT') { op.corte = op.corte ? 0 : .5; avisa(op.corte ? 'Izquierda: el juego de siempre · Derecha: Next' : 'Next completo'); } });
-  const t = document.createElement('p'); t.id = 'nxT'; t.textContent = 'Versión Next · O: ajustes · T: comparar con el de siempre'; document.getElementById('keys')?.before(t);
+  // portada: en el móvil los controles se pliegan (los botones ya llevan su nombre) y no se anuncian teclas que no hay
+  const keys = document.getElementById('keys'), tactil = document.body.classList.contains('touch');
+  if (tactil && keys) { const d = document.createElement('details'); d.id = 'nxK'; d.innerHTML = '<summary>Cómo se juega</summary>'; keys.before(d); d.append(keys); }
+  else { const t = document.createElement('p'); t.id = 'nxT'; t.textContent = 'Versión Next · O: ajustes · T: comparar con el de siempre'; keys?.before(t); }
   return { nivel, abre };
 }

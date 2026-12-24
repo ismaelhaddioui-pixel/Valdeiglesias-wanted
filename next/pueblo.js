@@ -6,14 +6,14 @@ const T = window.THREE;
 export const CERCA = [-820, -760, 1640], LEJOS = [-1800, -1800, 3600];
 const f = (n) => n.toFixed(4);
 const COMUN = `
-uniform sampler2D tCerca, tLejos, tMc, tMn, tMc2, tMn2; uniform float kOrto, kLejos; uniform vec3 cieloA, cieloB; varying vec3 vNx;
+uniform sampler2D tCerca, tLejos, tMc, tMn, tMc2, tMn2; uniform sampler2D tAz; uniform vec3 mMc, mMc2; uniform float kOrto, kLejos; uniform vec3 cieloA, cieloB; varying vec3 vNx;
 vec3 orto(vec2 p, float lod){ vec2 a = (p - vec2(${f(CERCA[0])}, ${f(CERCA[1])})) / ${f(CERCA[2])}, b = (p - vec2(${f(LEJOS[0])}, ${f(LEJOS[1])})) / ${f(LEJOS[2])};
   vec2 e = min(a, 1. - a); float k = smoothstep(0., .02, min(e.x, e.y)); vec3 l = texture2D(tLejos, clamp(b, 0., 1.), max(lod - 2., 0.)).rgb; return k > 0. ? mix(l, texture2D(tCerca, a, lod).rgb, k) : l; }
 // la foto está tomada a pleno sol: se le quita esa luz (la pone el juego) y se le devuelve el color que lava la altura
 vec3 nxT(vec3 c, float k, float s){ float l = dot(c, vec3(.2126, .7152, .0722)); return max(mix(vec3(l), c, s), 0.) * k; }
 float nxL(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
 float nxH(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float nxR(vec2 p){ vec2 i = floor(p), g = fract(p); g = g * g * (3. - 2. * g); return mix(mix(nxH(i), nxH(i + vec2(1, 0)), g.x), mix(nxH(i + vec2(0, 1)), nxH(i + vec2(1, 1)), g.x), g.y); }
+float nxR(vec2 p){ vec2 i = floor(p), g = fract(p); return texture2D(tAz, (i + g * g * (3. - 2. * g) + .5) / 64.).r; } // ruido de una textura de azar: una lectura en vez de cuatro cuentas
 vec3 nxM(sampler2D t, vec2 q, vec3 X, vec3 Y, vec3 N, float k){ vec2 m = (texture2D(t, q).rg * 2. - 1.) * k; return normalize(N + X * m.x + Y * m.y); }
 vec3 nxCara(){
 #ifdef FLAT_SHADED
@@ -48,7 +48,7 @@ if (nxOn) {
   vec2 dh = vec2(dFdx(H), dFdy(H)), du = vec2(dFdx(vMapUv.x), dFdy(vMapUv.x)), gx = dFdx(vMapUv), gy = dFdy(vMapUv); float r = dot(dh, du) / max(dot(dh, dh), 1e-9), s = r < 0. ? -1. : 1., mW = 1. / clamp(abs(r), .03, 2.);
   vec2 id = floor(vMapUv), t = vMapUv - id; bool pared = true; vec3 base = diffuseColor.rgb; vec2 q0 = vec2(H, vNx.y) / MED;
   // pared: material escaneado con su relieve; el color de cada casa (Catastro) se respeta
-  vec3 esc = texture2D(tMc, q0).rgb; float le = nxL(esc) / max(nxL(texture2D(tMc, q0, 9.).rgb), .01); vec3 cara;
+  vec3 esc = texture2D(tMc, q0).rgb; float le = nxL(esc) / max(nxL(mMc), .01); vec3 cara;
   #if ESCANEO
     cara = nxT(esc, TONO, SATU) * vColor.rgb;
   #else
@@ -83,19 +83,19 @@ const TROZO = {
   arriba: muro(HUECOS.arriba), bajo: muro(HUECOS.bajo), tienda: muro(HUECOS.tienda),
   // campo, patios y solares: la foto manda en el color; de cerca, hierba o arena escaneadas según lo verde que sea
   suelo: suelo(`vec3 o = orto(vNx.xz, 0.), c = nxT(o, .74, 1.25), ob = orto(vNx.xz, 2.5); float ve = smoothstep(-.02, .05, (ob.g - max(ob.r, ob.b)) / (nxL(ob) + .03) + .02 + (nxR(vNx.xz * 2.) - .5) * .06);
-    vec2 a = q / 2., b = q / 2.6; vec3 h = texture2D(tMc, a).rgb, r = texture2D(tMc2, b).rgb; vec3 hr = h / max(texture2D(tMc, a, 9.).rgb, vec3(.02)), rr = r / max(texture2D(tMc2, b, 9.).rgb, vec3(.02)); float k = smoothstep(85., 10., dist);
+    vec2 a = q / 2., b = q / 2.6; vec3 h = texture2D(tMc, a).rgb, r = texture2D(tMc2, b).rgb; vec3 hr = h / max(mMc, vec3(.02)), rr = r / max(mMc2, vec3(.02)); float k = smoothstep(85., 10., dist);
     vec3 de = mix(rr, hr, ve); c = mix(c, nxT(ob, .74, 1.3), k * .55); c *= mix(vec3(1.), clamp(de, .3, 2.2) * (.82 + .36 * nxR(vNx.xz * .8)), k); diffuseColor.rgb = c;
     nxW = normalize(mix(nxM(tMn2, b, X, Y, nxN, 1.1), nxM(tMn, a, X, Y, nxN, 1.3), ve)); nxW = normalize(mix(nxN, nxW, k));`),
   // calles: material escaneado y la foto le da el tono (parches, zonas claras, manchas)
   adoquin: suelo(`vec3 o = orto(vNx.xz, 3.); vec2 a = q / 2.; vec3 m = texture2D(tMc, a).rgb; float g = nxR(vNx.xz * .5); diffuseColor.rgb = nxT(m, .62, .75) * vColor.rgb * mix(.8, 1.12, g) * clamp(nxL(o) / .17, .75, 1.3); nxW = nxM(tMn, a, X, Y, nxN, 1.5);`),
-  asfalto: suelo(`vec3 o = orto(vNx.xz, 3.); vec2 a = q / 2.6; vec3 m = texture2D(tMc, a).rgb; float l = nxL(m) / max(nxL(texture2D(tMc, a, 9.).rgb), .02), p = smoothstep(.62, .66, nxR(vNx.xz * .16)), g = nxR(vNx.xz * 1.3) * .5 + nxR(vNx.xz * .31) * .5, gr = nxR(vec2(nxR(vNx.xz * .9) * 3. + vNx.x, vNx.z) * 1.4);
+  asfalto: suelo(`vec3 o = orto(vNx.xz, 3.); vec2 a = q / 2.6; vec3 m = texture2D(tMc, a).rgb; float l = nxL(m) / max(nxL(mMc), .02), p = smoothstep(.62, .66, nxR(vNx.xz * .16)), g = nxR(vNx.xz * 1.3) * .5 + nxR(vNx.xz * .31) * .5, gr = nxR(vec2(nxR(vNx.xz * .9) * 3. + vNx.x, vNx.z) * 1.4);
     diffuseColor.rgb = vec3(.098, .1, .104) * vColor.rgb * l * mix(.78, 1.25, g) * mix(1., .72, p) * clamp(nxL(o) / .16, .75, 1.35) * (1. - .55 * smoothstep(.02, .0, abs(gr - .5)) * smoothstep(.5, .7, g)); nxW = nxM(tMn, a, X, Y, nxN, .8);`),
-  losa: suelo(`vec2 a = q / 2.6, j = q / vec2(.6, .4); j.x += step(1., mod(j.y, 2.)) * .5; vec2 id = floor(j), e = min(fract(j), 1. - fract(j)) * vec2(.6, .4); float ju = smoothstep(.012, .004, min(e.x, e.y)) * smoothstep(38., 14., dist); vec3 m = texture2D(tMc, a).rgb, o = orto(vNx.xz, 3.);
-    float l = nxL(m) / max(nxL(texture2D(tMc, a, 9.).rgb), .02), g = nxR(vNx.xz * .7) * .6 + nxR(vNx.xz * 3.) * .4; diffuseColor.rgb = mix(vec3(.33, .315, .29), vec3(.4, .375, .335), nxH(id)) * vColor.rgb * clamp(l, .6, 1.4) * mix(.74, 1.06, g) * mix(.9, 1.08, nxH(id + 9.)) * clamp(nxL(o) / .2, .8, 1.15) * (1. - .55 * ju);
+  losa: suelo(`vec2 a = q / 2.6, j = q / vec2(.6, .4); j.x += step(1., mod(j.y, 2.)) * .5; vec2 id = floor(j), e = min(fract(j), 1. - fract(j)) * vec2(.6, .4); float an = length(fwidth(q)); float ju = smoothstep(.012 + an, .004, min(e.x, e.y)) * min(1., .016 / (an + .008)) * smoothstep(38., 14., dist); vec3 m = texture2D(tMc, a).rgb, o = orto(vNx.xz, 3.);
+    float l = nxL(m) / max(nxL(mMc), .02), g = nxR(vNx.xz * .7) * .6 + nxR(vNx.xz * 3.) * .4; diffuseColor.rgb = mix(vec3(.33, .315, .29), vec3(.4, .375, .335), nxH(id)) * vColor.rgb * clamp(l, .6, 1.4) * mix(.74, 1.06, g) * mix(.9, 1.08, nxH(id + 9.)) * clamp(nxL(o) / .2, .8, 1.15) * (1. - .55 * ju);
     nxW = nxM(tMn, a, X, Y, nxN, .7);`),
   // tejados: teja árabe con el color real de cada uno; los planos que en la foto no son de teja quedan de solera
   teja: `vec3 nxN = nxCara(), nxW = nxN, nxG = vec3(0.); float nxV = 0.; bool nxOn = kOrto > .5; if (nxOn) { vec3 o = orto(vNx.xz, 2.2); bool plano = nxN.y > .985; vec3 X = plano ? vec3(1, 0, 0) : normalize(vec3(nxN.z, 0., -nxN.x)), Y = cross(nxN, X); vec2 a = vec2(dot(vNx, X), dot(vNx, Y)) / 2.5;
-    float rojo = smoothstep(1.15, 1.45, o.r / max(o.b, .01)); vec3 m = texture2D(tMc, a).rgb, me = texture2D(tMc, a, 9.).rgb, tj = mix(nxT(o, .74, 1.15) * mix(vec3(1.), m / me, .8), nxT(m, .7, .62), .4) * (.86 + .28 * nxR(vNx.xz * .7)), so = nxT(o, .72, 1.1) * (.85 + .3 * nxR(vNx.xz * 1.7)) ; float k = plano ? rojo : 1.;
+    float rojo = smoothstep(1.15, 1.45, o.r / max(o.b, .01)); vec3 m = texture2D(tMc, a).rgb, me = mMc, tj = mix(nxT(o, .74, 1.15) * mix(vec3(1.), m / me, .8), nxT(m, .7, .62), .4) * (.86 + .28 * nxR(vNx.xz * .7)), so = nxT(o, .72, 1.1) * (.85 + .3 * nxR(vNx.xz * 1.7)) ; float k = plano ? rojo : 1.;
     diffuseColor.rgb = mix(so, tj, k); nxW = normalize(mix(nxN, nxM(tMn, a, X, Y, nxN, 1.4), k)); }`,
   // copas lejanas: hojas con luces y sombras en vez de bolas lisas, y el verde apagado de encinas y pinos
   copa: `if (kOrto > .5) { float bo = abs(dot(normalize(vNormal), normalize(vViewPosition))); if (bo < .12 + .75 * nxR(vNx.xz * 2.3 + vNx.y * 1.9) * nxR(vNx.xz * 5.1 - vNx.y * 4.3 + 7.)) discard; }
@@ -104,7 +104,7 @@ const TROZO = {
   piedra: `{ vec2 d = abs(vNx.xz - vec2(IGX, IGZ)); vec3 c = diffuseColor.rgb; if (d.x < 28. && d.y < 10. && c.r > c.b * 2.2) diffuseColor.rgb = mix(c, vec3(.075, .083, .1) * (.8 + .4 * nxR(vNx.xz * vec2(1.2, 5.))), kOrto); }`,
   // castillo, iglesia y muros de piedra
   silleria: `vec3 nxN = nxCara(), nxW = nxN, nxG = vec3(0.); float nxV = 0.; bool nxOn = kOrto > .5; if (nxOn) { bool pl = nxN.y > .7; vec3 X = pl ? vec3(1, 0, 0) : normalize(vec3(nxN.z, 0., -nxN.x)), Y = pl ? vec3(0, 0, -1) : vec3(0, 1, 0); vec2 a = vec2(dot(vNx, X), dot(vNx, Y)) / 2.2; vec3 m = texture2D(tMc, a).rgb;
-    float s = nxR(vec2(a.x * 5., vNx.y * .2)) * .6 + nxR(a * .6) * .4; diffuseColor.rgb = nxT(m, 2.1, .6) * vColor.rgb * mix(1.08, .72, smoothstep(.45, .8, s)); nxW = nxM(tMn, a, X, Y, nxN, 1.5); }`,
+    float s = nxR(vec2(a.x * 2.3, vNx.y * .2)) * .45 + nxR(a * .6) * .55; diffuseColor.rgb = nxT(m, 2.1, .6) * vColor.rgb * mix(1.06, .8, smoothstep(.45, .8, s)); nxW = nxM(tMn, a, X, Y, nxN, 1.5); }`,
 };
 // material escaneado de cada tipo, metros que mide y ajustes
 const MAT = { suelo: ['hierba', 'arena'], adoquin: ['adoquin'], asfalto: ['asfalto'], losa: ['asfalto'], teja: ['teja'], silleria: ['piedra'] };
@@ -113,14 +113,18 @@ FACHADA.ocre = FACHADA.cal;
 const C = new T.Color();
 const verde = (o) => { if (!o.instanceColor) return o.material.color.g > o.material.color.r * 1.1; o.getColorAt(0, C); return C.g > C.r * 1.1 && C.g > C.b * 1.1; };
 
+// azar de 64 × 64 para el ruido, y color medio de una imagen
+function azar() { let s = 20261225; const d = Uint8Array.from({ length: 4096 }, () => (s = (s * 16807) % 2147483647) & 255); return Object.assign(new T.DataTexture(d, 64, 64, T.RedFormat), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, needsUpdate: true }); }
+function medio(im, v) { const c = document.createElement('canvas'), n = c.width = c.height = 32, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data, l = (k) => { k /= 255; return k < .04045 ? k / 12.92 : ((k + .055) / 1.055) ** 2.4; }; v.set(0, 0, 0); for (let i = 0; i < d.length; i += 4) { v.x += l(d[i]); v.y += l(d[i + 1]); v.z += l(d[i + 2]); } v.multiplyScalar(4 / d.length); }
+
 export function creaPueblo(g, op) {
   const tactil = document.body.classList.contains('touch'), ca = new T.TextureLoader(), sk = g.scene.userData.sky.material.uniforms;
-  const u = { tCerca: { value: null }, tLejos: { value: null }, kOrto: { value: 0 }, kLejos: { value: 120 }, cieloA: { value: sk.mid.value }, cieloB: { value: sk.top.value } }; let hecho = false, listas = 0, pedidas = 2;
+  const media = {}, u = { tAz: { value: azar() }, tCerca: { value: null }, tLejos: { value: null }, kOrto: { value: 0 }, kLejos: { value: 120 }, cieloA: { value: sk.mid.value }, cieloB: { value: sk.top.value } }; let hecho = false, listas = 0, pedidas = 2;
   for (const [k, n] of [['tCerca', 'cerca'], ['tLejos', 'lejos']]) u[k].value = Object.assign(ca.load(`next/pueblo/${n}${tactil ? '-m' : ''}.webp`, () => { listas++; }, undefined, () => console.warn('Next: falta la ortofoto', n)), { flipY: false, colorSpace: T.SRGBColorSpace, anisotropy: 8 });
-  const tx = {}, escaneo = (n, s) => tx[n + s] ??= (pedidas++, Object.assign(ca.load(`next/materiales/${n}-${s}.webp`, () => { listas++; }), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: tactil ? 2 : 8, colorSpace: s === 'c' ? T.SRGBColorSpace : T.NoColorSpace }));
+  const tx = {}, escaneo = (n, s) => (media[n] ??= new T.Vector3(.2, .2, .2), tx[n + s] ??= (pedidas++, Object.assign(ca.load(`next/materiales/${n}-${s}${tactil ? '-m' : ''}.webp`, (t) => { listas++; if (s === 'c') medio(t.image, media[n]); }), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: tactil ? 2 : 8, colorSpace: s === 'c' ? T.SRGBColorSpace : T.NoColorSpace })));
   function pon(m, tipo, nombres = MAT[tipo], defs = null) {
     const antes = m.onBeforeCompile, clave = m.customProgramCacheKey(), mio = { ...u }; const relieve = !['copa', 'piedra'].includes(tipo);
-    (nombres || []).forEach((n, i) => { mio['tMc' + (i ? '2' : '')] = { value: escaneo(n, 'c') }; mio['tMn' + (i ? '2' : '')] = { value: escaneo(n, 'n') }; });
+    (nombres || []).forEach((n, i) => { escaneo(n, 'c'); mio['mMc' + (i ? '2' : '')] = { value: media[n] }; mio['tMc' + (i ? '2' : '')] = { value: escaneo(n, 'c') }; mio['tMn' + (i ? '2' : '')] = { value: escaneo(n, 'n') }; });
     const D = defs ? Object.entries({ ...defs, NH: HUECOS[tipo].lista.length, SOLOBAJO: String(tipo !== 'arriba') }).map(([k, v]) => `#define ${k} ${v}\n`).join('') : '';
     m.onBeforeCompile = (sh, r) => {
       antes.call(m, sh, r); Object.assign(sh.uniforms, mio);
@@ -151,7 +155,7 @@ export function creaPueblo(g, op) {
       }
       this.mTeja = [...m.teja][0]; return true;
     },
-    antes() { if (!hecho) this.busca(); u.kLejos.value = op.nivel === 'bajo' ? 32 : op.nivel === 'medio' ? 80 : 120; // hasta dónde tienen fondo las ventanas
+    antes() { if (!hecho) this.busca(); u.kLejos.value = op.nivel === 'bajo' ? 26 : op.nivel === 'medio' ? 80 : 120; // hasta dónde tienen fondo las ventanas
       u.kOrto.value = op.pueblo && listas === pedidas ? 1 : 0; },
   };
 }

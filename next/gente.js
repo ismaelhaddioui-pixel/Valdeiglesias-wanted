@@ -12,7 +12,7 @@ export function parecido(L, C) {
 }
 const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 
-export function creaGente(g, op) {
+export function creaGente(g, op, img) {
   const M = {}, pend = new Set(), tex = {}, hechos = new WeakMap(); let lista = null, colores = null, clips = null, hueso0 = null, t = 0, tactil = document.body.classList.contains('touch');
   const cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder), carga = new T.TextureLoader();
   const pide = async (f) => { const r = await fetch(DIR + f); if (!r.ok) throw new Error(f + ': ' + r.status); return r.json(); };
@@ -22,7 +22,9 @@ export function creaGente(g, op) {
     clips = glb.animations.map((a) => new T.AnimationClip(a.name, a.duration, a.tracks.filter((k) => k.name.endsWith('.quaternion') || k.name === 'pelvis.position' || k.name === 'Root.position')));
   }).catch((e) => console.error('Next, vecinos: ' + e.message));
 
-  const textura = (n, capa, srgb) => { const k = n + '-' + capa; return tex[k] ??= Object.assign(carga.load(`${DIR}${k}.webp`), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: 4, colorSpace: srgb ? T.SRGBColorSpace : T.NoColorSpace }); };
+  // en el móvil las texturas se reducen al llegar: a ese tamaño de pantalla no se nota y ocupan cuatro veces menos memoria
+  const cargaM = (url, lado) => { const t = new T.Texture(); t.flipY = false; fetch(url).then((r) => r.blob()).then((b) => createImageBitmap(b)).then((im) => { const k = Math.min(1, lado / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').setTransform(1, 0, 0, -1, 0, c.height); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); im.close(); t.image = c; t.needsUpdate = true; }).catch((e) => console.warn('Next: textura', url, e.message)); return t; };
+  const textura = (n, capa, srgb) => { const k = n + '-' + capa; return tex[k] ??= Object.assign(tactil ? cargaM(`${DIR}${k}.webp`, /body|head/.test(n) ? 512 : 256) : carga.load(`${DIR}${k}.webp`), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: 4, colorSpace: srgb ? T.SRGBColorSpace : T.NoColorSpace }); };
   function material(n, tipo) {
     const fino = tipo === 'opacity' || tipo === 'glasses', con = tipo === 'body' || tipo === 'head', map = textura(`${n}-${tipo}`, 'c', true);
     if (tactil) return new T.MeshLambertMaterial({ map, alphaTest: fino ? .4 : 0, side: fino ? T.DoubleSide : T.FrontSide });
@@ -35,7 +37,7 @@ export function creaGente(g, op) {
       root.traverse((o) => { if (o.isSkinnedMesh) o.material = material(n, o.name.replace(/_\d+$/, '')); if (o.name === 'pelvis') pel = o; });
       const alto = pel.getWorldPosition(new T.Vector3()).y / hueso0;
       const suyos = clips.map((c) => { const k = c.clone(); for (const tr of k.tracks) if (tr.name === 'pelvis.position') tr.values = tr.values.map((v) => v * alto); return k; });
-      M[n] = { root, clips: suyos };
+      const ya = () => { M[n] = { root, clips: suyos }; }; img.calienta(root, g.camera || new T.PerspectiveCamera()).then(ya, ya);
     }, undefined, (e) => console.warn('Next, vecino no disponible', n, e));
     return null;
   }

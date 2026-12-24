@@ -66,6 +66,7 @@ def materiales(tmp):
             if not os.path.exists(f):
                 baja(f'https://api.polyhaven.com/files/{n}', f'{tmp}/{n}.json')
                 baja(json.load(open(f'{tmp}/{n}.json'))[k]['1k']['jpg']['url'], f)
+            Image.open(f).convert('RGB').resize((512, 512), Image.LANCZOS).save(f'{AQUI}/materiales/{nom}-{s}-m.webp', quality=74 if s == 'c' else 70, method=6)  # móvil
             Image.open(f).convert('RGB').save(f'{AQUI}/materiales/{nom}-{s}.webp', quality=78 if s == 'c' else 72, method=6)
 
 if len(sys.argv) != 3 or sys.argv[1] not in ('gente', 'pueblo', 'materiales'): sys.exit(__doc__)

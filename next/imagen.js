@@ -80,6 +80,11 @@ const F = {
     if (corte > 0. && corte < 1. && abs(u.x - corte) < px.x * 1.5) gl_FragColor.rgb = vec3(1., .82, .25); }`,
 };
 
+// móvil: la composición y el acabado van en una sola pasada (cada pasada a pantalla completa cuesta mucho en un teléfono)
+const GRADO = F.final.slice(F.final.indexOf('#include <tonemapping_fragment>'));
+F.ligero = F.compone.replace('uniform float kAO', 'uniform sampler2D tBri, tOjo; uniform float kBri, kExp, kCine, corte, kAO').replace('gl_FragColor = vec4(max(c, 0.), 1.); }', `c = max(c, 0.) + texture2D(tBri, u).rgb * kBri; c *= mix(1., texture2D(tOjo, vec2(.5)).r, kExp); gl_FragColor = vec4(u.x < corte ? texture2D(tCol, u).rgb : c, 1.);
+    ${GRADO}`);
+
 export function creaImagen(g, op, luces) {
   const r = g.renderer, pinta = r.render.bind(r), geo = new T.PlaneGeometry(2, 2), cam0 = new T.Camera(), esc = new T.Scene(), malla = new T.Mesh(geo); malla.frustumCulled = false; esc.add(malla);
   r.info.autoReset = false;
@@ -94,6 +99,7 @@ export function creaImagen(g, op, luces) {
     ojo: mat('ojo', { tA: v(null), tB: v(null), k: v(1), clave: v(.2) }),
     final: mat('final', { tA: v(null), tBri: v(null), tOjo: v(null), ant: v(new T.Matrix4()), yo: v(new T.Vector3()), kMov: v(0), kBri: v(0), kExp: v(0), kCine: v(0), corte: v(0) }),
   };
+  M.ligero = mat('ligero', { ...M.compone.uniforms, tBri: M.final.uniforms.tBri, tOjo: M.final.uniforms.tOjo, kBri: M.final.uniforms.kBri, kExp: M.final.uniforms.kExp, kCine: M.final.uniforms.kCine, corte: M.final.uniforms.corte }, { defines: { LUCES: 1 } });
   const HF = { type: T.HalfFloatType, depthBuffer: false, magFilter: T.LinearFilter, minFilter: T.LinearFilter };
   const rt = (w, h, o = {}) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { ...HF, ...o });
   let R = null, clave = '', mojado = 0, ojos = [rt(1, 1), rt(1, 1)];
@@ -102,16 +108,19 @@ export function creaImagen(g, op, luces) {
   const pasa = (m, destino) => { malla.material = m; r.setRenderTarget(destino); pinta(esc, cam0); };
 
   function prepara() {
-    r.getDrawingBufferSize(tam); const k = tam.x + 'x' + tam.y + '|' + op.msaa; if (k === clave) return; clave = k;
+    r.getDrawingBufferSize(tam); const k = tam.x + 'x' + tam.y + '|' + op.msaa + (op.ligero ? 'L' : ''); if (k === clave) return; clave = k;
     if (R) { R.pro.dispose(); for (const x of [R.esc, R.nor, R.ao, R.ao2, R.ref, R.ref2, R.ray, R.com, ...R.bri]) x.dispose(); }
-    const w = tam.x, h = tam.y, pro = new T.DepthTexture(w, h, T.UnsignedIntType);
-    R = { pro, esc: rt(w, h, { depthBuffer: true, depthTexture: pro, samples: op.msaa }), nor: rt(w, h, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), ao: rt(w / 2, h / 2), ao2: rt(w / 2, h / 2), ref: rt(w / 2, h / 2), ref2: rt(w / 2, h / 2), ray: rt(w / 4, h / 4), com: rt(w, h), bri: [] };
-    for (let i = 0, x = w / 2, y = h / 2; i < 6 && y > 6; i++, x /= 2, y /= 2) R.bri.push(rt(x, y));
+    const w = tam.x, h = tam.y, L = op.ligero, x1 = (n) => L ? 1 : n, pro = new T.DepthTexture(w, h, T.UnsignedIntType);
+    R = { pro, esc: rt(w, h, { depthBuffer: true, depthTexture: pro, samples: op.msaa }), nor: rt(w, h, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), ao: rt(x1(w / 2), x1(h / 2)), ao2: rt(x1(w / 2), x1(h / 2)), ref: rt(w / 2, h / 2), ref2: rt(w / 2, h / 2), ray: rt(x1(w / 4), x1(h / 4)), com: rt(x1(w), x1(h)), bri: [] };
+    for (let i = 0, x = w / (L ? 4 : 2), y = h / (L ? 4 : 2); i < (L ? 4 : 6) && y > 6; i++, x /= 2, y /= 2) R.bri.push(rt(x, y));
     U.px.value.set(1 / w, 1 / h); hayAnt = false;
   }
 
   return {
-    pinta, M, get mojado() { return mojado; },
+    pinta, M,
+    // compila lo que se va a ver con el mismo destino con el que se pintará: así no se compila dos veces ni da tirones al empezar
+    calienta(obj, cam) { prepara(); const de = r.getRenderTarget(); r.setRenderTarget(R.esc); const p = r.compileAsync(obj, cam, g.scene); r.setRenderTarget(de); return p; },
+    get mojado() { return mojado; },
     dibuja(scene, cam, dt) {
       prepara(); r.info.reset(); const S = g.S, dentro = !!S.inside, noche = luces.noche;
       const meta = dentro ? 0 : S.rain || op.mojado === 2 ? 1 : 0; mojado += (meta - mojado) * (1 - Math.exp(-dt * (meta ? .45 : .02))); if (op.mojado === 2 && !dentro) mojado = 1; if (dentro) mojado = 0;
@@ -119,7 +128,7 @@ export function creaImagen(g, op, luces) {
       r.setRenderTarget(R.esc); pinta(scene, cam);
       r.autoClear = false;
       U.tCol.value = R.esc.texture; U.tPro.value = R.pro; U.tNor.value = R.nor.texture; U.P.value.copy(cam.projectionMatrix); U.iP.value.copy(cam.projectionMatrixInverse); U.iV.value.copy(cam.matrixWorld); U.tie.value = performance.now() / 1000 % 600; U.mojado.value = op.reflejos ? mojado : 0; U.lluvia.value = S.rain && !dentro ? 1 : 0;
-      pasa(M.normal, R.nor);
+      const L = op.ligero; if (!L || mojado > .01 || luces.n || luces.nf) pasa(M.normal, R.nor);
       if (op.oclusion) { pasa(M.ao, R.ao); for (const [de, ha, x, y] of [[R.ao, R.ao2, 1, 0], [R.ao2, R.ao, 0, 1]]) { M.aoBlur.uniforms.tA.value = de.texture; M.aoBlur.uniforms.dir.value.set(x * 2 / tam.x, y * 2 / tam.y); pasa(M.aoBlur, ha); } }
       const sk = scene.userData.sky.material.uniforms, conRef = op.reflejos && mojado > .02;
       if (conRef) { const m = M.reflejo.uniforms; m.cieloA.value.copy(sk.mid.value); m.cieloB.value.copy(sk.top.value); m.pasos.value = op.pasos; pasa(M.reflejo, R.ref); M.refBlur.uniforms.tA.value = R.ref.texture; pasa(M.refBlur, R.ref2); }
@@ -129,14 +138,14 @@ export function creaImagen(g, op, luces) {
       const def = op.luces && !dentro ? 1 : 0; if (M.compone.defines.LUCES !== def) { M.compone.defines.LUCES = def; M.compone.needsUpdate = true; }
       C.tAO.value = op.oclusion ? R.ao.texture : bla; C.tRef.value = conRef ? R.ref2.texture : neg; C.tRay.value = kRay ? R.ray.texture : neg; C.kAO.value = op.oclusion ? .85 : 0; C.kRay.value = kRay * .5; C.solC.value.copy(g.sun.color).multiplyScalar(.55 * (1 - noche * .92) * (S.rain ? .3 : 1)); C.nL.value = luces.n; C.nF.value = luces.nf; C.noche.value = noche;
       const alba = Math.max(0, 1 - Math.abs(noche - .5) * 2); C.bruma.value = dentro || !op.bruma ? 0 : .22 + .5 * alba + .12 * noche + (S.rain ? .4 : 0) + .25 * mojado; C.brumaC.value.copy(scene.fog.color).multiplyScalar(.9); C.suelo.value = g.hgt(g.player.x, g.player.z);
-      pasa(M.compone, R.com);
-      const B = R.bri; { let de = R.com, tw = tam.x, th = tam.y; const m = M.baja.uniforms; for (let i = 0; i < B.length; i++) { m.tA.value = de.texture; m.pa.value.set(.5 / tw, .5 / th); m.umbral.value = i ? 0 : .0001; pasa(M.baja, B[i]); de = B[i]; tw = B[i].width; th = B[i].height; } }
+      if (!L) pasa(M.compone, R.com);
+      const B = R.bri; { let de = L ? R.esc : R.com, tw = tam.x, th = tam.y; const m = M.baja.uniforms; for (let i = 0; i < B.length; i++) { m.tA.value = de.texture; m.pa.value.set((L && !i ? 1 : .5) / tw, (L && !i ? 1 : .5) / th); m.umbral.value = i ? 0 : .0001; pasa(M.baja, B[i]); de = B[i]; tw = B[i].width; th = B[i].height; } }
       { const m = M.ojo.uniforms; m.tA.value = B[B.length - 1].texture; m.tB.value = ojos[0].texture; m.k.value = 1 - Math.exp(-dt * 1.6); m.clave.value = dentro ? .16 : .26 * (1 - noche) + .055 * noche; pasa(M.ojo, ojos[1]); ojos.reverse(); }
       if (op.brillo) for (let i = B.length - 1; i > 0; i--) { M.sube.uniforms.tA.value = B[i].texture; M.sube.uniforms.pa.value.set(1 / B[i].width, 1 / B[i].height); pasa(M.sube, B[i - 1]); }
       const f = M.final.uniforms; f.tA.value = R.com.texture; f.tBri.value = op.brillo ? B[0].texture : neg; f.tOjo.value = ojos[0].texture; f.ant.value.copy(antVP); f.yo.value.set(g.player.x, C.suelo.value + 1, g.player.z); if (g.player.car) f.yo.value.y += .2;
       if (cam.position.distanceTo(antPos) > 6) hayAnt = false; antPos.copy(cam.position);
       f.kMov.value = op.movimiento && hayAnt && dt > 0 ? Math.min(1, .011 / Math.max(dt, .004)) : 0; f.kBri.value = .022 + .012 * noche; f.kExp.value = op.exposicion ? 1 : 0; f.kCine.value = op.cine ? 1 : 0; f.corte.value = op.corte;
-      pasa(M.final, null); antVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); hayAnt = true; r.autoClear = auto;
+      pasa(L ? M.ligero : M.final, null); antVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); hayAnt = true; r.autoClear = auto;
     },
   };
 }

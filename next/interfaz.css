@@ -1,0 +1,64 @@
+/* Portada de Next: el mismo diseño de Ismael, pero sin nada encimado y con todo alcanzable en cualquier pantalla. */
+html,body{background:#121019!important}
+#start{overflow:hidden auto!important;justify-content:safe center!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#start *{touch-action:pan-y}
+#start>*{flex:none}
+#start::before{position:fixed!important;background:linear-gradient(90deg,rgba(18,16,25,.97) 0%,rgba(18,16,25,.86) 30%,rgba(18,16,25,.42) 56%,rgba(18,16,25,.04) 100%),linear-gradient(0deg,rgba(18,16,25,.5),transparent 42%),url("portada.webp") center/cover no-repeat!important}
+#start::after{content:none!important}
+#start #attr{position:static!important;margin:22px 0 0;max-width:46ch;font-size:12px;line-height:1.4;color:rgba(255,246,240,.62)!important}
+#start #attr a{color:inherit}
+#start #pname:focus-visible{outline:0!important;background:rgba(255,246,240,.16)!important;border-bottom-color:var(--crema)!important}
+#start #pname::placeholder{color:rgba(255,246,240,.66)}
+#start #go{box-sizing:border-box;touch-action:manipulation}
+#start #nxK{max-width:470px;margin-top:14px;font-size:15px;color:rgba(255,246,240,.82)}
+#nxK summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:700;list-style:none;touch-action:manipulation}
+#nxK summary::-webkit-details-marker{display:none}
+#nxK summary::after{content:"+";font-size:20px;line-height:1}#nxK[open] summary::after{content:"–"}
+#start #nxK #keys{max-height:none!important;overflow:visible!important;margin-top:4px!important;gap:8px 16px}
+/* incrustado en otra página no hay conexión con la nube: no se ofrece lo que no va a funcionar */
+body.marco #accBar{display:none!important}
+
+@media (max-width:720px) and (orientation:portrait){
+  #start{justify-content:safe flex-end!important;padding:max(28px,env(safe-area-inset-top)) 22px max(22px,calc(env(safe-area-inset-bottom) + 14px))!important}
+  #start::before{background:linear-gradient(0deg,rgba(18,16,25,.97) 0%,rgba(18,16,25,.82) 42%,rgba(18,16,25,.08) 82%),url("portada.webp") 60% center/cover no-repeat!important}
+  #start h1{font-size:min(17.4vw,88px)!important;white-space:nowrap}
+  #start p{max-width:36ch!important}
+  #start #pname,#start #go{width:100%!important;max-width:440px;min-width:0}
+  #start #go{min-height:60px!important}
+}
+/* móvil tumbado: título a la izquierda y lo que se toca a la derecha, todo a la vista */
+@media (max-height:520px) and (orientation:landscape){
+  #start:not([style*=none]){display:grid!important}
+  #start{grid-template-columns:minmax(0,1.15fr) minmax(250px,.85fr);grid-auto-rows:min-content;align-content:safe center!important;column-gap:32px;
+    padding:max(14px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))!important}
+  #start::before{background:linear-gradient(90deg,rgba(18,16,25,.9),rgba(18,16,25,.6)),url("portada.webp") center/cover no-repeat!important}
+  #start>*{grid-column:2}
+  #start h1{grid-column:1;grid-row:1/span 4;align-self:end;font-size:min(9.6vw,24vh)!important;white-space:nowrap;margin:0!important}
+  #start>p{grid-column:1;grid-row:5/span 2;font-size:15px!important;margin:12px 0 0!important}
+  #start #pname{width:100%!important;box-sizing:border-box;margin:0 0 6px!important}
+  #start #go{width:100%!important;min-width:0}
+  #start #load{margin-top:8px!important}
+  #start #nxK{margin-top:2px}
+  #start #attr{grid-column:1/-1;margin-top:12px;max-width:none;font-size:11px}
+}
+
+/* ---------- jugando en el móvil ---------- */
+/* el desenfoque de los paneles obliga a recalcular la pantalla entera en cada fotograma: fondo liso y listo */
+body.touch *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.touch #mis:not(:empty){background:linear-gradient(90deg,rgba(20,18,29,.82),rgba(20,18,29,.6) 70%,rgba(20,18,29,0))!important;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:baseline;font-size:14px!important;line-height:1.25;max-width:min(46vw,330px)}
+body.touch #mis>.t,body.touch #mis>.o{grid-column:1/-1}
+body.touch #mis>.t{font-size:11px!important;letter-spacing:.08em!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.touch #mis .tm{font-size:17px!important;line-height:1.2}
+body.cine #radar40,body.menuopen #radar40,body.phoneon #radar40{display:none!important}
+body.touch #radar40{top:max(12px,env(safe-area-inset-top));bottom:auto!important;font-size:12px!important;white-space:nowrap;background:rgba(20,18,29,.8)!important}
+@media (orientation:portrait){
+  body.touch #mis:not(:empty){max-width:62vw}
+  body.touch #radar40{left:66px!important;transform:none!important;max-width:calc(100vw - 180px);overflow:hidden;text-overflow:ellipsis}
+}
+/* rótulos y avisos por debajo del personaje, sin taparle la cara ni chocar entre ellos */
+body.touch:not(.cine) #banner{top:auto!important;bottom:62px!important;font-size:24px!important;line-height:1.1!important}
+body.touch:not(.cine) #hint{bottom:16px!important;max-width:44vw}
+@media (orientation:portrait){
+  body.touch:not(.cine) #banner{bottom:224px!important;font-size:22px!important}
+  body.touch:not(.cine) #hint{bottom:172px!important;max-width:92vw}
+}

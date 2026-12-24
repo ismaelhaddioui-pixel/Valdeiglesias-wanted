@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error módulo de JavaScript sin tipos: lo usa el navegador tal cual
 import { P, creaCuerpo, inercia, muelle, mueveCuerpo } from '../next/fisica.js';
 
+// @ts-expect-error módulo de JavaScript sin tipos
+import { creaRitmo, ESCALAS } from '../next/ritmo.js';
+
 const DE_PIE = [[0, 0.95, 0], [0, 1.35, 0], [0, 1.65, 0], [0.25, 1.15, 0], [0.27, 0.9, 0], [-0.25, 1.15, 0], [-0.27, 0.9, 0], [0.1, 0.5, 0], [0.1, 0.08, 0], [-0.1, 0.5, 0], [-0.1, 0.08, 0], [0.19, 1.42, 0], [-0.19, 1.42, 0], [0.1, 0.92, 0], [-0.1, 0.92, 0]];
 const largo = (p: number[][], a: number, b: number) => Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1], p[a][2] - p[b][2]);
 
@@ -49,5 +52,31 @@ describe('recursos de Next', () => {
     expect(new Set(pide).size).toBeGreaterThan(6);
     for (const n of pide) for (const s of ['c', 'n']) expect(existsSync(`next/materiales/${n}-${s}.webp`), n + s).toBe(true);
     expect(existsSync('next/pueblo/horizonte.webp')).toBe(true);
+  });
+});
+
+describe('Next en el móvil', () => {
+  const corre = (r: { mide: (ms: number) => boolean }, ms: () => number, seg: number) => { for (let t = 0; t < seg * 1000; t += ms()) r.mide(ms()); };
+  it('sube la resolución si va sobrado', () => { const r = creaRitmo(2, 4); corre(r, () => 16.6, 30); expect(r.i).toBe(4); });
+  it('baja si no llega y se queda donde va bien', () => {
+    const r = creaRitmo(2, 4); corre(r, () => 14 + ESCALAS[r.i] ** 2 * 14, 60); expect(r.i).toBeLessThan(2); expect(r.fijo).toBe(false);
+  });
+  it('si bajar no arregla nada, vuelve a la de partida y no la toca más', () => { const r = creaRitmo(2, 4); corre(r, () => 33.3, 40); expect(r.i).toBe(2); expect(r.fijo).toBe(true); });
+  it('ignora los parones sueltos', () => { const r = creaRitmo(2, 4); for (let i = 0; i < 50; i++) r.mide(900); expect(r.i).toBe(2); });
+
+  it('repartir una malla en cuadros no pierde ni repite triángulos', async () => {
+    (globalThis as { window?: unknown }).window ??= globalThis;
+    // @ts-expect-error módulo de JavaScript sin tipos
+    const { reparte } = await import('../next/tijera.js');
+    const pos: number[] = []; for (let i = 0; i < 200; i++) { const x = (i * 37) % 170 - 85, z = (i * 53) % 130 - 65; pos.push(x, 0, z, x + 1, 0, z, x, 1, z + 1); }
+    const { indice, cuadros } = reparte(pos, null, 40) as { indice: Uint32Array; cuadros: { inicio: number; n: number }[] };
+    expect([...indice].sort((a, b) => a - b)).toEqual(Array.from({ length: 600 }, (_, i) => i));
+    expect(cuadros.length).toBeGreaterThan(4); expect(cuadros.reduce((s, c) => s + c.n, 0)).toBe(600);
+    for (const c of cuadros) { const xs = [...indice.slice(c.inicio, c.inicio + c.n)].map((k) => pos[k * 3]); expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(42); }
+  });
+
+  it('cada material tiene su versión ligera y la portada, sus archivos', () => {
+    for (const m of ['adoquin', 'arena', 'asfalto', 'hierba', 'ladrillo', 'piedra', 'revoco', 'teja']) for (const k of ['c', 'n']) expect(existsSync(`next/materiales/${m}-${k}-m.webp`), m + k).toBe(true);
+    expect(existsSync('next/portada.webp')).toBe(true); expect(readFileSync('next/interfaz.css', 'utf8')).toContain('portada.webp'); expect(readFileSync('next.html', 'utf8')).toContain('next/interfaz.css');
   });
 });
