@@ -13,6 +13,13 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
+  // Valdeiglesias Next (módulos que se cargan encima del juego)
+  {
+    files: ['next/*.js'],
+    extends: [eslint.configs.recommended],
+    languageOptions: { ecmaVersion: 2025, sourceType: 'module', globals: { ...globals.browser, THREE: 'readonly' } },
+    rules: { 'no-unused-vars': ['error', { args: 'none', varsIgnorePattern: '^_' }] },
+  },
   // El juego (JavaScript clásico): caza nombres mal escritos y código que ya no usa nadie.
   {
     files: ['game.js', 'errores.js', 'sw.js'],

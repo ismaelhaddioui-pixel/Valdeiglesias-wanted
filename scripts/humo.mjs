@@ -5,6 +5,7 @@
 // También falla si historia/*.yaml tiene algo mal (personaje o sitio que no existe, falta un dato...).
 // Con --lista escribe historia/LISTA.md (ids de personajes y sitios para quien escribe la historia).
 // Con --movil se prueba como en un teléfono (pantalla táctil): el pueblo se guarda de otra forma en la memoria.
+// Con --next se prueba next.html (el mismo juego con la capa de next/ encima).
 // Opcional: CHROMIUM=/ruta/al/chromium para usar otro navegador.
 import { chromium } from '@playwright/test';
 import { join } from 'node:path';
@@ -22,11 +23,12 @@ const page = await browser.newPage(process.argv.includes('--movil') ? { viewport
 // en GitHub el navegador va sin tarjeta gráfica y muy lento: esperas largas
 page.setDefaultTimeout(180_000);
 page.on('pageerror', (e) => problemas.push(`Error de JavaScript: ${e.message}`));
-page.on('console', (m) => { if (m.type() === 'error') problemas.push(`Consola: ${m.text().slice(0, 300)}`); });
+page.on('console', (m) => { if (m.type() === 'error') problemas.push(`Consola: ${m.text().slice(0, 300)} ${m.location().url ?? ''}`); });
 page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(base)) problemas.push(`Falta un archivo (${r.status()}): ${r.url().slice(base.length)}`); });
 
 const paso = (t) => console.log(`· ${t}`);
-await page.goto(base + 'index.html');
+const next = process.argv.includes('--next');
+await page.goto(base + (next ? 'next.html?calidad=bajo' : 'index.html'));
 await page.waitForFunction(() => window.__game && document.querySelector('#go'), null, { timeout: 120_000 });
 paso('el juego carga');
 await page.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 180_000 });
@@ -77,6 +79,7 @@ const res = await page.evaluate(async () => {
 });
 problemas.push(...res.fallos);
 await page.waitForTimeout(2000);
+if (next && await page.evaluate(() => !window.__next || window.__next.roto || !window.__next.luces.busca())) problemas.push('Next no está activo al acabar la prueba');
 paso(`${res.salas} interiores y ${res.misiones} misiones probados`);
 paso(`coste del fotograma: ${res.info.calls} llamadas de dibujo, ${(res.info.tris / 1e6).toFixed(2)} millones de triángulos`);
 

@@ -86,3 +86,9 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 ## Radios de internet (bloque 37)
 Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales que se escuchan en directo desde sus propios servidores (Radio Record, Hot 97, Hot 107.9, Powerhitz, LOS40, Latina, Afrobeat N1 FM, bigFM, Trap Radio, 24Dubstep.pl, SomaFM). No se guarda ni se copia nada en el repo.
+
+## Valdeiglesias Next (`next.html`, carpeta `next/`)
+- **Vecinos** (`next/gente/`): Microsoft Rocketbox Avatar Library, © 2020 Microsoft, licencia MIT (texto completo en `next/gente/LICENCIA.txt`).
+  Son avatares genéricos, no personas del pueblo. Cambiados: esqueleto adaptado al del juego, texturas reducidas y comprimidas. Se mueven con las animaciones de Quaternius (CC0) que ya usaba el juego.
+- **Suelos y tejados** (`next/pueblo/`): ortofoto PNOA máxima actualidad, © Instituto Geográfico Nacional (scne.es), licencia CC BY 4.0. Recortada, reducida y con el color ajustado al dibujar.
+- Ni el código, ni los modelos, ni las texturas de GTA IV, de sus mods o de Fortnite: solo se han leído artículos y documentación pública para saber qué efectos merecían la pena.
