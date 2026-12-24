@@ -44,4 +44,10 @@ describe('recursos de Next', () => {
     expect(new Set(Object.values(lista))).toEqual(new Set(['h', 'm', 'p']));
     for (const f of ['cerca', 'cerca-m', 'lejos', 'lejos-m']) expect(existsSync(`next/pueblo/${f}.webp`), f).toBe(true);
   });
+  it('cada material que pide el pueblo tiene color y relieve, y está el horizonte', () => {
+    const codigo = readFileSync('next/pueblo.js', 'utf8'), pide = [...codigo.match(/const MAT = \{.*\};/)![0].matchAll(/'(\w+)'/g), ...codigo.matchAll(/\{ m: '(\w+)'/g)].map((m) => m[1]);
+    expect(new Set(pide).size).toBeGreaterThan(6);
+    for (const n of pide) for (const s of ['c', 'n']) expect(existsSync(`next/materiales/${n}-${s}.webp`), n + s).toBe(true);
+    expect(existsSync('next/pueblo/horizonte.webp')).toBe(true);
+  });
 });

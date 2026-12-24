@@ -1,5 +1,6 @@
 node_modules/
 dist/
+web-next/
 playwright-report/
 test-results/
 .firebase/

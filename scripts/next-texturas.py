@@ -2,6 +2,7 @@
 """Texturas de Next. Uso:
   python3 scripts/next-texturas.py gente /ruta/a/Microsoft-Rocketbox   (color y relieve de cada vecino, y sus colores medios)
   python3 scripts/next-texturas.py pueblo carpeta_temporal              (ortofoto PNOA del IGN, CC BY 4.0)
+  python3 scripts/next-texturas.py materiales carpeta_temporal          (materiales escaneados de Poly Haven, CC0)
 Necesita Pillow. Los colores medios sirven para dar a cada personaje el vecino que más se le parece."""
 import glob, json, os, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -54,5 +55,18 @@ def pueblo(tmp):
     for nom, im, t in (('cerca', cerca, 4096), ('cerca-m', cerca, 2048), ('lejos', lejos, 2048), ('lejos-m', lejos, 1024)):
         im.resize((t, t), Image.LANCZOS).save(f'{AQUI}/pueblo/{nom}.webp', quality=80, method=6)
 
-if len(sys.argv) != 3 or sys.argv[1] not in ('gente', 'pueblo'): sys.exit(__doc__)
-{'gente': gente, 'pueblo': pueblo}[sys.argv[1]](sys.argv[2])
+MATERIALES = dict(revoco='white_plaster_rough_01', piedra='old_stone_wall', ladrillo='brick_wall_006', teja='clay_roof_tiles_02', adoquin='cobblestone_floor_08',
+                  asfalto='asphalt_04', hierba='leafy_grass', arena='stadium_limestone_gravel_floor')
+def materiales(tmp):
+    os.makedirs(tmp, exist_ok=True)
+    baja = lambda u, f: os.path.exists(f) or subprocess.run(['curl', '-sf', '-m', '90', '-o', f, u], check=True)
+    for nom, n in MATERIALES.items():
+        for k, s in (('Diffuse', 'c'), ('nor_gl', 'n')):
+            f = f'{tmp}/{n}-{s}.jpg'
+            if not os.path.exists(f):
+                baja(f'https://api.polyhaven.com/files/{n}', f'{tmp}/{n}.json')
+                baja(json.load(open(f'{tmp}/{n}.json'))[k]['1k']['jpg']['url'], f)
+            Image.open(f).convert('RGB').save(f'{AQUI}/materiales/{nom}-{s}.webp', quality=78 if s == 'c' else 72, method=6)
+
+if len(sys.argv) != 3 or sys.argv[1] not in ('gente', 'pueblo', 'materiales'): sys.exit(__doc__)
+{'gente': gente, 'pueblo': pueblo, 'materiales': materiales}[sys.argv[1]](sys.argv[2])

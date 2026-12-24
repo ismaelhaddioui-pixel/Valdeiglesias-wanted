@@ -4,9 +4,9 @@ export const NIVELES = {
   medio: { msaa: 2, oclusion: true, reflejos: true, pasos: 28, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true },
   alto: { msaa: 4, oclusion: true, reflejos: true, pasos: 44, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true },
 };
-const FISICA = { pueblo: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true };
+const FISICA = { pueblo: true, cielo: true, hierba: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true };
 const NOMBRES = [
-  ['Pueblo'], ['pueblo', 'Suelos y tejados de la foto aérea real'], ['vecinos', 'Vecinos nuevos'], ['heroe', 'Protagonista nuevo (no enseña la ropa comprada)'],
+  ['Pueblo'], ['pueblo', 'Suelos, fachadas y tejados reales'], ['cielo', 'Nubes y horizonte real de la sierra'], ['hierba', 'Hierba en 3D (calidad media o alta)'], ['vecinos', 'Vecinos nuevos'], ['heroe', 'Protagonista nuevo (no enseña la ropa comprada)'],
   ['Imagen'], ['reflejos', 'Calle mojada con reflejos'], ['luces', 'Farolas, faros y sirenas que alumbran'], ['oclusion', 'Sombras de contacto'], ['rayos', 'Rayos de sol'], ['bruma', 'Bruma'], ['movimiento', 'Desenfoque al correr'], ['brillo', 'Brillo de las luces'], ['exposicion', 'El ojo se acostumbra a la luz'], ['cine', 'Color de cine'],
   ['Física'], ['peso', 'Coches con peso'], ['abolladuras', 'Chapa que se abolla'], ['cuerpos', 'Caídas con peso'], ['camara', 'Cámara que acompaña'],
 ];

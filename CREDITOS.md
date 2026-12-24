@@ -46,6 +46,16 @@ Todo lo que viene de fuera es gratis y de uso libre.
   teja, asfalto, acera, tierra y hierba. Se dibujan dentro de las texturas que ya tenía el juego.
   El granito es «old_stone_wall» de Charlotte Baglioni (mampostería, algo desaturada).
 
+## Materiales de Next (Poly Haven, CC0)
+
+- https://polyhaven.com, licencia CC0 1.0, en `next/materiales/` (color y relieve, 1024 px): white_plaster_rough_01, cobblestone_floor_08 y
+  asphalt_04 (Rob Tuytel), old_stone_wall y leafy_grass (Charlotte Baglioni), brick_wall_006 (Jan Burghardt), clay_roof_tiles_02 (Amal Kumar)
+  y stadium_limestone_gravel_floor.
+
+## Horizonte de la sierra (IGN/CNIG MDT25 y MDT200)
+
+- `next/pueblo/horizonte.webp` se calcula con los modelos del terreno del Instituto Geográfico Nacional (servicio WCS), licencia CC BY 4.0.
+
 ## Leer la historia (js-yaml, MIT)
 
 - `lib/js-yaml.min.js`: js-yaml 4.3.3 de Vitaly Puzrin, licencia MIT. Lee los archivos `historia/*.yaml`.
