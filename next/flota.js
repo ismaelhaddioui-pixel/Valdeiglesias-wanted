@@ -20,6 +20,11 @@ void nxPieza(){ float k=_tipo, d=0.; if(k>127.5){ d=2.; k-=128.; } else if(k>63.
  else if(d>.5){ float l=d<1.5?1.:-1., q=d<1.5?-nxMov.z:nxMov.w; nxC=vec3(nxBis.x*l,0.,nxBis.y); float c=cos(q),s=sin(q); nxM=mat3(c,0.,-s, 0.,1.,0., s,0.,c); } }
 `;
 
+/** Los que se ven donde vive la gente con dinero. */
+export const CAROS = ['saba', 'gourami', 'titan', 'suvx', 'horiz', 'bav3', 'exter'];
+const VIVOS = ['#ffb400', '#e0218a', '#1469d6', '#5fc21e', '#ff4a12', '#f2f2ee', '#6a25b8', '#00a7b5'];
+/** Una preparación al azar, de las que se ven por la calle: discreta casi siempre, y a veces de feria. */
+export function preparado(R = Math.random) { const u = (n) => R() * n | 0, c = VIVOS[u(VIVOS.length)], fuerte = R() < .4; return { alto: 1 + u(2), llanta: R() < .6 ? c : '#d9dde2', talla: 1 + u(2), via: u(3), caida: u(3), aler: fuerte ? 2 + u(3) : u(3), kit: fuerte ? 1 + u(2) : u(2), esc: 1 + u(5), cris: u(3), neon: R() < .45 ? c : null, vin: R() < .5 ? 1 + u(6) : 0, vcol: VIVOS[u(VIVOS.length)], bajo: R() < .4 ? 1 + u(3) : 0 }; }
 export function creaFlota(g, op) {
   const SERIE = { pleya: [1.12, -1.75, 1.08], horiz: [1.025, -1.8, .99] }; // coches con alerón de fábrica: desde qué altura y hacia atrás de dónde está, y la altura del maletero. Al montar otro, el suyo no se pinta
   const M = {}, vivos = new Map(), expo = new Map(), cola = [...NOMBRES], L = new T.Vector3(), tactil = op.recorta, cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
@@ -100,6 +105,8 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     else if (is >= 0) { tipo = c.vk ?? 'civil'; az = c.hueco ? Math.abs(Math.sin(c.x * 12.9 + c.z * 78.2) * 437.5) % 1 : Math.random(); color = CHAPAS[Math.floor((az * 97.31 % 1) * CHAPAS.length)]; }
     else if (cg && /^#[0-9a-f]{3,6}$/i.test(cg[0]) && REPARTO[cg[1]]) { color = c.col && c.mine ? c.col : cg[0]; if (!c.nxQ) { const v = g.CARSHOP.find((q) => q.color === cg[0] && q.v === cg[1]); if (v?.nx) c.nxQ = [v.nx, color]; } tipo = cg[1]; az = Math.abs(Math.sin(parseInt(cg[0].slice(1), 16) * .37 + tipo.length)) * 97 % 1; }
     else return;
+    if (!c.nxQ && tipo === 'civil' && !c.ownId && !c.mine && g.zonaCara?.(c)) c.nxQ = [CAROS[Math.random() * CAROS.length | 0], color]; // por Costa de Madrid solo andan cochazos
+    if (!c.mods && !c.ownId && !c.mine && !c.police && tipo === 'civil' && c.mode !== 'nx' && Math.random() < .16) c.mods = { nx: preparado() };
     let n = c.nxQ?.[0] ?? elige(tipo, az); if (c.nxQ) color = c.nxQ[1]; if (!M[n]) { if (cola.length || pidiendo) return; n = Object.keys(M)[0]; if (!n) return; }
     const e = M[n], mat = material(e, color, false), F = c.nxF = { n, e, geo0: geo, mat0: me.material, mat, vid: null, look: [n, color], col: c.col, giro: 0, luz: 0, pue: 0, roto: c.nxRoto ??= [0, 0], nivel: '' };
     me.material = mat; me.geometry = e.geos.lejos; vivos.set(c, F);

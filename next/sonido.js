@@ -21,14 +21,15 @@ export const explosiones = (rpm) => 30 + (limita(rpm, 850, 6600) - 900) / 5700 *
 export function mezcla(f) { const n = REGIMEN.length; let i = 0; while (i < n - 2 && f > REGIMEN[i + 1][1]) i++; const u = limita(Math.log(f / REGIMEN[i][1]) / Math.log(REGIMEN[i + 1][1] / REGIMEN[i][1]), 0, 1); return REGIMEN.map((_, k) => k === i ? Math.cos(u * Math.PI / 2) : k === i + 1 ? Math.sin(u * Math.PI / 2) : 0); }
 
 export function creaSonido(g, op) {
-  const B = {}, L = {}, VOZ = {}, musica = new Audio(); musica.preload = 'none'; let A = null, bus = null, fase = 0, cam = null, ultPaso = 0, hora = -1, tocan = 0, tTan = 0, tPerro = 18, tMoto = 30, tMus = 8, cual = 0, gas0 = 0, tem = 0, ctxCoche = {}, coche = null, apagada = false, vm = 0, hum = null, petardos = 0, trafico = [], tT = 0;
+  const B = {}, L = {}, VOZ = {}, musica = new Audio(); musica.preload = 'none'; let A = null, bus = null, busM = null, cuerpo = null, fase = 0, cam = null, ultPaso = 0, hora = -1, tocan = 0, tTan = 0, tPerro = 18, tMoto = 30, tMus = 8, cual = 0, gas0 = 0, tem = 0, ctxCoche = {}, coche = null, apagada = false, vm = 0, hum = null, petardos = 0, trafico = [], tT = 0;
   const lee = (n) => fetch(DIR + n + '.mp3').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => A.decodeAudioData(b, ok, ko))).then((b) => { B[n] = b; }).catch((e) => console.warn('Next, sonido no disponible', n, e.message));
   const pan = () => (A.createStereoPanner ? A.createStereoPanner() : null);
   /** Bucle sin el silencio que añade el mp3 al principio y al final. */
+  const DEL_MOTOR = /^(m[RC]|g[0-3d])$/;
   function bucle(k, n, conPan, filtro) {
     if (L[k]) return L[k]; const b = B[n]; if (!b) return null; const s = A.createBufferSource(), v = A.createGain(), p = conPan ? pan() : null, d = b.getChannelData(0); let i = 0, j = d.length - 1; while (i < 4000 && Math.abs(d[i]) < 2e-4) i++; while (j > d.length - 4000 && Math.abs(d[j]) < 2e-4) j--;
     s.buffer = b; s.loop = true; s.loopStart = i / b.sampleRate; s.loopEnd = j / b.sampleRate; v.gain.value = 0; let f = null; if (filtro) { f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtro; f.Q.value = .6; s.connect(f); f.connect(v); } else s.connect(v);
-    if (p) { v.connect(p); p.connect(bus); } else v.connect(bus); s.start(0, s.loopStart + Math.random() * (s.loopEnd - s.loopStart)); return L[k] = { s, v, p, f, g: 0 };
+    if (p) { v.connect(p); p.connect(bus); } else v.connect(DEL_MOTOR.test(k) ? busM : bus); s.start(0, s.loopStart + Math.random() * (s.loopEnd - s.loopStart)); return L[k] = { s, v, p, f, g: 0 };
   }
   const pon = (k, n, vol, tasa, lado, corte) => { if (!Number.isFinite(vol + (tasa ?? 0) + (lado ?? 0))) return; if (vol < .002 && !L[k]) return; const l = bucle(k, n, lado !== undefined, corte); if (!l) return; const t = A.currentTime; if (Math.abs(l.g - vol) > .001) { l.g = vol; l.v.gain.setTargetAtTime(vol, t, .09); } if (tasa && l.g > .001) l.s.playbackRate.setTargetAtTime(tasa, t, .04); if (l.p && lado !== undefined) l.p.pan.setTargetAtTime(lado, t, .06); if (l.f && corte) l.f.frequency.setTargetAtTime(corte, t, .05); };
   const dir = (x, z) => { const e = cam.matrixWorld.elements, dx = x - e[12], dz = z - e[14], d = Math.hypot(dx, dz) || 1; return limita((dx * e[0] + dz * e[2]) / d * .85, -.85, .85) * Math.min(1, d / 4); };
@@ -43,8 +44,13 @@ export function creaSonido(g, op) {
   /** Calcula una vez los dos bucles de un motor: al ralentí y a plena carga. */
   function prepara(t) { const a = 'm-' + t; if (!B[a]) for (const [n, rpm, c] of [[a, 1100, .15], [a + '-c', 3400, 1]]) { const o = bucleMotor(t, rpm, c), d = op.recorta ? paraMovil(o) : o, b = B[n] = A.createBuffer(1, d.length, 32000); b.copyToChannel ? b.copyToChannel(d, 0) : b.getChannelData(0).set(d); } return VOZ[t] ??= [a, 1100, a + '-c', 3400, 1]; }
   const tono1 = (f, v, en, dur, tipo = 'sine') => { const o = A.createOscillator(), q = A.createGain(), t = A.currentTime + en; o.type = tipo; o.frequency.value = f; q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(v, t + .004); q.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(q); q.connect(bus); o.start(t); o.stop(t + dur + .02); };
+  /** El motor va por su propio canal: graves arriba, un poco de saturación (saca armónicos que sí caben en el altavoz de un móvil) y compresor suave. */
+  function motorBus() {
+    busM = A.createGain(); busM.gain.value = 2.6; const gr = A.createBiquadFilter(), me = A.createBiquadFilter(), sa = A.createWaveShaper(), co = A.createDynamicsCompressor(), sal = A.createGain(); gr.type = 'lowshelf'; gr.frequency.value = 130; gr.gain.value = 7; me.type = 'peaking'; me.frequency.value = 420; me.Q.value = .8; me.gain.value = 4;
+    const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 2.2 + .12) / Math.tanh(2.32); } sa.curve = c; sa.oversample = op.directo ? 'none' : '2x'; co.threshold.value = -12; co.ratio.value = 3; co.attack.value = .012; co.release.value = .2; sal.gain.value = 1.15; busM.connect(gr); gr.connect(me); me.connect(sa); sa.connect(co); co.connect(sal); sal.connect(g.master); cuerpo = { gr, sal, busM };
+  }
   function empieza() {
-    A = g.AC; if (!A) return; bus = A.createGain(); bus.gain.value = 2.3; const co = A.createDynamicsCompressor(); co.threshold.value = -14; co.ratio.value = 6; co.attack.value = .004; co.release.value = .18; bus.connect(co); co.connect(g.master); // que se oiga en el altavoz de un móvil sin saturar
+    A = g.AC; if (!A) return; bus = A.createGain(); bus.gain.value = 2.3; const co = A.createDynamicsCompressor(); co.threshold.value = -14; co.ratio.value = 6; co.attack.value = .004; co.release.value = .18; bus.connect(co); co.connect(g.master); motorBus(); // que se oiga en el altavoz de un móvil sin saturar
     Promise.all(CORTOS.map(lee)).then(() => { fase = 2; const e = g.SND.loops.engine; if (e) e.g.disconnect(); return AMBIENTE.reduce((p, n) => p.then(() => lee(n)), Promise.resolve()); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { A.suspend(); musica.pause(); } else A.resume(); });
   }
@@ -53,6 +59,7 @@ export function creaSonido(g, op) {
     get n() { return { cargados: Object.keys(B).length, bucles: Object.fromEntries(Object.entries(L).map(([k, l]) => [k, +l.g.toFixed(3)])), rpm: Math.round(ctxCoche.r || 0), marcha: (ctxCoche.m ?? 0) + 1, hora, musica: !musica.paused }; },
     en,
     // --- lo del robo ---
+    get canal() { return cuerpo; },
     cristal(x, z) { const d = Math.hypot(x - g.player.x, z - g.player.z), v = op.sonido === false ? 0 : Math.max(0, 1 - d / 60); if (!A || !v) return; soplo(.09, .5 * v, 900, 300, .5); soplo(.5, .5 * v, 5200, 7600, 3); for (let i = 0; i < 9; i++) tono1(2600 + Math.random() * 4200, .05 * v, .05 + Math.random() * .4, .16); },
     chispa(v) { if (A && op.sonido !== false) soplo(.06, v, 5200, 3000, 1.4); },
 arranque() { if (A && op.sonido !== false) toca('arranca', .9); },
@@ -61,7 +68,7 @@ arranque() { if (A && op.sonido !== false) toca('arranca', .9); },
     antes(dt, camara, noche, vida, taller) {
       cam = camara; const p = g.player, S = g.S, pc = p.car, dentro = !!S.inside, cine = !!g.cine; if (!fase) { if (!g.AC || !g.SND.ok) return; fase = 1; empieza(); } if (fase < 2) return;
       if (dt <= 0) { for (const k in L) pon(k, k, 0); musica.volume = 0; return; }
-      const son = op.sonido === false ? 0 : 1, P = g.POI, dc = Math.hypot(p.x - (P.castillo.x + P.iglesia.x) / 2, p.z - (P.castillo.z + P.iglesia.z) / 2), centro = Math.exp(-((dc / 420) ** 2)), pueblo = Math.exp(-((dc / 950) ** 2)), dia = 1 - noche, fuera = (dentro ? .12 : 1) * (pc ? .45 : 1) * (cine ? .6 : 1) * son, lluvia = S.rain ? .25 : 1, h = g.hora;
+      const son = op.sonido === false ? 0 : 1, P = g.POI, dc = Math.hypot(p.x - (P.castillo.x + P.iglesia.x) / 2, p.z - (P.castillo.z + P.iglesia.z) / 2), centro = Math.exp(-((dc / 420) ** 2)), pueblo = Math.exp(-((dc / 950) ** 2)), dia = 1 - noche, fuera = (dentro ? .12 : 1) * (pc ? .2 : 1) * (cine ? .6 : 1) * son, lluvia = S.rain ? .25 : 1, h = g.hora;
       // --- ambiente ---
       const M = tT <= 0; if ((tT -= dt) <= 0) {
         tT = .12;
@@ -84,18 +91,19 @@ arranque() { if (A && op.sonido !== false) toca('arranca', .9); },
         const mt = motorDe(pc), raro = !!(pc.agua || pc.aire || pc.tren), voz = mt ? prepara(mt) : ['', 1, '', 1, 1];
         if (ctxCoche.voz !== voz[0]) { ctxCoche.voz = voz[0]; for (const k of ['mR', 'mC']) if (L[k]) { L[k].v.gain.setTargetAtTime(0, A.currentTime, .05); L[k].s.stop(A.currentTime + .4); delete L[k]; } } // otro coche, otro motor
         const v = Math.abs(pc.fw || 0), gas = g.inp.y > 0 ? g.inp.y : 0, r = caja(ctxCoche, v, Math.max(16, pc.max || 30), gas, dt), turbo = ['seis', 'boxer', 'turbo4'].includes(mt) || taller?.nx?.(pc)?.turbo > 0, carga = (.32 + .68 * gas) * (ctxCoche.corte > 0 ? .35 : 1), sc = (mt ? MOTORES[mt].vol : pc.bike ? .55 : 1) * voz[4], tono = pc.isTruck ? .75 : pc.bike ? 1.35 : 1, vivo = pc.hp > 0 ? son : 0, q = limita((r - 1100) / 1500, 0, 1);
-        const finge = raro ? 1 : mt ? .36 : 0; if (mt) { pon('mR', voz[0], .34 * finge * (1 - q * .85) * sc * vivo, r / voz[1] * tono); pon('mC', voz[2], (.06 + .3 * q) * finge * carga * sc * vivo, r / voz[3] * tono, undefined, 700 + r * .5 + gas * 4200); }
+        const mm = taller?.nx?.(pc), fuerte = 1 + (mm?.esc ? .18 + .05 * mm.esc : 0) + .22 * (mm?.libre ?? 0); cuerpo.sal.gain.setTargetAtTime(1.15 * Math.min(1.7, fuerte), A.currentTime, .2);
+        const finge = raro ? 1 : mt ? .62 : 0; if (mt) { pon('mR', voz[0], .34 * finge * (1 - q * .85) * sc * vivo, r / voz[1] * tono); pon('mC', voz[2], (.06 + .3 * q) * finge * carga * sc * vivo, r / voz[3] * tono, undefined, 700 + r * .5 + gas * 4200); }
         // lo grabado: la mezcla sigue al régimen, y al pisar se abre
-        tem += (Math.random() - .5) * dt * .5; tem *= Math.exp(-dt * 3); const ex = explosiones(r) * (1 + tem), W = mezcla(ex), D1 = !raro && (pc.isTruck || mt === 'diesel'), gan = raro ? 0 : (.2 + .16 * q) * (.62 + .38 * gas) * (ctxCoche.corte > 0 ? .6 : 1) * (pc.bike ? .6 : 1) * vivo, abre = 900 + r * .45 + gas * 3800;
+        tem += (Math.random() - .5) * dt * .5; tem *= Math.exp(-dt * 3); const ex = explosiones(r) * (1 + tem), W = mezcla(ex), D1 = !raro && (pc.isTruck || mt === 'diesel'), gan = raro ? 0 : (.34 + .26 * q) * (.62 + .38 * gas) * (ctxCoche.corte > 0 ? .6 : 1) * (pc.bike ? .6 : 1) * vivo, abre = 900 + r * .45 + gas * 3800;
         for (let i = 0; i < 4; i++) pon('g' + i, REGIMEN[i][0], D1 ? 0 : W[i] * gan, ex / REGIMEN[i][1] * (pc.bike ? 1.3 : 1), undefined, abre); pon('gd', 'diesel1', D1 ? gan * 1.15 : 0, ex * .8 / 33 * (pc.isTruck ? .85 : 1), undefined, abre);
-        if (mt && MOTORES[mt].petardea && gas0 > .6 && gas < .1 && r > 3600) petardos = 2 + Math.random() * 3 | 0; if (petardos > 0 && Math.random() < dt * 13) { petardos--; soplo(.05, .55 * vivo, 420, 120, .6); }
+        if (mt && (MOTORES[mt].petardea || mm?.libre || mm?.esc > 1) && gas0 > .6 && gas < .1 && r > 3600) petardos = 2 + Math.random() * 3 + 2 * (mm?.libre ?? 0) | 0; if (petardos > 0 && Math.random() < dt * 13) { petardos--; soplo(.05, .55 * vivo, 420, 120, .6); }
         const tie = window.__next?.campo?.suelo.brinca ?? 0; pon('rodar', 'rodar', (tie ? .3 + .5 * tie : .55) * limita(v / (tie ? 14 : 32), 0, 1) ** 1.4 * son, (tie ? .5 : .75) + v / 55); if (tie && v > 5 && Math.random() < dt * v * .35 * tie) soplo(.04, .2 * son * Math.random(), 900 + Math.random() * 1600, 500, 1.2); // piedras contra los bajos
          if (ctxCoche.sube) { ctxCoche.sube = false; if (turbo && gas > .3) soplo(.22, .16 * son, 5200, 1800); }
         if (turbo && gas0 > .5 && gas < .1 && r > 3200) soplo(.34, .22 * son, 6200, 1400); gas0 = gas; const ni = taller?.chorro ?? 0; if (ni > .2 && Math.random() < dt * 14) soplo(.16, .2 * ni * son, 2600, 3400, .5);
       } else { coche = null; for (const k of ['mR', 'mC', 'g0', 'g1', 'g2', 'g3', 'gd', 'rodar']) if (L[k]?.g) pon(k, k, 0); }
       // --- los tres coches más cercanos que se mueven ---
       if (M) trafico = dentro ? [] : g.cars.filter((c) => c !== pc && c.mode !== 'parked' && !c.burnt).map((c) => [Math.hypot(c.x - p.x, c.z - p.z), c]).filter((q) => q[0] < 48).sort((a, b) => a[0] - b[0]).slice(0, 3);
-      for (let i = 0; i < 3; i++) { const q = trafico[i], k = 't' + i; if (!q) { if (L[k]?.g) pon(k, 'coche1', 0); continue; } const c = q[1], d = Math.hypot(c.x - p.x, c.z - p.z), v = Math.hypot(c.vx, c.vz), ac = (c.vx * (p.x - c.x) + c.vz * (p.z - c.z)) / (d || 1); pon(k, 'coche1', .42 * Math.max(0, 1 - d / 48) ** 1.8 * (.6 + v / 25) * (pc ? .5 : 1) * son, (.95 + Math.min(v, 22) * .038) * (1 + limita(ac, -30, 30) / 200) * (c.isTruck ? .6 : c.bike ? 1.7 : 1), dir(c.x, c.z)); }
+      for (let i = 0; i < 3; i++) { const q = trafico[i], k = 't' + i; if (!q) { if (L[k]?.g) pon(k, 'coche1', 0); continue; } const c = q[1], d = Math.hypot(c.x - p.x, c.z - p.z), v = Math.hypot(c.vx, c.vz), ac = (c.vx * (p.x - c.x) + c.vz * (p.z - c.z)) / (d || 1); pon(k, 'coche1', .7 * Math.max(0, 1 - d / 48) ** 1.8 * (.6 + v / 25) * (pc ? .55 : 1) * (c.mods?.nx?.esc ? 1.35 : 1) * son, (.95 + Math.min(v, 22) * .038) * (1 + limita(ac, -30, 30) / 200) * (c.isTruck ? .6 : c.bike ? 1.7 : 1), dir(c.x, c.z)); }
       // --- música ---
       if (pc && coche && !pc.bike && op.radio !== false && !cine && coche.nxRadio === undefined) { coche.nxRadio = 1; if (!g.radioI && !apagada) g.setRadio(1); else if (g.radioI) apagada = false; }
       if (pc && coche?.nxRadio === 1) { if (g.radioI) coche.nxRadio = 2; } else if (pc && coche?.nxRadio === 2 && !g.radioI) { apagada = true; coche.nxRadio = 3; } // si la apagas tú, no vuelve sola

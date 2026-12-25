@@ -122,7 +122,7 @@ describe('coches, taller, peleas y carreras de Next', async () => {
   // @ts-expect-error módulo de JavaScript sin tipos
   const { REPARTO, elige } = await import('../next/flota.js');
   // @ts-expect-error módulo de JavaScript sin tipos
-  const { PIEZAS, DE_SERIE, precio, mejora } = await import('../next/taller.js');
+  const { ILEGAL, PIEZAS, DE_SERIE, precio, mejora } = await import('../next/taller.js');
   // @ts-expect-error módulo de JavaScript sin tipos
   const { GOLPES, dano } = await import('../next/pelea.js');
   // @ts-expect-error módulo de JavaScript sin tipos
@@ -140,7 +140,7 @@ describe('coches, taller, peleas y carreras de Next', async () => {
   it('en el taller solo se paga lo que cambia y quitar no cuesta', () => {
     expect(precio(DE_SERIE, DE_SERIE)).toBe(0); expect(precio({}, { nitro: 1 })).toBe(900); expect(precio({ nitro: 1 }, { nitro: 1, motor: 1 })).toBe(600);
     expect(precio({ neon: '#fff', aler: 3 }, {})).toBe(0);
-    const claves = (Object.values(PIEZAS) as [string][][]).flat().map((x) => x[0]); expect(new Set(claves)).toEqual(new Set(Object.keys(DE_SERIE)));
+    const claves = ([...Object.values(PIEZAS), ...Object.values(ILEGAL)] as [string][][]).flat().map((x) => x[0]); expect(new Set(claves)).toEqual(new Set(Object.keys(DE_SERIE)));
   });
   it('cada pieza de motor mejora el coche', () => {
     const a = mejora({}), b = mejora({ motor: 3, turbo: 3, gomas: 2, frenos: 2 }); expect(a).toEqual({ acc: 1, max: 1, agarre: 1, freno: 0 });

@@ -11,8 +11,9 @@ export function creaPoda(g, op) {
   let lista = [], hijos = 0, t = 0, i = 0, fuera = 0;
   const vale = (o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.layers.mask === 1 && o.frustumCulled && o.geometry?.attributes.position && !o.userData.nxP;
   function repasa() { // las que el juego haya añadido desde la última vez
-    const viva = new Set(); for (const e of lista) { let o = e.o; while (o.parent) o = o.parent; if (o === g.scene) viva.add(e); }
-    lista = [...viva]; const mira = (o) => { if (o.userData.sk || o.userData.nxFlota) return; if (vale(o)) { const G = o.geometry; if (!G.boundingSphere) { if (!(G.attributes.position.array || G.attributes.position.data?.array)) return; G.computeBoundingSphere(); } if (G.boundingSphere.radius < 40) { o.userData.nxP = true; lista.push({ o, ve: true, da: o.castShadow }); } } for (const c of o.children) mira(c); };
+    const viva = new Set(), coches = new Set(g.cars.map((c) => c.mesh)); for (const e of lista) { if (coches.has(e.o)) { e.o.layers.mask = 1; continue; } // los coches se mueven: no se podan nunca
+      let o = e.o; while (o.parent) o = o.parent; if (o === g.scene) viva.add(e); }
+    lista = [...viva]; const mira = (o) => { if (o.userData.sk || o.userData.nxFlota || coches.has(o)) return; if (vale(o)) { const G = o.geometry; if (!G.boundingSphere) { if (!(G.attributes.position.array || G.attributes.position.data?.array)) return; G.computeBoundingSphere(); } if (G.boundingSphere.radius < 40) { o.userData.nxP = true; lista.push({ o, ve: true, da: o.castShadow }); } } for (const c of o.children) mira(c); };
     for (const o of g.scene.children) mira(o); hijos = g.scene.children.length;
   }
   function todas() { for (const e of lista) { e.ve = true; e.o.layers.mask = 1; e.o.castShadow = e.da; } fuera = 0; }

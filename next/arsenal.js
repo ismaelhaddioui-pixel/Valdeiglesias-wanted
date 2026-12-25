@@ -60,6 +60,11 @@ export function creaArsenal(g, op) {
     /** Lo llama el juego al pulsar el botón de pegar: true si ya se encarga Next. */
     /** Un misil recto desde o = {x,y,z} con velocidad v. */
     misil(o, v) { const m = new T.Mesh(geos.misil ??= new Molde().barra([0, 0, -.9], [0, 0, .8], .1, '#dfe3e6', 8).tubo(0, 0, .8, .1, .01, .35, '#c9301f', 0, Math.PI / 2).caja(0, -.01, -.75, .7, .03, .35, '#5a6168').caja(0, -.35, -.75, .03, .7, .35, '#5a6168').hecho(), g.matCar); g.scene.add(m); m.rotation.order = 'YXZ'; vuelan.push({ m, k: 'misil', ...o, vx: v.x, vy: v.y, vz: v.z, t: 0 }); g.sfxShot(); g.crime(2); },
+    /** Ametralladora de a bordo: una traza recta que daña lo primero que pilla. o = salida, f = dirección. */
+    rafaga(c, o, f) {
+      const dx = f.x + (Math.random() - .5) * .025, dy = f.y + (Math.random() - .5) * .02, dz = f.z + (Math.random() - .5) * .025; let q = null; for (let s = 6; s < 260 && !q; s += 2.5) { const x = o.x + dx * s, y = o.y + dy * s, z = o.z + dz * s; if (y < g.hgt(x, z) + .1) q = { x, y, z, s }; else { const r = 1.6 + s * .008, k = g.cars.find((v) => v !== c && Math.hypot(v.x - x, v.z - z) < 2 + s * .006 && Math.abs(v.mesh.position.y - y) < 2.6); if (k) { g.damageCar(k, 7); q = { x, y, z, s }; } else for (const b of [...g.brawlers, ...g.peds]) if (b.st !== 'down' && Math.hypot(b.x - x, b.z - z) < r && Math.abs(g.hgt(b.x, b.z) + 1 - y) < 2.2) { g.hitPerson(b, o.x, o.z, 26); q = { x, y, z, s }; break; } } }
+      q ??= { x: o.x + dx * 260, y: o.y + dy * 260, z: o.z + dz * 260 }; traza(o, q, [1, .85, .4]); fogonazo(o.x, o.y, o.z, .5); if (q.s) g.puff(g.sparkMat, q.x, q.y + .2, q.z, 2, { s0: .15, s1: .5, vy0: 1, vy1: 4, life: .35, spread: 2 }); if ((c.tac = (c.tac ?? 0) + 1) % 2) g.sfxShot(); if (c.tac % 14 === 0) g.crime(2);
+    },
     dispara() { const p = g.player; if (p.punchCd > 0 || g.S.over > 0) return false; if (p.car?.aire && window.__next.aereo?.dispara()) return true; if (window.__next.incendio?.moja()) return true; const A = W[g.S.eq]; if (A?.lanza && !p.ocupado) { lanza(); return true; } if (p.car && !p.car.isTruck && !p.ocupado) { if (A?.gun) desdeCoche(); return true; } return false; },
     /** Alguien te dispara desde de = {x,y,z}. punt: 0 a 1. */
     enemigo(de, punt = .5, dano = 7) {

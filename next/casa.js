@@ -1,5 +1,5 @@
 // Tu casa es la mansión: empiezas arriba, con el garaje lleno. Aquí están el catálogo de coches, las reformas y la piscina en la que se nada.
-import { Molde } from './molde.js';
+
 import { creaPuntos } from './humo.js';
 import { ESTILOS, REFORMAS, PISCINA, PISCINAS, PLAZAS } from './mansion.js';
 import { mejora } from './taller.js';
@@ -32,7 +32,7 @@ export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, s
   }
   // ---------- catálogo ----------
   const C = D.createElement('div'); C.id = 'nxCat'; C.className = 'ver gta'; C.setAttribute('role', 'dialog'); C.setAttribute('aria-label', 'Garaje'); D.body.append(C); let tab = 'mio', i = 0, muestra = null, lista = [];
-  const quitaMuestra = () => { if (muestra && !muestra.ownId) g.removeCar(muestra); muestra = null; };
+  const quitaMuestra = () => { const c = muestra; muestra = null; if (!c) return; if (!c.ownId || (c.garaje && lejos() > 220)) g.removeCar(c); else g.placeCar(c); }; // lo tuyo vuelve a donde estaba aparcado
   function ensena() {
     const id = lista[i]; quitaMuestra(); if (!id) return taller.expone(null); if (S.cars[id]) muestra = coche(id); else { const q = g.CARSHOP.find((o) => o.id === id), c = g.makeCar('civil', q.color); c.nxQ = [q.nx, q.color]; c.acc = q.acc; c.max = q.max; c.keep = c.noSteal = true; c.x = 4260; c.z = 3360; flota.vistela(c); muestra = c; }
     taller.expone(muestra, C); sonido.brum?.(muestra);
