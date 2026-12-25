@@ -18,7 +18,7 @@ export function creaObrador(g, op, comarca) {
   const lista = [], salas = []; let t = 0;
   /** solo: vuelve a dibujarlo sin repetir choques, suelos, puertas ni gente (para reformas). */
   function levanta(s, solo = false) {
-    s.hecho = true; let seco = solo; if (solo) { s.g.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); g.scene.remove(s.g); } const c = Math.cos(s.yaw), n = Math.sin(s.yaw), M = {}, Y0 = s.y ?? g.hgt(s.x, s.z), G = new T.Group(); G.name = 'sitio-' + s.id; s.g = G; if (!solo) s.gente = []; s.y = Y0; s.puesto ??= new Set();
+    s.hecho = true; let seco = solo; if (solo) { s.g.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); g.scene.remove(s.g); } const c = Math.cos(s.yaw), n = Math.sin(s.yaw), M = {}, Y0 = typeof s.y === 'function' ? s.y() : s.y ?? g.hgt(s.x, s.z), G = new T.Group(); G.name = 'sitio-' + s.id; s.g = G; if (!solo) s.gente = []; s.y = Y0; s.puesto ??= new Set();
     // local (x a la derecha, z al frente) → mundo
     const W = (x, z) => [s.x + x * c + z * n, s.z - x * n + z * c], mol = (k) => M[k] ??= new Molde();
     const k = { s, W, Y0, mol, Molde, ang: s.yaw, g: G, movil: [],
