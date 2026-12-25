@@ -90,7 +90,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
 
   /** Le pone carrocería a un coche del juego (o a uno de exposición). */
   function viste(c) {
-    const me = c.mesh, geo = me.geometry, cg = geo?.userData.cg, S = window.STREET; if (!S?.ready || (c.real && !c.police) || c.burnt || c.bike || c.isTruck) return;
+    const me = c.mesh, geo = me.geometry, cg = geo?.userData.cg, S = window.STREET; if (!S?.ready || (c.real && !c.police) || c.burnt || c.bike || c.isTruck || c.agua) return;
     let color, tipo, az; const is = S.list.findIndex((m) => m.geo === geo);
     if (c.police) { c.nxQ ??= [c.kind === 'gc' ? 'conquer' : 'riverside', '#f3f4f2']; tipo = 'civil'; az = 0; }
     else if (is >= 0) { tipo = c.vk ?? 'civil'; az = c.hueco ? Math.abs(Math.sin(c.x * 12.9 + c.z * 78.2) * 437.5) % 1 : Math.random(); color = CHAPAS[Math.floor((az * 97.31 % 1) * CHAPAS.length)]; }

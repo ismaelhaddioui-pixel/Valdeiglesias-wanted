@@ -120,11 +120,12 @@ for (ax, az), (bx, bz) in principal:
 m = np.asarray(cam.filter(ImageFilter.GaussianBlur(1.2))) / 255.; z2 = zs * (1 - m) + suave(zs, 6) * m
 # el fondo del embalse: el modelo del IGN trae la lámina de agua, aquí se excava hasta 16 m
 S = 4; im = Image.new('L', (NX * S, NZ * S), 0); dr = ImageDraw.Draw(im); dr.polygon([((x - X0) / DX * S, (y - Z0) / DX * S) for x, y in SJ], fill=255)
-lam = np.asarray(im.resize((NX, NZ), Image.BOX)) / 255.; mojado = (z2 < AGUA + 1.2) & (lam > .3)
+lam = np.asarray(im.resize((NX, NZ), Image.BOX)) / 255.; mojado = (z2 < AGUA + 9) & (lam > .3)
 prof = np.zeros_like(z2); q = mojado.copy(); n = 0
 while q.any() and n < 9:
     n += 1; prof += q * 2.6; p = np.pad(q, 1); q = q & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
 z2 = np.where(mojado, np.minimum(z2, AGUA + .6) - prof, z2); z2 = np.where(mojado, suave(z2), z2)
+z2 = np.where(mojado & (lam > .5), np.minimum(z2, AGUA - 1.7), z2)  # los brazos estrechos también se navegan
 np.round(z2 * 10).astype('<i2').tofile(SAL + '/alturas.bin'); print('agua', mojado.sum() * DX * DX / 1e6, 'km²')
 def alt(x, y): f, c = (y - Z0) / DX, (x - X0) / DX; i, j = min(NZ - 2, max(0, int(f))), min(NX - 2, max(0, int(c))); u, v = f - i, c - j; return (z2[i, j] * (1 - v) + z2[i, j + 1] * v) * (1 - u) + (z2[i + 1, j] * (1 - v) + z2[i + 1, j + 1] * v) * u
 

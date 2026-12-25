@@ -11,8 +11,11 @@ export function creaComarca(g, op, u) {
 
   // ---- pisos: muelles, puentes y tablas por los que se anda (rectángulos con su altura, y con cuesta si hace falta) ----
   const kP = (x, z) => Math.floor(x / 40) * 4096 + Math.floor(z / 40);
+  // máscara del embalse a 8 m: dentro se flota o se nada; aguas abajo de la presa el valle queda más bajo y no es agua
+  const LA = { x: C.foto[0], z: C.foto[1], n: Math.ceil(C.foto[2] / 8), m: Math.ceil(C.foto[3] / 8) }, LM = new Uint8Array(LA.n * LA.m); { const L = C.lago; for (let j = 0; j < LA.m; j++) { const z = LA.z + (j + .5) * 8, X = []; for (let i = 0; i + 3 < L.length; i += 2) { const a = L[i + 1], b = L[i + 3]; if ((a > z) !== (b > z)) X.push(L[i] + (z - a) / (b - a) * (L[i + 2] - L[i])); } X.sort((a, b) => a - b); for (let k = 0; k + 1 < X.length; k += 2) LM.fill(1, j * LA.n + Math.max(0, Math.round((X[k] - LA.x) / 8)), j * LA.n + Math.min(LA.n, Math.round((X[k + 1] - LA.x) / 8))); } }
+  const enLago = C.enLago = (x, z) => { const i = Math.floor((x - LA.x) / 8), j = Math.floor((z - LA.z) / 8); return i >= 0 && j >= 0 && i < LA.n && j < LA.m && LM[j * LA.n + i] === 1; };
   let liso = false;
-  C.piso = (x, z, y) => { if (liso) return y; const L = P.get(kP(x, z)); if (!L) return y; for (const p of L) { const a = x - p.x, b = z - p.z, l = a * p.c + b * p.s, w = -a * p.s + b * p.c; if (Math.abs(l) < p.hl && Math.abs(w) < p.hw) { const h = p.y + p.k * l; if (h > y && (!p.si || p.si(y))) y = h; } } return y; };
+  C.piso = (x, z, y) => { if (liso) return y; if (y < AG && enLago(x, z)) y = g.player?.car?.agua ? AG - .3 : Math.max(y, AG - 1.15); const L = P.get(kP(x, z)); if (!L) return y; for (const p of L) { const a = x - p.x, b = z - p.z, l = a * p.c + b * p.s, w = -a * p.s + b * p.c; if (Math.abs(l) < p.hl && Math.abs(w) < p.hw) { const h = p.y + p.k * l; if (h > y && (!p.si || p.si(y))) y = h; } } return y; };
   C.llano = (x, z) => { liso = true; const y = g.hgt(x, z); liso = false; return y; };
   /** Un piso de A a B con anchura: { ax, az, ay, bx, bz, by, ancho }. */
   function piso(ax, az, ay, bx, bz, by, ancho, si) {
@@ -59,7 +62,7 @@ export function creaComarca(g, op, u) {
 #include <opaque_fragment>`); }; agua.customProgramCacheKey = () => 'nx-agua';
     lamina(C.lago, AG, 'pantano'); lamina(C.picadas, -146, 'picadas');
   }
-  const hondo = (x, z, m = .6) => C.llano(x, z) < AG - m; // ¿hay agua de sobra para flotar?
+  const hondo = (x, z, m = .6) => enLago(x, z) && C.llano(x, z) < AG - m; // ¿hay agua de sobra para flotar?
 
   // ---- presa, muro y embarcaderos ----
   const caja = (L, x, y, z, hx, hy, hz, ry, c) => { const G = new T.BoxGeometry(hx * 2, hy * 2, hz * 2).rotateY(ry).translate(x, y, z), n = G.attributes.position.count, k = new Float32Array(n * 3), q = new T.Color(c); for (let i = 0; i < n; i++) k.set([q.r, q.g, q.b], i * 3); G.setAttribute('color', new T.BufferAttribute(k, 3)); G.deleteAttribute('uv'); L.push(G.toNonIndexed()); };
@@ -97,7 +100,7 @@ export function creaComarca(g, op, u) {
     function malla(e, L) { const m = new T.InstancedMesh(e.G, e.m, L.length); L.forEach(([a, k], i) => { m.setMatrixAt(i, a); if (e.color) m.setColorAt(i, k); }); m.computeBoundingSphere(); m.layers.disableAll(); m.matrixAutoUpdate = false; e.L.push(m); return m; }
     function planta(i, j) {
       const pi = [], en = [], tr = [], ts = [], dens = op.directo ? 130 : 250;
-      for (let k = 0; k < dens; k++) { const x = (i + az(i, j, k)) * CE, z = (j + az(j, i, k + .37)) * CE, d = copa(x, z); if (Math.max(Math.abs(x), Math.abs(z)) < 1800 || az(i, k, j) > d * 1.5 - .12 || d < .12) continue; const y = C.llano(x, z); if (y < AG + 1.2 || g.roadHitEx(x, z, 3) || C.pista(x, z) < 1.4 || api.tapa?.(x, z)) continue;
+      for (let k = 0; k < dens; k++) { const x = (i + az(i, j, k)) * CE, z = (j + az(j, i, k + .37)) * CE, d = copa(x, z); if (Math.max(Math.abs(x), Math.abs(z)) < 1800 || az(i, k, j) > d * 1.5 - .12 || d < .12) continue; const y = C.llano(x, z); if ((y < AG + 1.2 && (enLago(x, z) || enLago(x + 14, z) || enLago(x - 14, z) || enLago(x, z + 14) || enLago(x, z - 14))) || g.roadHitEx(x, z, 3) || C.pista(x, z) < 1.4 || api.tapa?.(x, z)) continue;
         const pino = az(k, i, j + 3) < (z < -1500 || d > .55 ? .82 : .3), s = pino ? 2.2 + az(k, j, 1) * 1.9 : 1.6 + az(k, j, 2) * 1.7, th = pino ? 4 + az(j, k, 3) * 4.2 : 1.5, r = az(k, 5, i) * 3, l = .82 + az(k, i, 7) * .3;
         tr.push([M.compose(V.set(x, y + th / 2, z), Qt.identity(), S3.set(1.15, th, 1.15)).clone(), null]); (pino ? pi : en).push([M.compose(V.set(x, pino ? y + th + .5 : y + th + s * .7, z), Qt.setFromAxisAngle(Y, r), S3.set(s, pino ? s : s * .82, s)).clone(), c.set(pino ? '#4e6b35' : '#5b6b3c').multiplyScalar(l).clone()]);
         ts.push({ x, y, z, k: pino ? 2 : 0, h: (th + s * (pino ? .9 : 1.7)) * 1.05, r, it: tr.length - 1, ic: (pino ? pi : en).length - 1 }); }
@@ -115,7 +118,7 @@ export function creaComarca(g, op, u) {
 
   function mapa() { const M = g.mapa, x = M?.img?.getContext?.('2d'); if (!x) return; const X = (a) => (a - M.bounds.ox) * M.MS, Z = (a) => (a - M.bounds.oz) * M.MS; x.save(); x.globalCompositeOperation = 'destination-over'; x.lineCap = 'round'; for (const [t, , p] of C.pistas) { x.strokeStyle = t ? 'rgba(196,164,112,.3)' : 'rgba(214,176,112,.55)'; x.lineWidth = t ? .7 : 1.2; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(X(p[i]), Z(p[i + 1])); x.stroke(); } x.restore(); }
   const api = {
-    on: true, tapa: null, losas, piso, hondo, nivel: AG, muelles, caja, junta, matC, C,
+    on: true, tapa: null, losas, piso, hondo, enLago, nivel: AG, muelles, caja, junta, matC, C,
     prepara() {
       if (listo) return true; const o = g.scene.children.find((q) => q.geometry?.parameters?.width === LADO && q.geometry.type === 'PlaneGeometry' && q.geometry.attributes.color); if (!o) return false; mat = o.material; s = LADO / o.geometry.parameters.widthSegments; tierra = new T.Group(); tierra.name = 'comarca'; g.scene.add(tierra);
       haceAgua(); presa(); muelle(6720, -880, 'muro', 'Embarcadero de El Muro'); muelle(4470, -2160, 'nautico', 'Club náutico de San Ramón'); muelle(1546, -4880, 'nueva', 'Playa de la Virgen de la Nueva'); muelle(6050, -2950, 'norte', 'Cala del Yelmo'); muelle(7180, -2500, 'cofio', 'Boca del Cofio'); mapa(); listo = true; return true;
