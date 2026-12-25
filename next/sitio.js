@@ -12,7 +12,7 @@ export function creaObrador(g, op, comarca) {
     s.hecho = true; const c = Math.cos(s.yaw), n = Math.sin(s.yaw), M = {}, Y0 = s.y ?? g.hgt(s.x, s.z), G = new T.Group(); G.name = 'sitio-' + s.id; s.g = G; s.gente = []; s.y = Y0;
     // local (x a la derecha, z al frente) → mundo
     const W = (x, z) => [s.x + x * c + z * n, s.z - x * n + z * c], mol = (k) => M[k] ??= new Molde();
-    const k = { s, W, Y0, mol, ang: s.yaw, g: G, movil: [],
+    const k = { s, W, Y0, mol, Molde, ang: s.yaw, g: G, movil: [],
       /** Caja: material, centro abajo, medidas, color; o.ch = choca, o.piso = se pisa por encima, o.ry = giro. */
       caja(m, x, y, z, w, h, d, col, o = {}) { mol(m).caja(x, y, z, w, h, d, col, o.ry || 0, o.rx || 0, o.rz || 0); if (o.ch !== false && (o.ch || h > .5)) k.muro(x, z, w, d, y + h, o.ry); if (o.piso) k.suelo(x, y + h, z, w, d, o.ry); return k; },
       muro(x, z, w, d, alto = 50, ry = 0) { const [X, Z] = W(x, z), a = s.yaw + ry, b = { x: X, z: Z, hw: w / 2, hd: d / 2, c: Math.cos(a), s: -Math.sin(a), top: Y0 + alto - .25, nx: 1 }, r = Math.hypot(b.hw, b.hd); g.bGrid.add(X - r, Z - r, X + r, Z + r, b); return k; },
@@ -41,6 +41,8 @@ export function creaObrador(g, op, comarca) {
       for (const [x, z, a, b] of [[0, -d / 2 - .2, w, .4], [0, d / 2 + .2, w, .4], [-w / 2 - .2, 0, .4, d], [w / 2 + .2, 0, .4, d]]) k.muro(x, z, a, b, 6);
       const plat = g.addPlat({ x: s.ox, z: s.oz, hw: w / 2, hd: d / 2, y0: y, clamp: true }); g.ROOMS[s.id] = { id: s.id, ox: s.ox, oz: s.oz, w, d, plat, spawn: { x: s.ox + (s.sx ?? 0), z: s.oz + (s.sz ?? d / 2 - 2) } }; if (g.ROOM_NAMES) g.ROOM_NAMES[s.id] = s.n; salas.push(s); return s;
     },
+    /** En nuestras salas las paredes son de verdad: la cámara se queda siempre del lado de dentro. */
+    encuadra(cam) { const s = salas.find((q) => q.ve); if (!s) return false; const p = g.player, c = cam.position, y = p.y + 1.5; let k = 1; for (const [a, b, m] of [[c.x - s.ox, p.x - s.ox, s.w / 2 - .5], [c.z - s.oz, p.z - s.oz, s.d / 2 - .5]]) if (Math.abs(a) > m && Math.abs(a - b) > .01) k = Math.min(k, Math.max(.12, (Math.sign(a) * m - b) / (a - b))); if (k < 1) { c.set(p.x + (c.x - p.x) * k, y + (c.y - y) * k + (1 - k) * .5, p.z + (c.z - p.z) * k); cam.lookAt(p.x, y, p.z); cam.updateMatrixWorld(); } return true; },
     /** Puerta dentro de una sala; a = [x, z] de la calle a la que lleva (o nada: por donde se entró). */
     salida(s, x, z, label, a) { g.DOORS.push({ room: s.id, x: s.ox + x, z: s.oz + z, r: 1.9, label, short: 'SALIR', act: () => { if (a) g.S.ret = typeof a === 'function' ? a() : { x: a[0], z: a[1] }; g.exitRoom(); } }); },
     antes(dt, noche) {

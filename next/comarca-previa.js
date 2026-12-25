@@ -3,7 +3,7 @@
 (function () {
   if (/[?&]comarca=0/.test(location.search)) return;
   // Obra inventada del juego sobre el mapa real: explanadas [x, z, medio ancho, medio fondo, altura, talud] y accesos nuevos
-  const EXPL = { central: [3340, 300, 235, 150, -71, 70], pista: [2900, -1270, 460, 42, 4, 80], base: [2900, -1165, 200, 66, 4, 70], finca: [-1400, 165, 165, 105, 13, 45], romeria: [1072, -4372, 34, 16, -28.4, 16], mansion: [490, 1690, 62, 52, 131, 40] };
+  const EXPL = { central: [3340, 300, 235, 150, -71, 70], pista: [2900, -1270, 460, 42, 4, 80], base: [2900, -1165, 200, 66, 4, 70], finca: [-1400, 165, 165, 105, 13, 45], romeria: [1072, -4372, 34, 16, -28.4, 16], mansion: [490, 1690, 62, 52, 131, 40], monasterio: [6502, -396, 45, 36, -118, 18] };
   const VIAS = [['service', 'Acceso a la central', [3320, 598, 3322, 540, 3330, 452]], ['service', 'Camino de la base aérea', [3108, 300, 3040, 262, 2900, 180, 2740, 80, 2590, -20, 2440, -110, 2330, -220, 2270, -340, 2260, -460, 2300, -590, 2390, -720, 2500, -850, 2590, -970, 2660, -1060, 2690, -1102]],
     ['service', 'Camino de la finca', [-1383, -129.8, -1392, -90, -1400, 58]], ['service', 'Subida a la mansión', [-216.8, 1370.1, -150, 1420, -60, 1475, 40, 1535, 140, 1590, 240, 1632, 340, 1662, 428, 1682]]];
   const suave = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };

@@ -30,6 +30,8 @@ export function creaGente(g, op, img) {
     if (tactil) return new T.MeshLambertMaterial({ map, alphaTest: fino ? .4 : 0, side: fino ? T.DoubleSide : T.FrontSide });
     return new T.MeshStandardMaterial({ map, normalMap: con ? textura(`${n}-${tipo}`, 'n', false) : null, roughness: tipo === 'head' ? .58 : tipo === 'body' ? .82 : .6, metalness: 0, envMapIntensity: .8, alphaTest: fino ? .4 : 0, side: fino ? T.DoubleSide : T.FrontSide });
   }
+  // los de la cripta: la misma ropa, pero con años de tierra encima y la piel sin sangre
+  const verdes = new Map(), difunto = (m) => { if (!verdes.has(m)) { const c = m.clone(); c.color.set('#7f9168'); c.emissive?.set('#0c1408'); verdes.set(m, c); } return verdes.get(m); };
   function modelo(n) {
     if (M[n] || pend.has(n)) return M[n]; pend.add(n);
     cargador.load(`${DIR}${n}.glb`, (glb) => {
@@ -59,7 +61,7 @@ export function creaGente(g, op, img) {
   const quiere = (gr) => op.vecinos && (op.heroe || gr !== g.player.g);
   function viste(gr) {
     const ud = gr.userData, sk = ud.sk, n = gr === g.player.g || ud.heroe ? HEROE : elige(ud), m = modelo(n); if (!m) return;
-    const root = T.SkeletonUtils.clone(m.root), bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = true; o.boundingSphere = BOLA; } });
+    const root = T.SkeletonUtils.clone(m.root), bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = true; o.boundingSphere = BOLA; if (ud.muerto) o.material = difunto(o.material); } });
     const mixer = new T.AnimationMixer(root), act = {}; for (const n of ['Idle', 'Walk', 'Jog', 'Punch_Right', 'Sit', 'Drive']) { act[n] = mixer.clipAction(m.porNombre[n]); act[n].play(); act[n].weight = 0; } // el resto se prepara la primera vez que hace falta
     act.Idle.weight = 1; mixer.update(0);
     if (sk.root) { gr.remove(sk.root); sk.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }

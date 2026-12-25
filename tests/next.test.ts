@@ -1,6 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error módulo de JavaScript sin tipos: lo usa el navegador tal cual
+import { multi, puntosDe } from '../next/deriva.js';
+// @ts-expect-error módulo de JavaScript sin tipos
+import { presupuesto } from '../next/mecanico.js';
+// @ts-expect-error módulo de JavaScript sin tipos
+import { enOrden, esHalloween, oleada, SELLOS } from '../next/muertos.js';
+// @ts-expect-error módulo de JavaScript sin tipos
 import { P, conduce, creaCuerpo, inercia, muelle, mueveCuerpo } from '../next/fisica.js';
 
 // @ts-expect-error módulo de JavaScript sin tipos
@@ -186,4 +192,14 @@ describe('rendimiento, sonido y calle', () => {
     expect(n.length).toBeGreaterThan(20); let kb = 0; for (const k of n) { const f = `next/sonido/${k}.mp3`; expect(existsSync(f), f).toBe(true); kb += readFileSync(f).length / 1024; } expect(kb).toBeLessThan(2000);
     for (const k of ['paseo1', 'paseo2']) expect(existsSync(`next/sonido/${k}.mp3`)).toBe(true);
   });
+  it('derrapar recto no puntúa, y cuanto más cruzado y rápido, más', () => {
+    expect(puntosDe(.05, 20, 'asfalto')).toBe(0); expect(puntosDe(.6, 3, 'asfalto')).toBe(0); expect(puntosDe(.8, 20, 'asfalto')).toBeGreaterThan(puntosDe(.4, 20, 'asfalto')); expect(puntosDe(.5, 20, 'pista')).toBeGreaterThan(puntosDe(.5, 20, 'monte'));
+    expect(multi(0)).toBe(1); expect(multi(99)).toBe(5);
+  });
+  it('la tumba solo se abre con los sellos en su orden y las oleadas crecen sin desmadrarse', () => {
+    expect(SELLOS).toHaveLength(4); expect(enOrden([0, 1, 2, 3])).toBe(true); expect(enOrden([1, 0, 2, 3])).toBe(false); expect(enOrden([0, 1])).toBe(false);
+    for (let n = 1; n < 40; n++) { expect(oleada(n + 1).n).toBeGreaterThanOrEqual(oleada(n).n); expect(oleada(n).n).toBeLessThanOrEqual(24); expect(oleada(n).hp).toBeLessThanOrEqual(260); }
+    expect(esHalloween(new Date(2026, 9, 31))).toBe(true); expect(esHalloween(new Date(2026, 11, 25))).toBe(false);
+  });
+  it('el mecánico cobra por lo roto que esté y la grúa va aparte', () => { expect(presupuesto(100)).toBe(0); expect(presupuesto(40)).toBe(300); expect(presupuesto(40, true)).toBe(450); expect(presupuesto(-20)).toBe(500); });
 });
