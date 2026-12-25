@@ -9,7 +9,7 @@ export function creaCoches(g, op) {
   let lim = 0;
 
   function abolla(car, e, dx, dz, golpe) {
-    const m = car.mesh; if (!m.geometry?.attributes.position || car.bike || car.agua || car.aire) return;
+    const m = car.mesh; if (!m.geometry?.attributes.position || car.bike || car.agua || car.aire || car.tren) return;
     if (e.geo !== m.geometry) {
       e.geo?.dispose(); e.orig = m.geometry; const geo = e.orig.clone(), p = e.orig.attributes.position, n = e.orig.attributes.normal;
       // los modelos vienen comprimidos: posiciones y normales se pasan a números normales para poder moverlas
@@ -47,7 +47,7 @@ export function creaCoches(g, op) {
         if (e.geo && ((car.hp >= 100 && e.hp < 100) || m.geometry !== e.geo)) { if (m.geometry === e.geo) m.geometry = e.orig; e.geo.dispose(); e.geo = null; } // taller, o el juego le ha cambiado el modelo
         e.hp = car.hp;
         const ax = limita((car.vx - e.vx) / dt, -22, 22), az = limita((car.vz - e.vz) / dt, -22, 22); e.vx = car.vx; e.vz = car.vz;
-        if (!op.peso || lejos || car.bike || car.agua || car.aire || !m.visible) continue;
+        if (!op.peso || lejos || car.bike || car.agua || car.aire || car.tren || !m.visible) continue;
         const s = 1 - Math.exp(-12 * dt); e.al += (-ax * f1 + az * f0 - e.al) * s; e.af += (ax * f0 + az * f1 - e.af) * s;
         const vy = limita((m.position.y - e.y) / dt, -8, 8), ay = limita(vy - e.vy, -3, 3); e.vy = vy; e.y = m.position.y;
         const k = car.isTruck ? .6 : 1;

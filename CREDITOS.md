@@ -127,6 +127,7 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
   - «Gourami - Luxury Saloon», de ministephen (en el juego, Gourami L): https://sketchfab.com/3d-models/bf29aca039c447ab913608e3f6818875
   - «SHC MC Free Promotion Car», de denniswoo1993 (en el juego, Baviera S2 y Baviera S3): https://sketchfab.com/3d-models/cfaabdec76a74b68a48ba5657b6d9aee
   - «Lowpoly Generic SUV», de mk2design (en el juego, Baviera XT): https://sketchfab.com/3d-models/edc994ad28ed438cb365c0e0389ac177
+  - «Lowpoly Car Mercedes G-Class Lookalike», de DemuriaGT (en el juego, Titán G63): https://sketchfab.com/3d-models/aa1a732d4fdc44e0a20cee312a929d77
   - «2006 Subaru Impreza WRX STI», de iammoney45 (en el juego, Pléyade STR): https://sketchfab.com/3d-models/d2a7a11fec074476a797fec81ac4b0e8
   - «Volkswagen Golf GTI», de giuffridamassimino (en el juego, Pádel GTR): https://sketchfab.com/3d-models/d576cd566ab74a37bfb4168c5348c21a
   - «Nissan Skyline R34 GT-R», de Lexyc16 (en el juego, Horizonte R4): https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c

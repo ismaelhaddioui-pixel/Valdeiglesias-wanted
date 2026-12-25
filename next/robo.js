@@ -65,7 +65,7 @@ export function creaRobo(g, op, flota) {
   const acc = (n, v, x) => { const u = g.player.g.userData; if (u.accion?.n !== n || x?.otra) u.accion = { n, v, t: 0, queda: true, ...x }; }, mira = (yaw, v, dt) => { g.player.yaw += gira(g.player.yaw, yaw) * Math.min(1, dt * v); };
   const puerta = (F, lado, v) => { if (F) { if (lado > 0) F.pue = v; else F.pueD = v; } };
   function sube(c, fin) {
-    if (c.agua || c.aire) return false; // a la lancha se salta directamente
+    if (c.agua || c.aire || c.tren) return false; // a la lancha se salta directamente
     const p = g.player; if (!op.flota || sub || !p.g.visible) return false; const m = mide(c), [lx, lz] = alCoche(c, p.x, p.z), F = c.nxF, dos = !F || F.e.derecha !== false;
     const r = ruta(lx, lz, m.an, m.la, m.sit, libre(c), c.bike || dos ? [1, -1] : [1]); c.vx = c.vz = 0; if (c.mode !== 'parked') c.mode = 'parked'; p.ocupado = true; p.vx = p.vz = 0; baja = null;
     sub = { c, fin, m, R: r?.puntos, lado: r?.lado ?? 1, i: 0, t: 0, tope: 0, fase: r ? 'va' : 'negro', nivel: cierre(c), robado: false, atasco: 0 }; return true;
@@ -106,7 +106,7 @@ export function creaRobo(g, op, flota) {
 
   // ---- bajar ----
   function sale(c, lado) {
-    if (!op.flota || c.agua || c.aire) return; const p = g.player, m = mide(c), ok = libre(c), x = m.an / 2 + .5, dos = c.bike || !c.nxF || c.nxF.e.derecha !== false, L = lado ?? (ok(x, m.sit) || !dos || !ok(-x, m.sit) ? 1 : -1);
+    if (!op.flota || c.agua || c.aire || c.tren) return; const p = g.player, m = mide(c), ok = libre(c), x = m.an / 2 + .5, dos = c.bike || !c.nxF || c.nxF.e.derecha !== false, L = lado ?? (ok(x, m.sit) || !dos || !ok(-x, m.sit) ? 1 : -1);
     const [ax, az] = alMundo(c, c.bike ? 0 : m.an * .21 * L, m.sit - .15), [bx, bz] = alMundo(c, x * L, m.sit); pt.x = bx; pt.z = bz; g.collideCircle(pt, .3, 0);
     baja = { c, L, t: 0, a: [ax, az], b: [pt.x, pt.z], son: 0 }; p.x = ax; p.z = az; p.yaw = c.yaw; p.vx = p.vz = 0; p.ocupado = true; p.g.userData.accion = c.bike ? { n: 'SaltoCae', v: 1.2 } : { n: 'Levantarse', v: 1.7, t: .2, queda: true };
   }

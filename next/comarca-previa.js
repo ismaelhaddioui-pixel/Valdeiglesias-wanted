@@ -17,9 +17,12 @@
   }
   const des = (q) => { const p = q.slice(); for (let i = 2; i < p.length; i++) p[i] += p[i - 2]; return p; };
   const baja = async (u, que) => { for (let i = 0; ; i++) try { const r = await fetch(u, i ? { cache: 'reload' } : undefined); if (!r.ok) throw new Error(r.status); return await r[que](); } catch (e) { if (i > 1) throw e; await new Promise((s) => setTimeout(s, 800 * (i + 1))); } };
-  window.__comarca = Promise.all([baja('next/comarca/datos.json', 'json'), baja('next/comarca/alturas.bin', 'arrayBuffer')]).then(([d, b]) => {
+  window.__comarca = Promise.all([baja('next/comarca/datos.json', 'json'), baja('next/comarca/alturas.bin', 'arrayBuffer'), import('./via.js')]).then(([d, b, M]) => {
     const n = d.elev.nx * d.elev.nz, h = Float32Array.from(new Int16Array(b, 0, n), (v) => v / 10), copa = new Uint8Array(b, n * 2); if (copa.length !== n) throw new Error('relieve incompleto');
     const E = { ...d.elev, h, base: 0 }; allana(E); for (const [x, z, w, e] of Object.values(EXPL)) for (let j = Math.ceil((z - e - 12 - E.z0) / 25); j <= (z + e + 12 - E.z0) / 25; j++) for (let i = Math.ceil((x - w - 12 - E.x0) / 25); i <= (x + w + 12 - E.x0) / 25; i++) copa[j * E.nx + i] = 0;
-    return { ...d, copa, allana, expl: EXPL, elev: E, calles: [...d.calles.map(([t, n, p]) => [t, n, des(p).map((v) => v / 10)]), ...VIAS], pistas: d.pistas.map(([t, n, p]) => [t, n, des(p)]), lago: des(d.lago), picadas: des(d.picadas) };
+    const alt = (x, z) => { const fx = (x - E.x0) / 25, fz = (z - E.z0) / 25, i = Math.max(0, Math.min(E.nx - 2, fx | 0)), j = Math.max(0, Math.min(E.nz - 2, fz | 0)), u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fz - j)), k = j * E.nx + i; return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + E.nx] * (1 - u) + h[k + E.nx + 1] * u) * v; };
+    const via = M.creaVia(alt), S = new Map(); for (let q = 0; q < via.n; q += 2) if (via.x[q] > 965 && !via.tunel[q]) for (let j = Math.floor((via.z[q] - 60 - E.z0) / 25); j <= (via.z[q] + 60 - E.z0) / 25; j++) for (let i = Math.floor((via.x[q] - 60 - E.x0) / 25); i <= (via.x[q] + 60 - E.x0) / 25; i++) { if (i < 0 || j < 0 || i >= E.nx || j >= E.nz) continue; const k = j * E.nx + i, r = Math.hypot(E.x0 + i * 25 - via.x[q], E.z0 + j * 25 - via.z[q]), y = via.y[q] - .55; if (r < 20) copa[k] = 0; const tope = y + Math.max(0, r - 17) * .95; if (tope < (S.get(k) ?? 1e9)) S.set(k, tope); if (r < 19 && h[k] < y && y - h[k] < 2.2 && y > d.agua + 1) S.set(k, y + 1e4); }
+    for (const [k, y] of S) h[k] = y > 5000 ? y - 1e4 : Math.min(h[k], y); // trinchera y terraplén
+    return { ...d, copa, via, allana, expl: EXPL, elev: E, calles: [...d.calles.map(([t, n, p]) => [t, n, des(p).map((v) => v / 10)]), ...VIAS], pistas: d.pistas.map(([t, n, p]) => [t, n, des(p)]), lago: des(d.lago), picadas: des(d.picadas) };
   }).catch((e) => { console.warn('Next: sin la comarca, se queda el mapa corto:', e.message); return null; });
 })();

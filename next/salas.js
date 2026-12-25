@@ -5,7 +5,7 @@ import { DE_SERIE, PIEZAS } from './taller.js';
 import { PREMIOS } from './progreso.js';
 const CLAVE = 'vw_sala', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CAMPOS = ['pint', 'acab', 'vin', 'vcol', 'llanta', 'talla', 'via', 'caida', 'alto', 'aler', 'kit', 'cris', 'neon', 'placa'];
 /** Sitios para quedar o para salir y llegar en una carrera. */
-export const SITIOS = [['iglesia', 'Plaza de la Iglesia'], ['castillo', 'El castillo'], ['toros', 'Plaza de toros'], ['estacion', 'La estación'], ['piscina', 'La piscina'], ['supeco', 'El Supeco'], ['conchas', 'Las Conchas'], ['cristo', 'Ermita del Cristo'], ['sangre', 'Ermita de la Sangre'], ['rastra', 'La Rastraera'], ['lanchas', 'Las Lanchas'], ['guarro', 'Canto el Guarro'], ['pantano', 'El pantano']];
+export const SITIOS = [['iglesia', 'Plaza de la Iglesia'], ['castillo', 'El castillo'], ['toros', 'Plaza de toros'], ['estacion', 'La estación'], ['piscina', 'La piscina'], ['supeco', 'El Supeco'], ['conchas', 'Las Conchas'], ['cristo', 'Ermita del Cristo'], ['sangre', 'Ermita de la Sangre'], ['rastra', 'La Rastraera'], ['lanchas', 'Las Lanchas'], ['guarro', 'Canto el Guarro'], ['pantano', 'El pantano'], ['cubil', 'El Cubil · garaje'], ['mansion', 'La mansión'], ['rave', 'La rave'], ['romeria', 'La romería']];
 export const nombreSitio = (k) => SITIOS.find((s) => s[0] === k)?.[1] ?? k;
 export const codigoNuevo = (azar = Math.random) => Array.from({ length: 6 }, () => LETRAS[Math.floor(azar() * LETRAS.length)]).join('');
 /** Lo que teclea la gente: minúsculas, espacios, guiones, la O por el cero… Devuelve el código o null. */

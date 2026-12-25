@@ -12,7 +12,7 @@ import sharp from 'sharp';
 
 const DE = process.argv[2], SOLO = process.argv[3], A = 'next/coches/';
 // largo real aproximado en metros de cada tipo de coche
-const LARGO = { ace: 4.0, asti: 3.9, compact: 2.7, conquer: 4.6, furgon: 4.6, kiri10: 4.45, kiri86: 4.35, lasley: 3.1, lct: 5.6, libeccio: 4.05, milano: 3.8, riverside: 4.7, roadster: 3.8, saba: 4.45, sigil: 4.4, urban: 4.3, gourami: 5.3, bav3: 4.75, bav2: 4.72, suvx: 4.9, eugene: 4.35, bokaroo: 4.3, lifted: 4.9, exter: 4.55, pleya: 4.46, padel: 4.22, horiz: 4.6 };
+const LARGO = { ace: 4.0, asti: 3.9, compact: 2.7, conquer: 4.6, furgon: 4.6, kiri10: 4.45, kiri86: 4.35, lasley: 3.1, lct: 5.6, libeccio: 4.05, milano: 3.8, riverside: 4.7, roadster: 3.8, saba: 4.45, sigil: 4.4, urban: 4.3, gourami: 5.3, bav3: 4.75, bav2: 4.72, suvx: 4.9, titan: 4.85, eugene: 4.35, bokaroo: 4.3, lifted: 4.9, exter: 4.55, pleya: 4.46, padel: 4.22, horiz: 4.6 };
 // Los de otros autores no traen piezas con nombre: aquí se dice qué es cada material, hacia dónde mira y si hay que cortarle las puertas.
 const OTROS = {
   gourami: { frente: -1, corta: 1.12, quita: /^(Logo|NumberPlate|Background|Floor)/, m: [[/^Paint/, 'body', 'body'], [/^Glass$/, 'glass', 'window'], [/^LightGlass|IndicatorLED|^material$/, 'light glass', 'headlight'], [/^Rear/, 'light glass', 'taillight'], [/^(Tire|SilverWheel|BlackWheel)/, 'goma', 'wheel']] },
@@ -20,6 +20,8 @@ const OTROS = {
   suvx: { frente: 1, corta: 1.08, quita: /^Shadow/, m: [[/^Body/, 'body', 'body'], [/^Glass/, 'glass', 'window'], [/^Interior/, 'interior', 'interior']] },
   exter: { frente: -1, corta: 1.25, m: [[/^body/, 'body', 'body'], [/^glass/, 'glass', 'window'], [/^(tire|material)$/, 'goma', 'wheel'], [/^brakes/, 'metal', 'brakedisk']] },
   pleya: { frente: 1, corta: 1.05, m: [[/^CarPaint/, 'body', 'body'], [/^(Glass|BlackGlass)/, 'glass', 'window'], [/^Headlight|^TurnSignal/, 'light glass', 'headlight'], [/^Taillight/, 'light glass', 'taillight'], [/^(Gold|Tire)/, 'goma', 'wheel']] },
+  // de un solo material con paleta de colores: «lee» lo separa por color (nm = c + color)
+  titan: { frente: 1, corta: 1.2, paleta: true, donde: (p, c) => { const k = p.nm; return p.n === 'wheel' ? ['goma', 'wheel'] : k === 'c8ec6e2' ? ['glass', 'window'] : k === 'cab3a1d' ? ['light glass', 'taillight'] : k === 'cf5f5f5' && c[2] > 1.6 && Math.abs(c[0]) > .45 ? ['light glass', 'headlight'] : k === 'c1f1f1f' ? ['body', 'body'] : null; }, m: [] },
   // vienen con las ruedas soldadas a otras piezas: se sacan por su sitio [z, y, radio, x de dentro], ya en metros
   padel: { frente: 1, corta: 1.2, quita: /^(golf_|vw_|edge_|material$)/, ruedas: [1.21, -1.364, .335, .6], medio: 8200, vuelve: true, donde: (p, c) => p.nm !== 'Charcoal' && Math.abs(c[0]) < .13 && c[2] > 1.9 && c[1] > .55 && c[1] < .86 ? ['negro', 'plastico'] /* el emblema, tapado */ : p.nm !== 'Charcoal' && Math.abs(c[0]) < .13 && c[2] < -1.7 && c[1] > .6 && c[1] < 1.02 ? ['body', 'body'] : /^Charcoal$/.test(p.nm) && c[1] > .84 && Math.abs(c[2]) < 1.9 ? ['glass', 'window'] : null, m: [[/^material_5$/, 'body', 'body'], [/^WhiteSmoke/, 'light glass', 'headlight'], [/^Red_Glass/, 'light glass', 'taillight']] },
   horiz: { frente: 1, corta: 1.3, medio: 5200, quita: /^Material\.(008|032|015)$/, ruedas: [1.376, -1.282, .345, .55], empuja: true, m: [[/^Material\.009$/, 'light glass', 'taillight'], [/^Material\.001$/, 'body', 'body'], [/^Material\.006$/, 'glass', 'window'], [/^Material$/, 'light glass', 'headlight'], [/^Material\.01[012]$/, 'goma', 'wheel']] },
@@ -51,7 +53,11 @@ async function lee(n) {
       P.push({ n: nodo.getName(), nm, f: mat.getBaseColorFactor(), im: mat.getBaseColorTexture()?.getImage() ?? null, mezcla: mat.getAlphaMode() === 'BLEND', t });
     }
   }
-  return P;
+  return OTROS[n]?.paleta ? porColor(P) : P;
+}
+/** Separa por color los modelos pintados con una paleta: una pieza por color, ya sin textura. */
+async function porColor(P) {
+  const Q = []; for (const p of P) { const { data, info } = await sharp(p.im).removeAlpha().raw().toBuffer({ resolveWithObject: true }), m = new Map(), f = (v, n) => Math.min(n - 1, Math.floor((((v % 1) + 1) % 1) * n)); for (const t of p.t) { const o = (f(t[0].u[1], info.height) * info.width + f(t[0].u[0], info.width)) * info.channels, c = [data[o], data[o + 1], data[o + 2]], id = 'c' + c.map((v) => v.toString(16).padStart(2, '0')).join(''); if (!m.has(id)) m.set(id, { ...p, n: /wheel/i.test(p.n) ? 'wheel_f' : p.n, nm: id, im: null, f: [...c.map((v) => (v / 255) ** 2.2), 1], t: [] }); m.get(id).t.push(t); } Q.push(...m.values()); } return Q;
 }
 const caja = (V) => { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const v of V) for (let i = 0; i < 3; i++) { a[i] = Math.min(a[i], v.p[i]); b[i] = Math.max(b[i], v.p[i]); } return [a, b]; };
 const verts = (L) => L.flatMap((p) => p.t.flat());

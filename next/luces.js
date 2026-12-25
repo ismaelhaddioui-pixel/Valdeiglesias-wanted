@@ -9,7 +9,7 @@ export const MAX_L = 20, MAX_F = 6;
 export function creaLuces(g) {
   let puesta = -1;
   function cielo(noche, dentro) {
-    const e = g.scene; e.environmentIntensity = dentro ? .9 : .3 - .18 * noche; if (dentro || g.hemi.intensity === puesta) return; // en pausa el juego no recalcula la luz: no se acumula
+    const e = g.scene; e.environmentIntensity = dentro ? .9 + (g.ROOMS[dentro]?.w > 25 ? .9 : 0) : .3 - .18 * noche; if (dentro || g.hemi.intensity === puesta) return; // en pausa el juego no recalcula la luz: no se acumula
     const h = g.hemi; h.color.lerp(DIA, .62).lerp(AIRE, noche * .95); h.groundColor.lerp(TIERRA, .6).lerp(SODIO, noche * .95); g.sun.color.lerp(LUNA, noche * .8); puesta = h.intensity *= 3 + .5 * noche;
   }
   const pos = Array.from({ length: MAX_L }, () => new T.Vector4()), col = Array.from({ length: MAX_L }, () => new T.Vector4());
