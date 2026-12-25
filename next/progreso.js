@@ -5,6 +5,7 @@
 export const xpPara = (n) => 50 * (n - 1) * n;
 export const nivelDe = (xp) => Math.max(1, Math.floor((1 + Math.sqrt(1 + Math.max(0, xp) / 12.5)) / 2 + 1e-9));
 export const PREMIOS = { mision: 120, victoria: 140, podio: 70, llegada: 35, quedada: 40, compra: 100, coche: 80, taller: 30, cosecha: 25, amigos: 60 };
+export const INICIO = 25000; // con lo que empieza cada jugador, una sola vez por partida
 export const paga = (n) => 250 * n;
 
 export function creaProgreso(g) {
@@ -21,7 +22,7 @@ export function creaProgreso(g) {
     nx, da, get nivel() { return nivelDe(nx().xp); }, get resto() { const n = nx(), b = nivelDe(n.xp); return { xp: n.xp, falta: xpPara(b + 1) - n.xp, parte: (n.xp - xpPara(b)) / (xpPara(b + 1) - xpPara(b)) }; },
     antes(dt) {
       const c = g.player.car; if (c && dt) { km += Math.hypot(c.vx || 0, c.vz || 0) * dt; if (km > 2500) { km = 0; da(10, 'kilómetros'); } }
-      if ((mira -= dt) > 0) return; mira = 2; const n = nx(), h = Object.keys(g.S.done || {}).length; if (h > n.mis) { const k = h - n.mis; n.mis = h; da(PREMIOS.mision * k, k > 1 ? `${k} misiones` : 'misión'); }
+      if ((mira -= dt) > 0) return; mira = 2; if (!nx().inicio) { nx().inicio = 1; if (g.S.money < INICIO) { g.S.money = INICIO; g.updMoney(); g.banner('25.000 € EN LA CUENTA', 'Para un coche… o para uno barato y el mecánico', 4); } g.save(); } const n = nx(), h = Object.keys(g.S.done || {}).length; if (h > n.mis) { const k = h - n.mis; n.mis = h; da(PREMIOS.mision * k, k > 1 ? `${k} misiones` : 'misión'); }
       const m = Object.keys(g.S.cars || {}).length; if (m !== n.co) { const antes = n.co; n.co = m; if (antes !== undefined && m > antes) da(PREMIOS.coche, 'coche nuevo'); }
     },
   };

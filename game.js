@@ -3546,7 +3546,8 @@ function updCamera(dt) {
   camS.x = x; camS.y = y; camS.z = z;
   camShake *= Math.exp(-5 * dt);
   camera.position.set(x + mr(-1, 1) * camShake * .2, y + mr(-1, 1) * camShake * .1, z + mr(-1, 1) * camShake * .2);
-  camera.lookAt(camS.tx, camS.ty + (pc ? .35 : .15), camS.tz);
+  if (tun) { const s = Math.sin(pc.yaw), k = Math.cos(pc.yaw); camera.position.set(pc.x + s * 9.6, py + 3.2, pc.z + k * 9.6); camera.lookAt(pc.x + s * 40, py + 2.7, pc.z + k * 40); } // por los túneles, desde la cabina
+  else camera.lookAt(camS.tx, camS.ty + (pc ? .35 : .15), camS.tz);
   const T = performance.now() / 1000;
   if (fxS.wob > 0) camera.rotateZ(Math.sin(T * 1.1) * fxS.wob * .12);
   const f0 = baseFov() + fxS.fovp * Math.sin(T * 5) + camS.spdK * 6;
@@ -4183,6 +4184,7 @@ const CARSHOP = [
   { id: 'padel', n: 'Pádel GTR', price: 13500, color: '#b8140f', v: 'civil', nx: 'padel', acc: 15, max: 47, soloNx: 1 },
   { id: 'pleya', n: 'Pléyade STR', price: 22500, color: '#13409f', v: 'civil', nx: 'pleya', acc: 17.5, max: 50, soloNx: 1 },
   { id: 'horiz', n: 'Horizonte R4', price: 39000, color: '#1469d6', v: 'civil', nx: 'horiz', acc: 18.2, max: 57, soloNx: 1 },
+  { id: 'titan', n: 'Titán G63 blindado', price: 45000, color: '#0c0d0f', v: 'civil', nx: 'titan', acc: 14, max: 52, soloNx: 1 },
   { id: 'saba', n: 'Saba V12', price: 48000, color: '#ff4a12', v: 'civil', nx: 'saba', acc: 19, max: 61, soloNx: 1 },
 ];
 const propMk = {}, ownedCars = {};
