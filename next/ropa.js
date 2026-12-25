@@ -64,7 +64,7 @@ export function creaRopa(g, op, { prog, gente }) {
     return m;
   }
   function cuelga(r) {
-    const sk = g.player.g.userData.sk, m = gente.M[HEROE], f = JSON.stringify(r.joyas ?? {}); if (!sk?.root || !m || sk.root === raiz && f === firma || !sk.bones?.pelvis && !Object.keys(sk.bones ?? {}).length) return; raiz = sk.root; firma = f; for (const o of piezas) { o.removeFromParent(); o.geometry.dispose(); } piezas = [];
+    const sk = g.player.g.userData.sk, m = gente.M[gente.puesto ?? HEROE], f = JSON.stringify(r.joyas ?? {}); if (!sk?.root || !m || sk.root === raiz && f === firma || !sk.bones?.pelvis && !Object.keys(sk.bones ?? {}).length) return; raiz = sk.root; firma = f; for (const o of piezas) { o.removeFromParent(); o.geometry.dispose(); } piezas = [];
     const B = {}; m.root.updateMatrixWorld(true); m.root.traverse((o) => { if (o.isBone) B[o.name] = o; }); const busca = (...L) => L.find((n) => B[n] && sk.bones[n]), hc = busca('head', 'Head'), hn = busca('neck_01', 'neck'), ht = busca('spine_03', 'spine_02'), hm = busca('hand_l'), hw = busca('lowerarm_l'); if (!hc || !hn || !hm) return; const en = (n) => new T.Vector3().setFromMatrixPosition(B[n].matrixWorld).toArray(), H = { cabeza: en(hc), cuello: en(hn), mano: en(hm), muneca: en(hw) };
     for (const [sitio, k] of Object.entries(r.joyas ?? {})) { if (!JOYAS[k]) continue; const hueso = sitio === 'cuello' ? ht ?? hn : sitio === 'muñeca' ? hw : hc, o = new T.Mesh(molde(k, H).hecho(), /gafas$|gorra|cascos/.test(k) ? NEG : ORO); o.applyMatrix4(new T.Matrix4().copy(B[hueso].matrixWorld).invert()); o.userData.joya = k; sk.bones[hueso].add(o); piezas.push(o); }
   }

@@ -60,7 +60,7 @@ export function creaGente(g, op, img) {
   }
   const quiere = (gr) => op.vecinos && (op.heroe || gr !== g.player.g);
   function viste(gr) {
-    const ud = gr.userData, sk = ud.sk, n = gr === g.player.g || ud.heroe ? HEROE : elige(ud), m = modelo(n); if (!m) return;
+    const ud = gr.userData, sk = ud.sk, n = gr === g.player.g ? prota : ud.heroe ? HEROE : elige(ud), m = modelo(n); if (!m) return; if (gr === g.player.g) puesto = n;
     const root = T.SkeletonUtils.clone(m.root), bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = true; o.boundingSphere = BOLA; if (ud.muerto) o.material = difunto(o.material); } });
     const mixer = new T.AnimationMixer(root), act = {}; for (const n of ['Idle', 'Walk', 'Jog', 'Punch_Right', 'Sit', 'Drive']) { act[n] = mixer.clipAction(m.porNombre[n]); act[n].play(); act[n].weight = 0; } // el resto se prepara la primera vez que hace falta
     act.Idle.weight = 1; mixer.update(0);
@@ -68,13 +68,14 @@ export function creaGente(g, op, img) {
     Object.assign(sk, { root, mixer, act, clips: m.porNombre, bones, idle: sk.idle ?? Math.random() * 2, map: PIEZAS.map(([k, i, h]) => [ud[k][i], bones[h]]) });
     hechos.set(gr, root); if (sk.on) gr.add(root);
   }
+  let prota = HEROE, puesto = null;
   return {
-    M, viste,
+    M, viste, modelo: (n) => clips ? modelo(n) : null, cual: (ud) => lista ? elige(ud) : null, hay: (n) => !!lista?.[n], get prota() { return prota; }, set prota(n) { prota = n; }, get puesto() { return puesto; },
     antes(dt, cam) {
       if (!clips || (t -= dt) > 0) return; t = .15;
       let n = 0;
       // cada persona cuelga de la escena (o de un coche); se viste solo a las que están cerca y de pocas en pocas
-      const mira = (o) => { const sk = o.userData.sk; if (sk) { lejania(o, cam); if (n > 3) return; const suyo = !!sk.root && hechos.get(o) === sk.root; if (suyo && !quiere(o)) desviste(o); else if (sk.on && !suyo && o.userData.look && quiere(o)) { viste(o); n++; } return; } if (o.isGroup || o.userData.conGente) for (const c of o.children) mira(c); };
+      const mira = (o) => { const sk = o.userData.sk; if (sk) { lejania(o, cam); if (n > 3) return; const suyo = !!sk.root && hechos.get(o) === sk.root; if (suyo && !quiere(o)) desviste(o); else if (sk.on && (!suyo || (o === g.player.g && puesto !== prota)) && o.userData.look && quiere(o)) { viste(o); n++; } return; } if (o.isGroup || o.userData.conGente) for (const c of o.children) mira(c); };
       for (const o of g.scene.children) if (o.visible && (o.isGroup || o.children.length)) mira(o);
     },
   };
