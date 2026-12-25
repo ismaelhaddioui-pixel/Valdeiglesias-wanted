@@ -1,6 +1,6 @@
 // Hierba en 3D alrededor de la cámara, solo donde la ortofoto dice que hay verde o rastrojo: ni en calles ni dentro de casas.
 const T = window.THREE;
-import { foto } from './foto.js';
+import { foto, fotoComarca } from './foto.js';
 const N = { bajo: 0, medio: 5200, alto: 11000 }, R = 34, PASO = 6;
 
 function mata() { // nueve briznas curvas en abanico
@@ -14,7 +14,7 @@ const dentro = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i
 
 export function creaHierba(g, op) {
   let px = null, malla = null, cx = 1e9, cz = 1e9; const u = { tie: { value: 0 }, yo: { value: new T.Vector3() } }, celdas = new Map(), casas = new Map(), M = new T.Matrix4(), Q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), P = new T.Vector3(), E = new T.Vector3(), C = new T.Color();
-  let F = null; foto().then((f) => { if (f) { F = f; px = f.px; } });
+  let F = null; foto().then((f) => { if (f) { F = f; px = f.px; } }); let F2 = null; if (g.COM && !op.recorta) fotoComarca(g.COM.foto).then((f) => { F2 = f; });
   const alea = (x, z, k) => { const v = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
   function empieza() {
     for (const b of g.blds) { const r = Math.hypot(b.hw, b.hd) + 1; for (let i = Math.floor((b.x - r) / 24); i <= (b.x + r) / 24; i++) for (let j = Math.floor((b.z - r) / 24); j <= (b.z + r) / 24; j++) { const k = i + ',' + j; if (!casas.has(k)) casas.set(k, []); casas.get(k).push(b); } }
@@ -26,8 +26,8 @@ export function creaHierba(g, op) {
   }
   function celda(i, j) { // matas de un cuadro de 6 × 6 m; se calcula una vez y se guarda
     const k = i + ',' + j; let v = celdas.get(k); if (v) return v; v = []; const n = 125;
-    for (let q = 0; q < n; q++) { const x = (i + alea(i, j, q)) * PASO, z = (j + alea(i, j, q + .5)) * PASO, o = F.en(x, z); if (o < 0) continue;
-      const r = px[o], ve = px[o + 1], az = px[o + 2], verde = (ve - Math.max(r, az)) / (ve + 9), seco = (r - az) / (r + 9); const p = verde > -.02 || (r < 62 && ve >= r) ? .95 : seco > .2 && seco < .42 && r < 150 ? .35 : 0; if (alea(j, i, q) > p) continue;
+    for (let q = 0; q < n; q++) { const x = (i + alea(i, j, q)) * PASO, z = (j + alea(i, j, q + .5)) * PASO, fuera = Math.max(Math.abs(x), Math.abs(z)) > 700 && F.en(x, z) < 0, o = fuera ? F2?.en(x, z) ?? -1 : F.en(x, z); if (o < 0) continue;
+      const px1 = fuera ? F2.px : px; if (fuera && g.COM.llano(x, z) < g.COM.agua + .4) continue; const r = px1[o], ve = px1[o + 1], az = px1[o + 2], verde = (ve - Math.max(r, az)) / (ve + 9), seco = (r - az) / (r + 9); const p = verde > -.02 || (r < 62 && ve >= r) ? .95 : seco > .2 && seco < .42 && r < 150 ? .35 : 0; if (alea(j, i, q) > p) continue;
       if (g.roadHitEx(x, z, 2.7) || api.tapa?.(x, z)) continue; if ((casas.get(Math.floor(x / 24) + ',' + Math.floor(z / 24)) || []).some((h) => h.real ? dentro(h.real, x, z) : Math.abs((x - h.x) * h.c + (z - h.z) * h.s) < h.hw + .2 && Math.abs(-(x - h.x) * h.s + (z - h.z) * h.c) < h.hd + .2)) continue;
       const e = (verde > .03 ? .8 : .6) + alea(q, i, j) * .7, l = .75 + alea(q, j, i) * .5; const lu = Math.min(.62, .2 + (r + ve + az) / 765 * .7) * l, T3 = verde > .0 ? [.62, .74, .3] : [.86, .72, .42]; v.push([x, g.hgt(x, z) - .02, z, alea(i, q, j) * 6.28, e, T3[0] * lu, T3[1] * lu, T3[2] * lu]); }
     if (celdas.size > 700) celdas.delete(celdas.keys().next().value); celdas.set(k, v); return v;

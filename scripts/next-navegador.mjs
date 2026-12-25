@@ -12,6 +12,7 @@ let html = readFileSync(resolve(raiz, 'index.html'), 'utf8');
 html = html.replace(/<title>[^<]*<\/title>/, '<title>Valdeiglesias Next</title>')
   .replace(/^<(meta (property="og:|name="twitter:)|link rel="manifest").*\n/gm, '')
   .replace(/<link rel="preload" href="assets\/title[^>]*>/, '<link rel="preload" href="next/portada.webp" as="image" fetchpriority="high">').replace('</head>', '<link rel="stylesheet" href="next/interfaz.css">\n</head>'); // la tarjeta al compartir es de la web oficial
+html = html.replace('<script src="game.js"', '<script src="next/comarca-previa.js"></script>\n<script src="game.js"');
 const fin = html.lastIndexOf('</body>'); if (fin < 0) throw new Error('index.html no tiene </body>');
 writeFileSync(resolve(sal, 'index.html'), html.slice(0, fin) + '<script type="module" src="next/main.js"></script>\n' + html.slice(fin));
 console.log('Listo: ' + sal);

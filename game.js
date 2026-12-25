@@ -188,11 +188,11 @@ const M4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) =>
   new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 
 // ---------- relieve real ----------
-let ELEV = null;
+let ELEV = null, COM = null; // COM: la comarca a escala real, solo con Next (next/comarca-previa.js)
 const cubic = (p0, p1, p2, p3, t) => p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-function hgtRaw(x, z) {
-  if (!ELEV) return 0;
-  const { x0, z0, dx, dz, nx, nz, h, base = 0 } = ELEV;
+function hgtRaw(x, z, E = ELEV) {
+  if (!E) return 0;
+  const { x0, z0, dx, dz, nx, nz, h, base = 0 } = E;
   const fx = clamp((x - x0) / dx, 0, nx - 1.0001), fz = clamp((z - z0) / dz, 0, nz - 1.0001);
   const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
   // se llama miles de veces por fotograma: sin crear funciones ni listas
@@ -201,7 +201,7 @@ function hgtRaw(x, z) {
   return cubic(cubic(h[j0 + a], h[j0 + ix], h[j0 + c], h[j0 + d], tx), cubic(h[j1 + a], h[j1 + ix], h[j1 + c], h[j1 + d], tx),
     cubic(h[j2 + a], h[j2 + ix], h[j2 + c], h[j2 + d], tx), cubic(h[j3 + a], h[j3 + ix], h[j3 + c], h[j3 + d], tx), tz) - base;
 }
-const hgt = (x, z) => { const b = hgtRaw(x, z); if (x < 950) return b; let t = clamp((x - 950) / 750, 0, 1); t = t * t * (3 - 2 * t); return lerp(b, extH(x, z), t); };
+const hgt = (x, z) => { if (COM) { const y = (x > 950 || z < -1700) && z < 2650 ? hgtRaw(x, z, COM.elev) : hgtRaw(x, z); return COM.piso ? COM.piso(x, z, y) : y; } const b = hgtRaw(x, z); if (x < 950) return b; let t = clamp((x - 950) / 750, 0, 1); t = t * t * (3 - 2 * t); return lerp(b, extH(x, z), t); };
 
 // ---------- lugares reales (OpenStreetMap) ----------
 const POI = {
@@ -629,12 +629,13 @@ function buildWorld(data) {
   ELEV = data.elev || null; if (ELEV) ELEV.h = Float64Array.from(ELEV.h);
   extRoads(data);
   // --- calles ---
+  let nR = 0;
   for (const [type, name, pts] of data.roads) {
-    const w = ROAD_W[type] || 6;
+    const w = ROAD_W[type] || 6, com = !!COM && nR++ >= COM.nPueblo;
     for (let i = 0; i + 3 < pts.length; i += 2) {
       const ax = pts[i], az = pts[i + 1], bx = pts[i + 2], bz = pts[i + 3], len = Math.hypot(bx - ax, bz - az);
       if (len < 0.3) continue;
-      const s = { ax, az, bx, bz, dx: (bx - ax) / len, dz: (bz - az) / len, len, w, type, name, drive: ROAD_V[type] > 0, v: ROAD_V[type] || 8, na: nodeId(ax, az), nb: nodeId(bx, bz) };
+      const s = { ax, az, bx, bz, dx: (bx - ax) / len, dz: (bz - az) / len, len, w, type, name, drive: ROAD_V[type] > 0, v: ROAD_V[type] || 8, na: nodeId(ax, az), nb: nodeId(bx, bz) }; if (com) s.com = true;
       segs.push(s); nodes[s.na].e.push(s); nodes[s.nb].e.push(s);
       const m = w / 2 + 3;
       segGrid.add(Math.min(ax, bx) - m, Math.min(az, bz) - m, Math.max(ax, bx) + m, Math.max(az, bz) + m, s);
@@ -663,16 +664,16 @@ function buildWorld(data) {
       g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeBoundingSphere();
       const ground = new THREE.Mesh(g, gMat); ground.receiveShadow = true; scene.add(ground); TERR.push(ground);
     }
-    // terreno hacia Pelayos y el pantano
-    { const eMat = new THREE.MeshLambertMaterial({ map: groundTex, color: 0xd8d0b0 }), NX = 3, NZ = 4, sx = (TOUCH ? 90 : 150) / NX, sz = (TOUCH ? 110 : 180) / NZ;
+    // terreno hacia Pelayos y el pantano (el de la comarca real lo pone next/comarca.js)
+    if (!COM) { const eMat = new THREE.MeshLambertMaterial({ map: groundTex, color: 0xd8d0b0 }), NX = 3, NZ = 4, sx = (TOUCH ? 90 : 150) / NX, sz = (TOUCH ? 110 : 180) / NZ;
       for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const eg = new THREE.PlaneGeometry(3600 / NX, 4400 / NZ, sx, sz); eg.rotateX(-Math.PI / 2); eg.translate(1700 + (i + .5) * 3600 / NX, 0, -2200 + (j + .5) * 4400 / NZ);
         const ep = eg.attributes.position, eu = eg.attributes.uv; for (let k = 0; k < ep.count; k++) { const x = ep.getX(k), z = ep.getZ(k); ep.setY(k, hgt(x, z) - (x < 1720 ? .3 : 0)); eu.setXY(k, x / 9, z / 9); }
         eg.computeVertexNormals(); eg.computeBoundingSphere(); const em = new THREE.Mesh(eg, eMat); em.receiveShadow = true; scene.add(em); } }
     const far = new THREE.Mesh(new THREE.RingGeometry(1700, 9000, 40, 1), new THREE.MeshLambertMaterial({ color: 0x8f8a60 }));
-    far.rotation.x = -Math.PI / 2; far.position.y = -125; scene.add(far);
+    far.rotation.x = -Math.PI / 2; far.position.y = -125; if (!COM) scene.add(far);
   }
-  // sierras de alrededor (Gredos al oeste, más alta)
-  {
+  // sierras de alrededor (Gredos al oeste, más alta); con la comarca, el horizonte es el de verdad
+  if (!COM) {
     const MG = new GB();
     for (let i = 0; i < 54; i++) {
       const a = i / 54 * 6.2832 + rr(-.05, .05), d = rr(2800, 4000), x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -708,7 +709,12 @@ function buildWorld(data) {
       g.face([P(0, 0), P(r, a0), P(r, a1)], cl, 'auto', [x, hgt(x, z) - 50, z], 4);
     }
   };
+  const celdas = new Map(), celda = (x, z) => { const k = Math.floor(x / 500) + ',' + Math.floor(z / 500); let c = celdas.get(k); if (!c) { c = { A: new GB(), W: new GB(), L: new GB() }; c.A.us = 7; c.W.us = 2.4; celdas.set(k, c); } return c; };
+  if (COM) for (const s of segs) if (s.com) { const c = celda((s.ax + s.bx) / 2, (s.az + s.bz) / 2), gorda = /primary|secondary|tertiary/.test(s.type); if (!/primary|secondary|tertiary|uncl/.test(s.type)) strip(c.W, s, s.w / 2 + 1.5, .22, WHITE, 0, s.len, 7); strip(c.A, s, s.w / 2, .3, WHITE, 0, s.len, 7); if (gorda) { for (let t = 3; t < s.len - 3; t += 12) strip(c.L, s, .07, .35, C_LINE, t, Math.min(t + 4.5, s.len), 5); for (const l of [1, -1]) strip(c.L, s, .07, .35, C_LINE, 0, s.len, 7, l * (s.w / 2 - .45)); } }
+  if (COM) for (const n of nodes) { if (!n.e.some(s => s.com)) continue; let w = 0; for (const s of n.e) w = Math.max(w, s.w); fan(celda(n.x, n.z).A, n.x, n.z, w / 2, .3, WHITE, 8); }
+  for (const c of celdas.values()) { addMesh(c.W, matWalk, false); addMesh(c.A, matGround, false); addMesh(c.L, matPaint, false); }
   for (const s of segs) {
+    if (s.com) continue;
     const ped = s.type === 'pedestrian' || s.type === 'living_street';
     const nearOld = Math.hypot(s.ax - OLD.x, s.az - OLD.z) < 330;
     if (!ped) strip(GW, s, s.w / 2 + 1.8, .22, WHITE);
@@ -717,6 +723,7 @@ function buildWorld(data) {
     if (/trunk|primary/.test(s.type)) { strip(GL, s, .08, .34, C_LINE, 0, s.len, 6, s.w / 2 - .4); strip(GL, s, .08, .34, C_LINE, 0, s.len, 6, -s.w / 2 + .4); }
   }
   for (const n of nodes) {
+    if (COM && n.e.every(s => s.com)) continue;
     let w = 0, ped = true; for (const s of n.e) { w = Math.max(w, s.w); if (s.type !== 'pedestrian' && s.type !== 'living_street') ped = false; }
     const nearOld = Math.hypot(n.x - OLD.x, n.z - OLD.z) < 330;
     if (!ped) fan(GW, n.x, n.z, w / 2 + 1.8, .22, WHITE);
@@ -828,7 +835,7 @@ function buildWorld(data) {
       if (pts.length < 3) continue;
       let area = 0, cx = 0, cz = 0; for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length]; area += ax * bz - bx * az; cx += ax; cz += az; }
       area = Math.abs(area) / 2; cx /= pts.length; cz /= pts.length; if (area < 9) continue;
-      catCells.add(cellK(cx, cz));
+      if (!COM || ri < COM.nCat) catCells.add(cellK(cx, cz)); // fuera de San Martín solo hay algunas casas dibujadas: el resto se completa
       if (NOBUILD.some(pg => inPoly(cx, cz, pg)) || barrioKeep(cx, cz, 0) || zones.some(zn => Math.hypot(cx - zn.x, cz - zn.z) < zn.r)) continue;
       const o = minRect(pts, cx, cz); if (!o || o.hw < .8 || o.hd < .8) continue;
       const d = Math.hypot(o.x - OLD.x, o.z - OLD.z), fl = clamp(row[0] || 1, 1, 6), fc = catColor(data.catCol && data.catCol[ri]), type = fc ? fc.type : pickFac(d), tono = fc ? fc.tint : type === 'cal' ? calTint(o.x, o.z) : null;
@@ -843,17 +850,18 @@ function buildWorld(data) {
     }
     console.log('Catastro:', nCat, 'edificios');
   }
+  let nGen = 0;
   const BTYPES = new Set(['residential', 'tertiary', 'secondary', 'primary', 'unclassified', 'living_street', 'pedestrian', 'trunk']);
   const order = segs.filter(s => BTYPES.has(s.type)).sort((a, b) => Math.hypot(a.ax - OLD.x, a.az - OLD.z) - Math.hypot(b.ax - OLD.x, b.az - OLD.z));
   for (const s of order) {
     const dc = Math.hypot((s.ax + s.bx) / 2 - OLD.x, (s.az + s.bz) / 2 - OLD.z);
     const dp = Math.hypot((s.ax + s.bx) / 2 - PEL.x, (s.az + s.bz) / 2 - PEL.z);
-    const dens = Math.max(dc < 700 ? 1 : dc > 1400 ? 0 : 1 - (dc - 700) / 700, dp < 320 ? 1 - dp / 320 * .5 : 0);
+    const dens = Math.max(dc < 700 ? 1 : dc > 1400 ? 0 : 1 - (dc - 700) / 700, dp < (COM ? 0 : 320) ? 1 - dp / 320 * .5 : 0, COM && s.com && /resid|living/.test(s.type) ? (dp < 420 ? .95 : dp < 1000 ? .62 : .3) : 0);
     if (dens <= 0) continue;
-    const core = dc < 380, mid = dc < 650 || dp < 200;
+    const core = dc < 380, mid = dc < 650 || dp < (COM ? 420 : 200);
     for (const side of [1, -1]) {
       let t = rr(0, 2); const nx = -s.dz * side, nz = s.dx * side;
-      while (t < s.len - 3 && blds.length < 5200) {
+      while (t < s.len - 3 && (COM ? s.com ? nGen < 2600 : blds.length < 5200 : blds.length < 5200)) {
         const fw = core ? rr(5.5, 9.5) : mid ? rr(7, 12) : rr(9, 14);
         if (R() > dens * (core ? 1 : mid ? .92 : .7)) { t += fw + rr(2, 8); continue; }
         const dep = core ? rr(9, 15) : rr(8, 12.5);
@@ -864,7 +872,7 @@ function buildWorld(data) {
         if (tryPlace(b)) {
           b.fl = core ? (R() < .5 ? 2 : R() < .75 ? 3 : 1) : mid ? (R() < .55 ? 2 : 1) : (R() < .75 ? 1 : 2);
           b.type = pickFac(dc); b.chalet = !mid;
-          addBld(b); bldGeom(b, getB(b.x, b.z));
+          addBld(b); bldGeom(b, getB(b.x, b.z)); if (s.com) nGen++;
           t += fw + (core ? 0 : mid ? rr(0, 2) : rr(3, 10));
         } else t += 1.5;
       }
@@ -931,7 +939,7 @@ function buildWorld(data) {
     else if (n < -.55 && d > 450) { if (R() < .5) vines.push([x, z]); }    // viñedo
     else if (R() < .25) rocks.push([x, z]);
   }
-  for (let i = 0; i < 2600; i++) {
+  if (!COM) for (let i = 0; i < 2600; i++) {
     const x = rr(1250, 4900), z = rr(-1500, 1500), dl = Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz);
     if (dl < 1.08 || Math.hypot(x - PEL.x, z - PEL.z) < 330 || !okRoad(x, z)) continue;
     let inB = false; bGrid.each(x - 3, z - 3, x + 3, z + 3, () => inB = true); if (inB) continue;
@@ -1306,15 +1314,17 @@ function buildLandmarks() {
 }
 
 // ============ radar ============
-const MS = 0.5;
+let MS = 0.5;
 function drawMapImage() {
+  if (COM) MS = TOUCH ? .3 : .36; // el lienzo no puede pasar de 4096
   const pad = 200, w = Math.ceil((bounds.x1 - bounds.x0 + pad * 2) * MS), h = Math.ceil((bounds.z1 - bounds.z0 + pad * 2) * MS);
   bounds.ox = bounds.x0 - pad; bounds.oz = bounds.z0 - pad;
   const c = document.createElement('canvas'); c.width = Math.min(w, 4096); c.height = Math.min(h, 4096);
   const g = c.getContext('2d');
   g.clearRect(0, 0, c.width, c.height);
   const X = x => (x - bounds.ox) * MS, Z = z => (z - bounds.oz) * MS;
-  g.fillStyle = '#2d5d9c'; g.beginPath(); g.ellipse(X(LAKE.x), Z(LAKE.z), LAKE.rx * MS * 1.08, LAKE.rz * MS * 1.08, 0, 0, 7); g.fill();
+  if (COM) { g.fillStyle = '#2d5d9c'; for (const L of [COM.lago, COM.picadas]) { g.beginPath(); for (let i = 0; i < L.length; i += 2) g.lineTo(X(L[i]), Z(L[i + 1])); g.fill(); } }
+  else { g.fillStyle = '#2d5d9c'; g.beginPath(); g.ellipse(X(LAKE.x), Z(LAKE.z), LAKE.rx * MS * 1.08, LAKE.rz * MS * 1.08, 0, 0, 7); g.fill(); }
   g.fillStyle = '#2b2740';
   for (const b of blds) { g.save(); g.translate(X(b.x), Z(b.z)); g.rotate(Math.atan2(b.s, b.c)); g.fillRect(-b.hw * MS, -b.hd * MS, b.hw * 2 * MS, b.hd * 2 * MS); g.restore(); }
   g.lineCap = 'round';
@@ -2588,6 +2598,7 @@ function extH(x, z) {
   return lerp(-88, basin, smooth(120, 380, pel));
 }
 function extRoads(data) {
+  if (COM) { Object.assign(PEL, { x: 5330, z: 300 }); Object.assign(LAKE, { x: 6700, z: -1350, rx: 520, rz: 430, y: COM.agua }); COM.nPueblo = data.roads.length; for (const c of COM.calles) data.roads.push(c); if (data.cat) { COM.nCat = data.cat.length; for (const c of COM.casas) data.cat.push(c); } return; }
   // empalme con el último punto de la M-501 hacia el este
   let ex = -1e9, ez = 0;
   for (const [t, , p] of data.roads) if (t === 'primary') for (let i = 0; i < p.length; i += 2) if (p[i] > ex) { ex = p[i]; ez = p[i + 1]; }
@@ -2605,6 +2616,12 @@ function extRoads(data) {
   data.roads.push(['tertiary', 'Camino del Pantano', p3]);
 }
 function buildLake() {
+  if (COM) { // el agua, la presa y las playas de verdad las monta next/comarca.js
+    POI.monasterio = { id: 'monasterio', name: 'Monasterio de Pelayos', x: 6502, z: -396, kind: 'ruin' };
+    POI.pantano = { id: 'pantano', name: 'Pantano de San Juan · El Muro', x: 6640, z: -800, kind: 'beach' };
+    POI.pelayos = { id: 'pelayos', name: 'Pelayos de la Presa', x: PEL.x, z: PEL.z, kind: 'town' };
+    return;
+  }
   const geo = new THREE.CircleGeometry(1, 64); geo.rotateX(-Math.PI / 2);
   const w = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0x2f6f8f, shininess: 90, specular: 0x88aacc, transparent: true, opacity: .93 }));
   w.scale.set(LAKE.rx * 1.08, 1, LAKE.rz * 1.08); w.position.set(LAKE.x, LAKE.y, LAKE.z); scene.add(w);
@@ -2687,7 +2704,7 @@ function updFire(dt) {
     if (f.hp <= 0) { scene.remove(f.g); fires.splice(fires.indexOf(f), 1); continue; }
     // el viento empuja el fuego hacia el oeste (hacia San Martín)
     if (fireSpawnT > -200 && Math.random() < dt * .045) addFire(f.x - mr(18, 40), f.z + mr(-30, 30));
-    if (f.x < 1150) { endFireMission(false); return; }
+    if (f.x < (COM ? 5000 : 1150)) { endFireMission(false); return; }
   }
   const front = fires.reduce((m, f) => Math.min(m, f.x), 1e9);
   S.fireFront = front;
@@ -2695,7 +2712,7 @@ function updFire(dt) {
 }
 function endFireMission(ok) {
   fireOn = false; for (const f of fires) scene.remove(f.g); fires.length = 0;
-  if (S.mission && S.mission.id === 'incendio') { if (ok) nextStep(); else endMission(false, '¡El fuego ha llegado a San Martín!'); }
+  if (S.mission && S.mission.id === 'incendio') { if (ok) nextStep(); else endMission(false, COM ? '¡El fuego ha llegado a las casas!' : '¡El fuego ha llegado a San Martín!'); }
 }
 
 // =====================================================================
@@ -6429,7 +6446,8 @@ function drawMapVectors(g, W, H, s, u) {
     if (s > .16 * u) { g.strokeStyle = '#42424e'; g.lineWidth = Math.max(.45 * u, .7 * s); g.stroke(); }
   }
   // Agua y zonas verdes, por encima de las huellas y debajo de las calles.
-  { const p = W2S(LAKE.x, LAKE.z); g.fillStyle = '#315486'; g.beginPath(); g.ellipse(p[0], p[1], LAKE.rx * s * 1.08, LAKE.rz * s * 1.08, 0, 0, Math.PI * 2); g.fill(); }
+  if (COM) { g.fillStyle = '#315486'; for (const L of [COM.lago, COM.picadas]) { g.beginPath(); for (let i = 0; i < L.length; i += 2) { const p = W2S(L[i], L[i + 1]); g.lineTo(p[0], p[1]); } g.fill(); } }
+  else { const p = W2S(LAKE.x, LAKE.z); g.fillStyle = '#315486'; g.beginPath(); g.ellipse(p[0], p[1], LAKE.rx * s * 1.08, LAKE.rz * s * 1.08, 0, 0, Math.PI * 2); g.fill(); }
   for (const k in POI) { const p = POI[k]; if (p.kind !== 'park') continue; const q = W2S(p.x, p.z); g.fillStyle = '#263d3d'; g.beginPath(); g.arc(q[0], q[1], 28 * s, 0, Math.PI * 2); g.fill(); }
   // Calles: dos pasadas vectoriales para un borde oscuro y una superficie clara.
   const roadColor = t => t === 'pedestrian' ? '#9289aa' : /trunk|primary|secondary/.test(t) ? '#d9d4e4' : '#aaa4bd';
@@ -14531,7 +14549,7 @@ async function boot() {
   try {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
     skinLoad(); kcarLoad(); streetLoad(); realLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
-    const data = await loadData();
+    const data = await loadData(); COM = await (window.__comarca || null);
     step = 'montando el pueblo';
     try { await cargarHistoria(); } catch (e) { histErr('historia', e.message); } // historia/*.yaml (bloque 28)
     $('load').textContent = 'Levantando casas…';
@@ -14572,5 +14590,5 @@ if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) 
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b) => collideCircle(o, r, b), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b) => collideCircle(o, r, b), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

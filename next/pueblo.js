@@ -7,8 +7,9 @@ const T = window.THREE;
 export const LEJOS = [-1800, -1800, 3600];
 const f = (n) => n.toFixed(4);
 const COMUN = `
-uniform sampler2D tCerca, tLejos, tMc, tMn, tMc2, tMn2; uniform sampler2D tAz; uniform vec3 mMc, mMc2; uniform sampler2D tPis; uniform float kOrto, kLejos, kPis; uniform vec3 cieloA, cieloB; varying vec3 vNx;
-vec3 orto(vec2 p, float lod){ vec2 a = (p - vec2(${f(CERCA[0])}, ${f(CERCA[1])})) / ${f(CERCA[2])}, b = (p - vec2(${f(LEJOS[0])}, ${f(LEJOS[1])})) / ${f(LEJOS[2])};
+uniform sampler2D tCom, tCerca, tLejos, tMc, tMn, tMc2, tMn2; uniform sampler2D tAz; uniform vec3 mMc, mMc2; uniform sampler2D tPis; uniform float kOrto, kLejos, kPis; uniform vec4 kCom; uniform vec3 cieloA, cieloB; varying vec3 vNx;
+vec3 orto(vec2 p, float lod){ if (kCom.z > 0. && max(abs(p.x), abs(p.y)) > 1788.) return texture2D(tCom, (p - kCom.xy) / kCom.zw, max(lod - 2., 0.)).rgb;
+  vec2 a = (p - vec2(${f(CERCA[0])}, ${f(CERCA[1])})) / ${f(CERCA[2])}, b = (p - vec2(${f(LEJOS[0])}, ${f(LEJOS[1])})) / ${f(LEJOS[2])};
   vec2 e = min(a, 1. - a); float k = smoothstep(0., .02, min(e.x, e.y)); vec3 l = texture2D(tLejos, clamp(b, 0., 1.), max(lod - 2., 0.)).rgb; return k > 0. ? mix(l, texture2D(tCerca, a, lod).rgb, k) : l; }
 // la foto está tomada a pleno sol: se le quita esa luz (la pone el juego) y se le devuelve el color que lava la altura
 vec3 nxT(vec3 c, float k, float s){ float l = dot(c, vec3(.2126, .7152, .0722)); return max(mix(vec3(l), c, s), 0.) * k; }
@@ -146,8 +147,9 @@ const aligera = (s) => LIGERO.reduce((a, [de, por]) => a.replace(de, por), s);
 
 export function creaPueblo(g, op) {
   const tactil = op.recorta, puestos = new Set(), ca = new T.TextureLoader(), sk = g.scene.userData.sky.material.uniforms;
-  const media = {}, u = { tAz: { value: azar() }, tCerca: { value: null }, tLejos: { value: null }, kOrto: { value: 0 }, kLejos: { value: 120 }, cieloA: { value: sk.mid.value }, cieloB: { value: sk.top.value } }; let hecho = false, listas = 0, pedidas = 2;
+  const media = {}, u = { tAz: { value: azar() }, tCerca: { value: null }, tLejos: { value: null }, tCom: { value: null }, kCom: { value: new T.Vector4(...(g.COM?.foto ?? [0, 0, 0, 1])) }, kOrto: { value: 0 }, kLejos: { value: 120 }, cieloA: { value: sk.mid.value }, cieloB: { value: sk.top.value } }; let hecho = false, listas = 0, pedidas = 2;
   for (const [k, n] of [['tCerca', 'cerca'], ['tLejos', 'lejos']]) u[k].value = Object.assign(ca.load(`next/pueblo/${n}${tactil ? '-m' : ''}.webp`, () => { listas++; }, undefined, () => console.warn('Next: falta la ortofoto', n)), { flipY: false, colorSpace: T.SRGBColorSpace, anisotropy: 8 });
+  if (g.COM) { pedidas++; u.tCom.value = Object.assign(ca.load(`next/comarca/orto${tactil ? '-m' : ''}.webp`, () => { listas++; }, undefined, () => { listas++; console.warn('Next: falta la foto de la comarca'); }), { flipY: false, colorSpace: T.SRGBColorSpace, anisotropy: 4 }); }
   const tx = {}, escaneo = (n, s) => (media[n] ??= new T.Vector3(.2, .2, .2), tx[n + s] ??= (pedidas++, Object.assign(ca.load(`next/materiales/${n}-${s}${tactil ? '-m' : ''}.webp`, (t) => { listas++; if (s === 'c') medio(t.image, media[n]); }), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: tactil ? 2 : 8, colorSpace: s === 'c' ? T.SRGBColorSpace : T.NoColorSpace })));
   function pon(m, tipo, nombres = MAT[tipo], defs = null) {
     const antes = m.onBeforeCompile, clave = m.customProgramCacheKey(), mio = { ...u }; puestos.add(m); const conRelieve = !['copa', 'piedra'].includes(tipo);

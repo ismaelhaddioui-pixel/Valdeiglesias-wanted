@@ -42,7 +42,7 @@ export function creaCampo(g, op, pueblo) {
       o.geometry.setAttribute('position', new T.BufferAttribute(P, 3)); o.geometry.setAttribute('normal', new T.BufferAttribute(R, 3)); o.geometry.computeBoundingSphere();
     }
     // alrededor, los montes de verdad hasta 4,5 km (el mapa de alturas del juego llega más lejos de lo que se dibujaba)
-    const paso = op.directo ? 150 : 100, m = new T.MeshLambertMaterial({ vertexColors: true }), c = new T.Color(), A = [[-4800, -1800, -4800, 5400], [-1800, 1800, -4800, -1800], [-1800, 1800, 1800, 5400]];
+    const paso = op.directo ? 150 : 100, m = new T.MeshLambertMaterial({ vertexColors: true }), c = new T.Color(), A = g.COM ? [[-4800, -1800, -4800, 5400], [-1800, 1800, 1800, 5400]] : [[-4800, -1800, -4800, 5400], [-1800, 1800, -4800, -1800], [-1800, 1800, 1800, 5400]];
     for (const [x0, x1, z0, z1] of A) { const nx = Math.round((x1 - x0) / paso), nz = Math.round((z1 - z0) / paso), G = new T.PlaneGeometry(x1 - x0, z1 - z0, nx, nz).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2), p = G.attributes.position, K = new Float32Array(p.count * 3);
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = g.hgt(x, z), borde = Math.max(Math.abs(x), Math.abs(z)) < 1801; p.setY(i, y - (borde ? 1.5 : 0)); const r = .5 + .5 * Math.sin(x * .0071 + Math.sin(z * .0043) * 2) * Math.cos(z * .0083), alto = lim((y - 20) / 160, 0, 1); c.setRGB(.2 - .1 * alto - .05 * r, .19 - .055 * alto, .105 - .045 * alto - .02 * r); K.set([c.r, c.g, c.b], i * 3); }
       G.setAttribute('color', new T.BufferAttribute(K, 3)); G.deleteAttribute('uv'); G.computeVertexNormals(); const o = new T.Mesh(G, m); o.name = 'monte'; g.scene.add(o); }
@@ -71,7 +71,7 @@ export function creaCampo(g, op, pueblo) {
     hecho = true; N = op.directo ? 1024 : tactil ? 2048 : 4096; D = plano(C, N); const t = new T.DataTexture(D, N, N, T.RedFormat); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; uP.tPis.value.dispose(); uP.tPis.value = t; uP.kPis.value = 1; mapa(); troncos(); matorral();
     polvo = creaPuntos(g, 70, [.5, .43, .32], 1.7, .24);
   }
-  const mide = (x, z) => { if (!D) return 99; const u = Math.floor((x - O[0]) / O[2] * N), v = Math.floor((z - O[1]) / O[2] * N); return u < 0 || v < 0 || u >= N || v >= N ? 99 : (D[v * N + u] - 128) / 16; };
+  const mide = (x, z) => { if (!D) return 99; const u = Math.floor((x - O[0]) / O[2] * N), v = Math.floor((z - O[1]) / O[2] * N); return u < 0 || v < 0 || u >= N || v >= N ? g.COM?.pista?.(x, z) ?? 99 : (D[v * N + u] - 128) / 16; };
   const que = (x, z) => g.S.inside || g.roadHitEx(x, z, 1.6) || (g.firme && g.firme(x, z) > .02) ? 'asfalto' : mide(x, z) < .4 ? 'pista' : 'monte';
   const tipo = (c) => c.bike ? (c.bike === 'cross' ? 'cross' : 'moto') : c.isTruck || TODOTERRENO.includes(c.nxF?.n) ? '4x4' : 'coche';
   return {
@@ -81,7 +81,7 @@ export function creaCampo(g, op, pueblo) {
     prepara() { if (!pend) { pend = true; terreno(); } if (!hecho && C && pueblo.listo) monta(); return hecho; },
     antes(dt, noche) {
       this.prepara(); const c = g.player.car, p = c ?? g.player; parche.antes(p.x, p.z, hecho && op.pueblo && pueblo.u.kOrto.value > .5);
-      if (p.x < 1650 && !g.S.inside) { const x = Math.max(-1785, p.x), z = lim(p.z, -1785, 1785); if (x !== p.x || z !== p.z) { p.x = x; p.z = z; if (c) { c.vx *= .3; c.vz *= .3; } g.hint('Hasta aquí llega el monte', 1.5); } }
+      if (g.COM ? !g.S.inside : p.x < 1650 && !g.S.inside) { const x = g.COM ? lim(p.x, -1785, 8850) : Math.max(-1785, p.x), z = g.COM ? lim(p.z, -6450, p.x > 1790 ? 2600 : 1785) : lim(p.z, -1785, 1785); if (x !== p.x || z !== p.z) { p.x = x; p.z = z; if (c) { c.vx *= .3; c.vz *= .3; } g.hint('Hasta aquí llega el monte', 1.5); } }
       if ((ulti -= dt) <= 0) { ulti = .1; suelo.que = que(p.x, p.z); Object.assign(suelo, c ? firmeDe(suelo.que, tipo(c)) : { agarre: 1, punta: 1, brinca: 0 }); }
       if (!polvo || !(dt > 0)) return; const v = c ? Math.hypot(c.vx, c.vz) : 0, q = suelo.que !== 'asfalto' && !g.S.rain && v > 4;
       if (q) { nP += dt * Math.min(26, v * 1.7); while (nP > 1) { nP--; const lado = Math.random() < .5 ? -1 : 1, s = Math.sin(c.yaw), k = Math.cos(c.yaw), w = c.bike ? .1 : .72, l = c.bike ? -.7 : -1.5, x = c.x + s * l + k * lado * w, z = c.z + k * l - s * lado * w, a = () => (Math.random() - .5) * 1.4; polvo.echa(x, g.hgt(x, z) + .15, z, c.vx * .22 + a(), .5 + Math.random() * .8, c.vz * .22 + a()); } }

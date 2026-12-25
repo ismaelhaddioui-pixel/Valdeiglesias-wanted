@@ -19,14 +19,15 @@ export function creaBosque(g, op) {
     for (const o of g.scene.children) if (o.isInstancedMesh && o.frustumCulled && o.boundingSphere && o.count > 0 && !o.geometry.attributes.color) { const k = o.material.uuid + o.geometry.id; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); }
     especies = [];
     for (const L of grupos.values()) {
-      if (L.length < 4) continue; const o = L[0], G = o.geometry, total = L.reduce((s, m) => s + m.count, 0), cap = Math.min(total, 6000), t = G.type;
+      if (L.length < 4) continue; const o = L[0], G = o.geometry, total = L.reduce((s, m) => s + m.count, 0), cap = Math.min(g.COM ? 9000 : total, op.directo ? 4000 : g.COM ? 9000 : 6000), t = G.type;
       const roca = t === 'DodecahedronGeometry', tela = roca ? granito(op) : o.material; // los berrocales eran dados de doce caras
       const malla = (geo, n) => { const m = new T.InstancedMesh(geo, tela, n); m.instanceMatrix.setUsage(T.DynamicDrawUsage); if (o.instanceColor) { m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(T.DynamicDrawUsage); } m.count = 0; m.frustumCulled = false; m.visible = false; m.receiveShadow = o.receiveShadow; m.raycast = () => {}; g.scene.add(m); return m; };
-      const e = { L, cerca: malla(roca ? canto(1, 1, 1, 3, op.directo ? 2 : 5, false) : G, Math.min(cap, 2500)), lejos: malla(t === 'CylinderGeometry' ? simple(G, 3) : roca ? canto(1, 1, 1, 3, 1, false) : simple(G, 0), cap) }; e.cerca.castShadow = o.castShadow; especies.push(e);
+      const e = { L, G, m: o.material, color: !!o.instanceColor, cerca: malla(roca ? canto(1, 1, 1, 3, op.directo ? 2 : 5, false) : G, Math.min(cap, 2500)), lejos: malla(t === 'CylinderGeometry' ? simple(G, 3) : roca ? canto(1, 1, 1, 3, 1, false) : simple(G, 0), cap) }; e.cerca.castShadow = o.castShadow; especies.push(e);
       for (const m of L) m.layers.disableAll();
     }
   }
   return {
+    get especies() { return especies; },
     get n() { return especies && { especies: especies.length, copias: especies.reduce((s, e) => s + e.cerca.count + e.lejos.count, 0) }; },
     empieza,
     antes(cam) {
