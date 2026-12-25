@@ -60,6 +60,7 @@ import { creaMecanico } from './mecanico.js';
 import { creaPanel, opciones } from './panel.js';
 import { clase, compuerta, grafica } from './equipo.js';
 
+await window.__esperaCom; // si el código llega antes que los datos, sin esto se quedaba con el mapa corto
 const g = window.__game;
 if (!g?.renderer) console.error('Next: el juego no ha arrancado');
 else {

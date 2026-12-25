@@ -17,6 +17,7 @@
   }
   const des = (q) => { const p = q.slice(); for (let i = 2; i < p.length; i++) p[i] += p[i - 2]; return p; };
   const baja = async (u, que) => { for (let i = 0; ; i++) try { const r = await fetch(u, i ? { cache: 'reload' } : undefined); if (!r.ok) throw new Error(r.status); return await r[que](); } catch (e) { if (i > 1) throw e; await new Promise((s) => setTimeout(s, 800 * (i + 1))); } };
+  window.__esperaCom = new Promise((r) => { window.__comLista = r; }); // Next arranca cuando el juego ya tiene la comarca, llegue antes o después
   window.__comarca = Promise.all([baja('next/comarca/datos.json', 'json'), baja('next/comarca/alturas.bin', 'arrayBuffer'), import('./via.js')]).then(([d, b, M]) => {
     const n = d.elev.nx * d.elev.nz, h = Float32Array.from(new Int16Array(b, 0, n), (v) => v / 10), copa = new Uint8Array(b, n * 2); if (copa.length !== n) throw new Error('relieve incompleto');
     const E = { ...d.elev, h, base: 0 }; allana(E); for (const [x, z, w, e] of Object.values(EXPL)) for (let j = Math.ceil((z - e - 12 - E.z0) / 25); j <= (z + e + 12 - E.z0) / 25; j++) for (let i = Math.ceil((x - w - 12 - E.x0) / 25); i <= (x + w + 12 - E.x0) / 25; i++) copa[j * E.nx + i] = 0;

@@ -14554,7 +14554,7 @@ async function boot() {
   try {
     $('load').textContent = 'Descargando calles y relieve de San Martín…';
     skinLoad(); kcarLoad(); streetLoad(); realLoad(); photoTextures(); // personas, coches y fotos llegan mientras se monta el pueblo
-    const data = await loadData(); COM = await (window.__comarca || null);
+    const data = await loadData(); COM = await (window.__comarca || null); window.__comLista?.();
     step = 'montando el pueblo';
     try { await cargarHistoria(); } catch (e) { histErr('historia', e.message); } // historia/*.yaml (bloque 28)
     $('load').textContent = 'Levantando casas…';
