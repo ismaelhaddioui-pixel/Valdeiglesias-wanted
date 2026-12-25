@@ -73,7 +73,7 @@ export function creaCampo(g, op, pueblo) {
   }
   const mide = (x, z) => { if (!D) return 99; const u = Math.floor((x - O[0]) / O[2] * N), v = Math.floor((z - O[1]) / O[2] * N); return u < 0 || v < 0 || u >= N || v >= N ? g.COM?.pista?.(x, z) ?? 99 : (D[v * N + u] - 128) / 16; };
   const que = (x, z) => g.S.inside || g.roadHitEx(x, z, 1.6) || (g.firme && g.firme(x, z) > .02) ? 'asfalto' : mide(x, z) < .4 ? 'pista' : 'monte';
-  const tipo = (c) => c.agua ? 'coche' : c.bike ? (c.bike === 'cross' ? 'cross' : 'moto') : c.isTruck || TODOTERRENO.includes(c.nxF?.n) ? '4x4' : 'coche';
+  const tipo = (c) => c.agua || c.aire ? 'coche' : c.bike ? (c.bike === 'cross' ? 'cross' : 'moto') : c.isTruck || TODOTERRENO.includes(c.nxF?.n) ? '4x4' : 'coche';
   return {
     suelo, mide, que, parche, tipo, get listo() { return hecho; }, get caminos() { return C; },
     /** Para la conducción: agarre y punta ahora mismo. */

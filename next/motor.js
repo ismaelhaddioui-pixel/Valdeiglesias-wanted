@@ -16,7 +16,7 @@ export const MOTORES = {
 };
 export const DE = { bav2: 'seis', bav3: 'seis', kiri10: 'seis', horiz: 'seis', pleya: 'boxer', padel: 'turbo4', sigil: 'turbo4', asti: 'turbo4', suvx: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', gourami: 'v12', saba: 'v12', conquer: 'diesel', furgon: 'diesel', lct: 'diesel' };
 /** Motor que lleva un vehículo, o null si le vale el de utilitario de siempre. */
-export const motorDe = (c) => c.agua ? c.motor : c.isTruck ? 'diesel' : c.bike ? { cross: 'mono', moto: 'tetra' }[c.bike] ?? null : DE[c.nxF?.n] ?? null;
+export const motorDe = (c) => c.agua || c.aire ? c.motor ?? null : c.isTruck ? 'diesel' : c.bike ? { cross: 'mono', moto: 'tetra' }[c.bike] ?? null : DE[c.nxF?.n] ?? null;
 
 /** Bucle perfecto (acaba donde empieza) de `ciclos` ciclos a `rpm`. carga: 0 al ralentí, 1 a fondo. */
 export function bucleMotor(tipo, rpm, carga, hz = 32000, ciclos = 14, azar = Math.random) {

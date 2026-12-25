@@ -2,10 +2,24 @@
 // Si algo falla, el juego sigue con su mapa de siempre.
 (function () {
   if (/[?&]comarca=0/.test(location.search)) return;
+  // Obra inventada del juego sobre el mapa real: explanadas [x, z, medio ancho, medio fondo, altura, talud] y accesos nuevos
+  const EXPL = { central: [3340, 300, 235, 150, -71, 70], pista: [2900, -1270, 460, 42, 4, 80], base: [2900, -1165, 200, 66, 4, 70], finca: [-1400, 165, 165, 105, 13, 45], mansion: [490, 1690, 62, 52, 131, 40] };
+  const VIAS = [['service', 'Acceso a la central', [3320, 598, 3322, 540, 3330, 452]], ['service', 'Camino de la base aérea', [3108, 300, 3040, 262, 2900, 180, 2740, 80, 2590, -20, 2440, -110, 2330, -220, 2270, -340, 2260, -460, 2300, -590, 2390, -720, 2500, -850, 2590, -970, 2660, -1060, 2690, -1102]],
+    ['service', 'Camino de la finca', [-1383, -129.8, -1392, -90, -1400, 58]], ['service', 'Subida a la mansión', [-216.8, 1370.1, -150, 1420, -60, 1475, 40, 1535, 140, 1590, 240, 1632, 340, 1662, 428, 1682]]];
+  const suave = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  /** Allana una cuadrícula de relieve bajo las explanadas y los accesos. */
+  function allana(E) {
+    const { x0, z0, dx, nx, nz, h, base = 0 } = E, H = (x, z) => { const fx = (x - x0) / dx, fz = (z - z0) / dx, i = Math.max(0, Math.min(nx - 2, fx | 0)), j = Math.max(0, Math.min(nz - 2, fz | 0)), u = fx - i, v = fz - j; return (h[j * nx + i] * (1 - u) + h[j * nx + i + 1] * u) * (1 - v) + (h[(j + 1) * nx + i] * (1 - u) + h[(j + 1) * nx + i + 1] * u) * v; };
+    const zona = (a, b, c, d, f) => { for (let j = Math.max(0, Math.floor((b - z0) / dx)); j <= Math.min(nz - 1, Math.ceil((d - z0) / dx)); j++) for (let i = Math.max(0, Math.floor((a - x0) / dx)); i <= Math.min(nx - 1, Math.ceil((c - x0) / dx)); i++) f(j * nx + i, x0 + i * dx, z0 + j * dx); };
+    for (const [x, z, w, d, y, m] of Object.values(EXPL)) zona(x - w - m, z - d - m, x + w + m, z + d + m, (k, a, b) => { const q = Math.hypot(Math.max(0, Math.abs(a - x) - w), Math.max(0, Math.abs(b - z) - d)); h[k] += (y + base - h[k]) * (1 - suave(14, m, q)); });
+    for (const [, , p] of VIAS) { const P = []; for (let i = 0; i + 3 < p.length; i += 2) { const L = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.max(1, Math.round(L / 12)); for (let k = 0; k < n; k++) P.push([p[i] + (p[i + 2] - p[i]) * k / n, p[i + 1] + (p[i + 3] - p[i + 1]) * k / n]); } P.push(p.slice(-2)); let Y = P.map((q) => H(...q)); for (let r = 0; r < 60; r++) Y = Y.map((v, i) => i && i < Y.length - 1 ? (Y[i - 1] + v * 2 + Y[i + 1]) / 4 : v);
+      const S = new Map(); P.forEach(([x, z], i) => zona(x - 46, z - 46, x + 46, z + 46, (k, a, b) => { const q = Math.hypot(a - x, b - z), v = S.get(k); if (q < 46 && (!v || q < v[0])) S.set(k, [q, Y[i]]); })); for (const [k, [q, y]] of S) h[k] += (y - h[k]) * (1 - suave(20, 46, q)); }
+  }
   const des = (q) => { const p = q.slice(); for (let i = 2; i < p.length; i++) p[i] += p[i - 2]; return p; };
   const baja = async (u, que) => { for (let i = 0; ; i++) try { const r = await fetch(u, i ? { cache: 'reload' } : undefined); if (!r.ok) throw new Error(r.status); return await r[que](); } catch (e) { if (i > 1) throw e; await new Promise((s) => setTimeout(s, 800 * (i + 1))); } };
   window.__comarca = Promise.all([baja('next/comarca/datos.json', 'json'), baja('next/comarca/alturas.bin', 'arrayBuffer')]).then(([d, b]) => {
     const n = d.elev.nx * d.elev.nz, h = Float32Array.from(new Int16Array(b, 0, n), (v) => v / 10), copa = new Uint8Array(b, n * 2); if (copa.length !== n) throw new Error('relieve incompleto');
-    return { ...d, copa, elev: { ...d.elev, h, base: 0 }, calles: d.calles.map(([t, n, p]) => [t, n, des(p).map((v) => v / 10)]), pistas: d.pistas.map(([t, n, p]) => [t, n, des(p)]), lago: des(d.lago), picadas: des(d.picadas) };
+    const E = { ...d.elev, h, base: 0 }; allana(E); for (const [x, z, w, e] of Object.values(EXPL)) for (let j = Math.ceil((z - e - 12 - E.z0) / 25); j <= (z + e + 12 - E.z0) / 25; j++) for (let i = Math.ceil((x - w - 12 - E.x0) / 25); i <= (x + w + 12 - E.x0) / 25; i++) copa[j * E.nx + i] = 0;
+    return { ...d, copa, allana, expl: EXPL, elev: E, calles: [...d.calles.map(([t, n, p]) => [t, n, des(p).map((v) => v / 10)]), ...VIAS], pistas: d.pistas.map(([t, n, p]) => [t, n, des(p)]), lago: des(d.lago), picadas: des(d.picadas) };
   }).catch((e) => { console.warn('Next: sin la comarca, se queda el mapa corto:', e.message); return null; });
 })();

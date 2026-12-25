@@ -626,7 +626,7 @@ function footMinMax(x, z, hw, hd, c, s) {
 }
 
 function buildWorld(data) {
-  ELEV = data.elev || null; if (ELEV) ELEV.h = Float64Array.from(ELEV.h);
+  ELEV = data.elev || null; if (ELEV) ELEV.h = Float64Array.from(ELEV.h); if (COM?.allana && ELEV) COM.allana(ELEV);
   extRoads(data);
   // --- calles ---
   let nR = 0;
@@ -3250,14 +3250,15 @@ function populate() {
     if (r) { const c = makeCar(Math.random() < .5 ? 'gc' : 'pl'); startOnEdge(c, r.s, Math.random() < .5, Math.min(r.t, r.s.len - .1)); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
   }
   const maxP = (TOUCH ? 20 : 32) + (nx ? (TOUCH ? 4 : 14) : 0), lp = nx ? (TOUCH ? 90 : 125) : 200;
-  for (const p of peds) if (p.st !== 'down' && Math.hypot(p.x - player.x, p.z - player.z) > lp) { const r = nx ? puntoCerca(28, lp - 8, false) : spawnPoint(70, 170, false); if (r) pedOnSeg(p, r); }
-  if (peds.length < maxP) { const r = nx ? puntoCerca(20, 85, false) : spawnPoint(15, 150, false); if (r) { const p = newPed(); pedOnSeg(p, r); peds.push(p); } }
+  for (const p of peds) if (p.st !== 'down' && Math.hypot(p.x - player.x, p.z - player.z) > lp) { const r = nx ? puntoCerca(28, lp - 8, false) : spawnPoint(70, 170, false); if (r && !campoSolo(r.s)) pedOnSeg(p, r); }
+  if (peds.length < maxP) { const r = nx ? puntoCerca(20, 85, false) : spawnPoint(15, 150, false); if (r && !campoSolo(r.s)) { const p = newPed(); pedOnSeg(p, r); peds.push(p); } }
   for (const c of cars) c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) < 420;
   const vd = S.hq ? 1100 : 700;
   for (const im of TRONCOS) im.visible = Math.hypot(im.boundingSphere.center.x - player.x, im.boundingSphere.center.z - player.z) < im.boundingSphere.radius + 350; // de lejos un tronco no llega a un píxel
   for (const ch of chunkList) { const d = Math.hypot(ch.x - player.x, ch.z - player.z), v = d < vd; for (const m of ch.ms) m.visible = v; if (ch.kit) ch.kit.visible = d < (TOUCH ? 300 : 420); }
 }
 // Coches aparcados junto a la acera cerca del jugador, siempre en los mismos huecos. Solo con Next: el juego normal no cambia.
+const campoSolo = s => s.com && /primary|tertiary|service/.test(s.type) && Math.hypot(s.ax - PEL.x, s.az - PEL.z) > 520; // por el arcén de la M-501 no pasea nadie
 let HUECOS = null; const huecoG = new Grid(40), azarH = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
 function aparcaCerca() {
   if (!window.__next || S.inside) return;
@@ -3307,10 +3308,10 @@ let last = 0, running = false, popT = 0, hudT = 0;
 function enterExit() {
   if (player.car) {
     const c = player.car;
-    if (Math.hypot(c.vx, c.vz) > 6) { hint('Frena para salir'); return; }
+    if (Math.hypot(c.vx, c.vz) > 6 && !c.alto) { hint('Frena para salir'); return; }
     const r0 = -Math.cos(c.yaw), r1 = Math.sin(c.yaw);
     player.x = c.x - r0 * 2; player.z = c.z - r1 * 2; player.yaw = c.yaw;
-    collideCircle(player, .45, 0); window.__next?.robo?.sale(c);
+    collideCircle(player, .45, 0); if (c.aire) { player.y = c.y; player.vy = 0; player.vx = c.vx; player.vz = c.vz; } window.__next?.robo?.sale(c);
     c.mode = 'parked'; c.driver = false; c.vx *= .3; c.vz *= .3; player.car = null; player.g.visible = true;
     document.body.classList.remove('incar'); $('bAct').textContent = 'ENTRAR'; return;
   }
@@ -3361,10 +3362,10 @@ function update(dt) {
   if (pc) {
     const ox0 = pc.x, oz0 = pc.z;
     (window.__next?.conduce || carPhys)(pc, frozen ? 0 : inp.y, frozen ? 0 : -inp.x, inp.hand || frozen, dt);
-    if (hgt(pc.x, pc.z) < LAKE.y - .6 && (!COM || COM.enLago?.(pc.x, pc.z))) { pc.x = ox0; pc.z = oz0; pc.vx *= -.2; pc.vz *= -.2; }
-    const hit = collideCar(pc);
+    if (!pc.aire && hgt(pc.x, pc.z) < LAKE.y - .6 && (!COM || COM.enLago?.(pc.x, pc.z))) { pc.x = ox0; pc.z = oz0; pc.vx *= -.2; pc.vz *= -.2; }
+    const hit = pc.aire ? 0 : collideCar(pc);
     if (hit > 7) { pc.hp -= (hit - 7) * 2.2; sfxHit(); camShake = Math.min(1, hit / 25); }
-    player.x = pc.x; player.z = pc.z; player.y = hgt(pc.x, pc.z);
+    player.x = pc.x; player.z = pc.z; player.y = pc.aire ? pc.y : hgt(pc.x, pc.z);
   } else if (!frozen) {
     // movimiento relativo a la cámara (arriba = hacia donde mira la cámara)
     const fx = Math.sin(camS.yaw), fz = Math.cos(camS.yaw), rx = -fz, rz = fx;
@@ -3419,7 +3420,7 @@ function update(dt) {
   }
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
     const a = cars[i], b = cars[j];
-    if (Math.abs(a.x - b.x) > 6 || Math.abs(a.z - b.z) > 6) continue;
+    if (Math.abs(a.x - b.x) > 6 || Math.abs(a.z - b.z) > 6 || a.alto || b.alto) continue;
     for (const [ax, az] of carCircles(a)) for (const [bx, bz] of carCircles(b)) {
       const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz); if (d >= 2.05 || d < 1e-4) continue;
       const nx = dx / d, nz = dz / d, pen = 2.05 - d, rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
@@ -3438,13 +3439,13 @@ function update(dt) {
     if (p.st === 'down') continue;
     for (const c of cars) {
       if (Math.abs(p.x - c.x) > 4 || Math.abs(p.z - c.z) > 4) continue;
-      const sp = Math.hypot(c.vx, c.vz); if (sp < 2) continue;
+      const sp = Math.hypot(c.vx, c.vz); if (sp < 2 || c.alto) continue;
       for (const [cx, cz] of carCircles(c)) { if (Math.hypot(p.x - cx, p.z - cz) < 1.5) { if (sp > 4.5) { knock(p, c, sp); if (c === pc) { crime(1); gangAdd(sp > 15 ? 6 : 3); } } else { const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz) || 1; p.ox += dx / d * .3; p.oz += dz / d * .3; } break; } }
       if (p.st === 'down') break;
     }
   }
   if (!pc && player.hitCd <= 0 && S.over <= 0) for (const c of cars) {
-    const sp = Math.hypot(c.vx, c.vz); if (sp < 6) continue;
+    const sp = Math.hypot(c.vx, c.vz); if (sp < 6 || c.alto) continue;
     for (const [cx, cz] of carCircles(c)) if (Math.hypot(player.x - cx, player.z - cz) < 1.6) { S.hp -= sp * 2.5; player.hitCd = 1; player.x += c.vx * .25; player.z += c.vz * .25; sfxHit(); camShake = .8; break; }
   }
   if (S.wanted > 0 && S.over <= 0) {
@@ -3453,7 +3454,7 @@ function update(dt) {
     if (near > 100 || !seen) { S.lost += near > 100 ? dt : dt * .5; if (S.lost > (S.wanted === 1 ? 4.5 : S.wanted === 2 ? 7 : 9)) { setWanted(S.wanted - 1); gangAdd(1.5); hint(S.wanted ? 'Les estás despistando…' : '¡Los has despistado!'); } }
     else S.lost = Math.max(0, S.lost - dt * .5);
     const mySp = pc ? Math.hypot(pc.vx, pc.vz) : Math.hypot(player.vx, player.vz);
-    if (near < 7 && mySp < 1.8) { S.bust += dt; if (pc && S.bust > 1.5) { S.bust = 0; pullOut(); } else if (!pc && S.bust > 3.5) doBust(); }
+    if (near < 7 && mySp < 1.8 && !pc?.alto) { S.bust += dt; if (pc && S.bust > 1.5) { S.bust = 0; pullOut(); } else if (!pc && S.bust > 3.5) doBust(); }
     else S.bust = Math.max(0, S.bust - dt);
   }
   if (S.hp <= 0 && S.over <= 0) { S.money = Math.max(0, S.money - 100); updMoney(); save(); respawn('salud', 'HOSPITALIZADO', 'La factura: 100 €'); }
@@ -3492,7 +3493,7 @@ function update(dt) {
 function updHUDslow() {
   const it = uiOpen() ? null : findInteract(), pr = $('prompt');
   if (it) { pr.textContent = (TOUCH ? '' : 'E · ') + it.label; pr.style.opacity = 1; } else pr.style.opacity = 0;
-  $('bAct').textContent = it ? it.short : player.car ? 'SALIR' : 'ENTRAR';
+  $('bAct').textContent = it ? it.short : player.car ? (player.car.alto ? 'SALTAR' : 'SALIR') : 'ENTRAR';
   if (S.inside) { $('street').textContent = ROOM_NAMES[S.inside]; $('place').textContent = 'San Martín de Valdeiglesias'; return; }
   if (S.onTower) { $('street').textContent = 'Campanario de la iglesia'; $('place').textContent = 'Vistas de San Martín'; return; }
   const r = nearSeg(player.x, player.z, 25, s => !!s.name);
@@ -3505,7 +3506,7 @@ function updHUDslow() {
 function updCamera(dt) {
   if (cine) return updCine(dt);
   const pc = player.car, now = performance.now();
-  const py = pc ? hgt(player.x, player.z) : player.y, ty = py + (pc ? 1.5 : 1.55);
+  const py = pc && !pc.aire && !pc.tren ? hgt(player.x, player.z) : player.y, ty = py + (pc ? 1.5 : 1.55);
   // objetivo suavizado; si el jugador salta lejos (puertas, teletransportes), la cámara corta en seco
   if (camS.tx === undefined || Math.hypot(player.x - camS.tx, player.z - camS.tz) > 25 || Math.abs(ty - camS.ty) > 12) { camS.tx = player.x; camS.tz = player.z; camS.ty = ty; camS.cut = true; if (pc) camS.yaw = pc.yaw; camS.dist = 3; }
   const kt = 1 - Math.exp(-(pc ? 16 : 22) * dt);
@@ -3525,7 +3526,7 @@ function updCamera(dt) {
     }
   }
   camS.spdK = lerp(camS.spdK || 0, clamp(spd / 30, 0, 1), 1 - Math.exp(-1.5 * dt));
-  let dist = (pc ? (pc.isTruck || pc.agua ? 11 : pc.bike ? 5.2 : 8) + camS.spdK * 2.5 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
+  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua ? 11 : pc.bike ? 5.2 : 8) + camS.spdK * 2.5 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
   if (S.cam === 2 && !S.inside) { dist = 38; pitch = 1.15; }
   if (S.inside) { pitch = .58; dist = 5.2; }
   const cx = Math.cos(pitch), dirx = -Math.sin(camS.yaw) * cx, dirz = -Math.cos(camS.yaw) * cx, diry = Math.sin(pitch);
