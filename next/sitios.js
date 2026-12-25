@@ -1,6 +1,7 @@
 // Lo que se ha construido en la comarca: la central y su base, la finca, la mansión, El Cubil, la rave, la romería, la estación…
 import { Molde } from './molde.js';
 import { creaPuntos } from './humo.js';
+import { hazMansion } from './mansion.js';
 import { NOMBRES as N } from './nombres.js';
 const T = window.THREE, TAU = Math.PI * 2, H2 = '#a9a79f', GR = '#6b7176', NEG = '#22262b', BL = '#efede6', MAD = '#8a6440';
 export function creaSitios(g, op, comarca, O, extra) {
@@ -70,29 +71,7 @@ export function creaSitios(g, op, comarca, O, extra) {
     } });
   }
 
-  // ---------------- La mansión de Ismael, encima de Canto el Guarro ----------------
-  { const [x, z] = E.mansion; poi('mansion', 'La mansión de ' + N.prota, x - 40, z + 8);
-    S.mansion = O.pon({ id: 'mansion', n: 'Mansión', x, z, yaw: Math.PI, r: 70, lejos: 1300, haz(k) { // mira al norte (+z local): el pueblo a los pies
-      const W = '#f3f1ec', P = '#3a3f45', cx = 0, cz = -8; k.mol('acera').caja(0, 0, 0, 118, .12, 98, '#a9a498'); k.mol('hierba').caja(0, .05, -36, 116, .1, 22, '#557a3e');
-      const y1 = .32, y2 = 4.2, lo = (y, x0, z0, w, d, h = .4, c = W) => k.mol('').caja(x0, y, z0, w, h, d, c);
-      k.caja('acera', cx, 0, cz, 34, y1, 17, '#e7e3d9', { piso: true, ch: false }); lo(y2 - .4, cx, cz + 1.5, 38, 20, .4); k.suelo(cx, y2, cz + 1.5, 38, 20); lo(8.2, cx - 6, cz - 1, 24, 15, .45); // forjados en voladizo
-      const muro = (x0, z0, w, d, y, h, c = W) => { k.mol('').caja(x0, y, z0, w, h, d, c); const [X, Z] = k.W(x0, z0), b = { x: X, z: Z, hw: w / 2, hd: d / 2, c: Math.cos(k.ang), s: -Math.sin(k.ang), top: k.Y0 + y + h - .3, nx: 1 }, r = Math.hypot(w, d) / 2; g.bGrid.add(X - r, Z - r, X + r, Z + r, b); };
-      muro(cx, cz - 8.3, 34, .4, 0, y2 - .4); muro(cx - 16.8, cz, .4, 17, 0, y2 - .4); muro(cx + 16.8, cz - 3, .4, 11, 0, y2 - .4); muro(cx - 5, cz - 5, .3, 6.6, y1, 3.5); muro(cx + 8, cz - 4, .3, 8.6, y1, 3.5, '#8a6440'); for (const q of [-14, -4.6, 4.6, 14]) k.tubo('', cx + q, 0, cz + 9.6, .14, .14, y2 - .4, P, 10); for (let i = 0; i < 6; i++) if (i !== 2 && i !== 3) { k.mol('cristal').caja(cx - 14 + i * 5.6, y1, cz + 8.3, 5.4, 3.45, .06, '#9cc3d3'); k.muro(cx - 14 + i * 5.6, cz + 8.3, 5.5, .2, 3.5); }
-      muro(cx - 6, cz - 8.3, 24, .35, y2, 4); muro(cx - 17.8, cz - 1, .35, 14.6, y2, 4); muro(cx + 5.8, cz - 5, .35, 7, y2, 4); for (let i = 0; i < 5; i++) k.mol('cristal').caja(cx - 15.4 + i * 4.8, y2, cz + 6.2, 4.6, 3.9, .06, '#9cc3d3'); k.mol('').caja(cx - 6, 8.6, cz - 1, 24.4, .35, 15.4, P); k.escalera('acera', cx + 13.4, cz + 5.5, cz - 2.5, y1, y2, 2.6, '#e7e3d9');
-      for (let i = 0; i < 12; i++) k.mol('cristal').caja(cx - 17.4 + i * 3.16, y2, cz + 11.4, 3.1, 1, .04, '#bfe0ea'); for (const q of [-19, 19]) for (let i = 0; i < 5; i++) k.mol('cristal').caja(cx + q, y2, cz + 9.4 - i * 2.6, .04, 1, 2.5, '#bfe0ea'); k.muro(cx, cz + 11.4, 38, .2, y2 + 1);
-      // dentro
-      sofa(k, cx - 10.5, cz + 3, 4.6, Math.PI, '#d8d2c4'); sofa(k, cx - 14, cz - .4, 3.4, Math.PI / 2, '#d8d2c4'); k.caja('', cx - 10.5, y1, cz - .2, 2, .4, 1.1, '#2b2520', { ch: true }); k.caja('', cx - 10.5, y1 + .3, cz - 7.9, 5.2, .5, .5, '#2b2520'); k.mol('luz').caja(cx - 10.5, y1 + 1, cz - 8.04, 4, 2.1, .08, '#35506e'); k.caja('', cx + 1.5, y1, cz - 3, 4.4, .95, 1.2, '#2b2e33'); k.mol('').caja(cx + 1.5, y1 + .95, cz - 3, 4.8, .08, 1.5, '#f0eee8'); k.caja('', cx + 1.5, y1, cz - 7.7, 8.6, 2.4, .7, '#8a6440'); for (let i = 0; i < 4; i++) k.tubo('', cx - .2 + i * 1.15, y1, cz - 1.7, .18, .18, .72, '#c8a03c', 10, false); for (let i = 0; i < 3; i++) { k.mol('luz').bola(cx + i * 1.4, 2.9, cz - 3, .18, '#ffdf9e', 1, 8); k.mol('').barra([cx + i * 1.4, 3, cz - 3], [cx + i * 1.4, 3.8, cz - 3], .012, NEG, 4); }
-      k.mol('raya').caja(cx - 10.5, y1 + .02, cz + 1, 6.4, .02, 5, '#7d2f2f'); k.caja('', cx - 9, y2, cz - 5, 3.4, .55, 3.6, '#e9e4d8'); k.mol('').caja(cx - 9, y2 + .5, cz - 6.6, 3.6, 1, .25, '#5a3a22'); k.mol('').caja(cx - 9, y2 + .55, cz - 4.4, 3.3, .12, 2.4, '#7d2f2f'); // dormitorio arriba
-      for (let i = 0; i < 6; i++) k.mol('luz').caja(cx - 14 + i * 5.6, 3.78, cz + 2, 1.6, .03, .12, '#ffeccc');
-      // piscina infinita con borde y cabina de DJ en la terraza
-      k.mol('').caja(-13, .1, 25, 24, .1, 9, '#2f97b0'); for (const [a, b, w, d] of [[0, 4.9, 26, .8], [0, -4.9, 26, .8], [12.5, 0, 1, 9], [-12.5, 0, 1, 9]]) k.mol('').caja(-13 + a, 0, 25 + b, w, .24, d, '#f3f1ec'); for (let i = 0; i < 5; i++) { k.mol('').caja(-23 + i * 3.6, .12, 16.6, .9, .3, 2, '#e9e4d8'); k.mol('').caja(-23 + i * 3.6, .38, 15.8, .9, .1, .7, '#c8a03c', 0, .7); } for (let i = 0; i < 12; i++) k.mol('luz').caja(-24 + i * 2, .2, 20.6, .3, .02, .05, '#7fe3ff');
-      k.caja('', 15, 0, 26, 4.4, 1.1, 1.4, '#1a1c20'); k.mol('luz').caja(15, .2, 26.74, 4, .7, .04, '#ff3d7f'); for (const q of [-.9, .9]) { k.mol('').tubo(15 + q, 1.1, 26, .36, .36, .06, '#33373c', 0, 0, 0, 18); k.mol('luz').tubo(15 + q, 1.16, 26, .08, .08, .02, '#7fe3ff', 0, 0, 0, 10); } k.mol('').caja(15, 1.1, 26, .6, .08, .7, '#33373c'); for (const q of [-3.8, 3.8]) { k.caja('', 15 + q, 0, 26.4, 1.3, 2.7, 1, '#111316'); for (const y of [.75, 1.9]) k.mol('').tubo(15 + q, y, 26.92, .42, .36, .06, '#3a3e44', 0, Math.PI / 2, 0, 16); } k.cartel(N.dj.toUpperCase(), 15, 3.4, 26.1, 6, '#0f1115', '#ff5d92', 0, true); k.puerta(15, 24.8, 2.4, 'Pinchar en la terraza', 'PINCHAR', () => extra.pincha?.('mansion'));
-      // garaje abierto para cuatro, helipuerto y jardín
-      k.caja('acera', 38, 0, -12, 26, .14, 13, '#4a4d51', { ch: false }); muro(38, -18.4, 26, .4, 0, 3.6); muro(51, -12, .4, 13, 0, 3.6); muro(25.2, -12, .4, 13, 0, 3.6); k.mol('').caja(38, 3.6, -12, 27, .4, 14, W); for (let i = 0; i < 4; i++) { k.mol('luz').caja(29 + i * 6, 3.55, -12, .16, .04, 9, '#eef6ff'); k.mol('raya').caja(26 + i * 6.3, .15, -12, .1, .012, 11, '#f1c40f'); } k.cartel('GARAJE', 38, 3.85, -4.94, 3.4, '#f3f1ec', '#22262b'); k.mol('').caja(38, .5, -18, 20, .9, .5, '#a33025');
-      k.mol('').tubo(-42, .1, 30, 8.5, 8.5, .06, '#4a4d4f', 0, 0, 0, 30); for (const [a, b, w, d] of [[-44.8, 30, .9, 6.4], [-39.2, 30, .9, 6.4], [-42, 30, 5.6, .9]]) k.mol('raya').caja(a, .17, b, w, .02, d, '#f1c40f'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; k.mol('luz').caja(-42 + Math.sin(a) * 8.3, .16, 30 + Math.cos(a) * 8.3, .2, .08, .2, '#39e06a'); }
-      for (let i = 0; i < 10; i++) cipres(k, -54 + i * 5, -43, 7); for (const [a, b] of [[24, 36], [32, 38], [-30, 38], [50, 30], [-26, -30], [22, -34]]) arbol(k, a, b, 5.5); for (const [a, b] of [[-54, 8], [54, 40], [20, 42], [-54, 44]]) farola(k, a, b, 4); k.valla([[-58, 6], [-58, -48], [58, -48], [58, 46]], 2.2, '#4a4f55'); for (const s of [0, 10]) k.caja('granito', 58, 0, -4 + s * 0, .01, .01, .01, W, { ch: false }); for (const q of [4, 14]) k.caja('granito', -58, 0, q + 3, 1.2, 3, 1.2, '#b8b0a2'); k.cartel('LOS PINCHES', -58.7, 2.2, 17.1, 2.2, '#22262b', '#c8a03c', -Math.PI / 2);
-      k.puerta(cx - 9, cz - 3, 2.6, 'Dormir hasta la noche o la mañana', 'DORMIR', () => extra.duerme?.(), y2); k.puerta(cx - 15.6, cz + 1.5, 1.8, 'Armario de armas', 'ARMAS', () => extra.armario?.(), y1); k.caja('', cx - 16.3, y1, cz + 1.5, .5, 2.2, 1.6, '#2b2e33'); k.mol('luz').caja(cx - 16.02, y1 + .3, cz + 1.5, .05, 1.6, 1.3, '#cfe6ff'); k.puerta(38, -5, 3, 'Traer un coche del garaje', 'GARAJE', () => extra.garaje?.());
-    }, alHacer(s) { extra.alMansion?.(s); } });
-  }
+  // ---------------- La mansión de Ismael, encima de Canto el Guarro (dibujo en mansion.js) ----------------
+  { const [x, z] = E.mansion; poi('mansion', 'La mansión de ' + N.prota, x - 40, z + 8); S.mansion = O.pon({ id: 'mansion', n: 'Mansión', x, z, yaw: Math.PI, r: 70, lejos: 1300, haz: (k) => hazMansion(k, { g, N, extra, sofa, cipres, arbol, farola }), alHacer(s) { extra.alMansion?.(s); } }); }
   return { S, N, vapor, coche, farola, arbol, ventanas, sofa, poi, luzR, antes(dt) { if (dt > 0) vapor.antes(dt, 1); } };
 }

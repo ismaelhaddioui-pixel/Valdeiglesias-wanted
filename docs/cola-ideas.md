@@ -31,3 +31,20 @@ Orden: primero se cierra la tanda A, después la B. Marcar `[x]` solo con la pru
 - [x] Botón de música en el coche: menú para cambiar o apagar
 - [x] Sonido de los coches menos artificial
 - [x] Mapa y menú: elegir misión, ver tu casa, saber qué hacer
+
+## Tanda D · segunda prueba en el móvil (petición tras la app 0.3)
+- [ ] Motores: que suenen con cuerpo y más fuerte
+- [ ] Mapa: tocar o buscar un sitio («quiero ir al pantano») y que calcule la ruta
+- [ ] Saber siempre cuál es la misión pendiente; muchas menos llamadas y avisos
+- [ ] Protagonista Ismael Haki, DJ; se empieza en la mansión, dorada y a lo grande
+- [ ] Garaje con varios cochazos (Subaru, Golf GTR tuneados), catálogo y cambio fácil; tubo de escape
+- [ ] Finca: editar y mejorar fácil; piscina con chapuzón y nado
+- [ ] Iglesia y castillo: subir, entrar, a escala; contrastar con mapas reales
+- [ ] Parkour entretenido; paracaídas y ala delta desde la iglesia
+- [ ] Armería con varias armas y campo de tiro
+- [ ] Derrapar mejor y coches modificados por la calle
+- [ ] Zonas de bandas en el mapa: conquistar, montar fiestas, grupos de gente
+- [ ] Misión de las alcantarillas con ratas gigantes; huida en coche disparando con el grupo, con chistes
+- [ ] Tiempo vivo: tormenta, tornado, huracán, fuego
+- [ ] Interfaz con carácter GTA, sin cajas grises; controles y movimiento
+- [ ] Trucos a mano en el menú

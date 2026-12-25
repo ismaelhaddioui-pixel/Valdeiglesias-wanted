@@ -47,7 +47,7 @@ export function creaTijera(g, op) {
       const nv = op.nivel + op.vista + alto; if (Math.hypot(x - ux, z - uz) > 3 || nv !== uv || ++ta > 20) { ux = x; uz = z; uv = nv; ta = 0;
       for (const m of detalle) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < lim; }
       for (const m of lejos) { const s = m.geometry.boundingSphere; m.layers.mask = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < lf ? 1 : 0; } }
-      const lc = (min ? 95 : bajo ? 150 : op.nivel === 'medio' ? 230 : 420) * k; for (const c of g.cars) if (c.mesh.visible && c !== g.player.car && !c.aire && Math.hypot(c.x - x, c.z - z) > lc) { c.mesh.visible = false; quitados.push(c.mesh); }
+      const lc = (min ? 95 : bajo ? 150 : op.nivel === 'medio' ? 230 : 420) * k; for (const c of g.cars) if (c.mesh.visible && c !== g.player.car && !c.aire && Math.hypot(c.mesh.position.x - x, c.mesh.position.z - z) > lc) { c.mesh.visible = false; quitados.push(c.mesh); }
     },
     despues() { for (const m of quitados) m.visible = true; quitados.length = 0; },
   };
