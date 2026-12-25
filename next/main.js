@@ -2,6 +2,12 @@
 import { creaImagen } from './imagen.js';
 import { creaLuces } from './luces.js';
 import { creaCoches } from './coches.js';
+import { creaFlota } from './flota.js';
+import { creaTaller } from './taller.js';
+import { creaPelea } from './pelea.js';
+import { creaCharla } from './charla.js';
+import { creaCarreras } from './carreras.js';
+import { creaEscenas } from './escenas.js';
 import { creaCuerpos } from './cuerpos.js';
 import { creaGente } from './gente.js';
 import { creaPueblo } from './pueblo.js';
@@ -17,7 +23,7 @@ import { creaPanel, opciones } from './panel.js';
 const g = window.__game;
 if (!g?.renderer) console.error('Next: el juego no ha arrancado');
 else {
-  const tactil = document.body.classList.contains('touch'), op = opciones(tactil), luces = creaLuces(g), img = creaImagen(g, op, luces), coches = creaCoches(g, op), cuerpos = creaCuerpos(g, op), gente = creaGente(g, op, img), pueblo = creaPueblo(g, op), cielo = creaCielo(g, op), hierba = creaHierba(g, op), calle = creaCalle(g, op), tijera = creaTijera(g, op), tejados = creaTejados(g, op, pueblo), detalle = creaDetalle(g, op, tejados);
+  const tactil = document.body.classList.contains('touch'), op = opciones(tactil), luces = creaLuces(g), img = creaImagen(g, op, luces), coches = creaCoches(g, op), flota = creaFlota(g, op), taller = creaTaller(g, op, flota), pelea = creaPelea(g, op), charla = creaCharla(g, op, pelea), carreras = creaCarreras(g, op, flota), escenas = creaEscenas(g, op), cuerpos = creaCuerpos(g, op), gente = creaGente(g, op, img), pueblo = creaPueblo(g, op), cielo = creaCielo(g, op), hierba = creaHierba(g, op), calle = creaCalle(g, op), tijera = creaTijera(g, op), tejados = creaTejados(g, op, pueblo), detalle = creaDetalle(g, op, tejados);
   const aviso = document.getElementById('hint'); let quita = 0;
   const avisa = (t) => { aviso.textContent = t; aviso.style.opacity = 1; clearTimeout(quita); quita = setTimeout(() => { aviso.style.opacity = 0; }, 2600); };
   const panel = creaPanel(g, op, avisa), r = g.renderer, pos = new THREE.Vector3(), giro = new THREE.Quaternion();
@@ -40,19 +46,21 @@ else {
     const t = performance.now(), ms = t - ult, dt = parado() ? 0 : Math.min(.05, ms / 1000); ult = t;
     const jugando = document.getElementById('start').style.display === 'none';
     if (!jugando) { if (luces.busca()) { pueblo.antes(); calienta(cam); } return; } // la portada tapa el juego: no se pinta detrás
+    const fov = cam.fov;
     try {
       pos.copy(cam.position); giro.copy(cam.quaternion);
-      pueblo.antes(); gente.antes(dt, cam); luces.actualiza(dt, cam); coches.antes(dt, cam); cuerpos.antes(dt, cam); cielo.antes(dt, luces.noche); hierba.antes(dt, cam); calle.antes(dt, cam, luces.noche); if (!tijera.n.trozos) tijera.empieza(); tijera.antes(cam); tejados.antes(cam); detalle.antes(cam, luces.noche);
+      carreras.antes(dt); pelea.antes(dt); charla.antes(dt); escenas.antes(dt); pueblo.antes(); gente.antes(dt, cam); luces.actualiza(dt, cam); flota.antes(dt, cam, luces.noche, coches); coches.antes(dt, cam); taller.antes(dt, luces); cuerpos.antes(dt, cam); cielo.antes(dt, luces.noche); hierba.antes(dt, cam); calle.antes(dt, cam, luces.noche); if (!tijera.n.trozos) tijera.empieza(); tijera.antes(cam); tejados.antes(cam); detalle.antes(cam, luces.noche);
       const e = g.player.car && coches.est.get(g.player.car);
       if (op.camara && e && !g.cine) { cam.rotateZ(e.r.x * .22); cam.rotateX(-e.p.x * .16); cam.position.y += e.h.x * .5; }
+      if (taller.on) taller.camara(cam); else if (pelea.on && !g.cine) pelea.camara(cam, dt); else if (charla.con && !g.cine) charla.camara(cam, dt); else if (taller.chorro > .02) { cam.fov = fov + taller.chorro * 11; cam.updateProjectionMatrix(); } // el nitro estira la vista
       img.dibuja(scene, cam, dt);
     } catch (e) { roto = true; r.setRenderTarget(null); r.autoClear = true; console.error('Next se ha desactivado: ' + (e?.stack || e)); img.pinta(scene, cam); }
-    finally { coches.despues(); cielo.despues(); calle.despues(); tijera.despues(); tejados.despues(); detalle.despues(); if (roto) hierba.apaga(); cam.position.copy(pos); cam.quaternion.copy(giro); }
+    finally { coches.despues(); cielo.despues(); calle.despues(); tijera.despues(); tejados.despues(); detalle.despues(); if (roto) hierba.apaga(); cam.position.copy(pos); cam.quaternion.copy(giro); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } }
     // si el equipo no puede, baja un escalón y lo dice
     if (tactil && op.nivel === 'bajo') { if (dt && ritmo.mide(ms)) { op.msaa = ritmo.i ? 2 : 0; ponPR(escala()); } return; }
     if (ms < 250 && dt) lento = ms > 34 ? lento + ms : Math.max(0, lento - ms * 2);
     if (lento > 9000 && op.nivel !== 'bajo' && !/calidad=/.test(location.search)) { lento = 0; const n = op.nivel === 'alto' ? 'medio' : 'bajo'; panel.nivel(n); avisa('Va justo: Next pasa a calidad ' + n + (tactil ? '' : ' (tecla O para cambiarla)')); }
   };
   if (window.self !== window.top) document.body.classList.add('marco'); // incrustado en otra página: sin cuenta ni nube
-  window.__next = { op, img, luces, coches, cuerpos, gente, pueblo, cielo, hierba, calle, tijera, tejados, detalle, ritmo, panel, get roto() { return roto; } };
+  window.__next = { op, img, luces, coches, flota, taller, pelea, charla, carreras, escenas, cuerpos, gente, pueblo, cielo, hierba, calle, tijera, tejados, detalle, ritmo, panel, get roto() { return roto; }, modal: () => taller.on || pelea.on };
 }

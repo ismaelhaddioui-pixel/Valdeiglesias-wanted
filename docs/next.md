@@ -28,6 +28,24 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 
 **Jugar desde un enlace:** `npm run next:navegador` monta `web-next/`, una carpeta que funciona en cualquier alojamiento de archivos, sin instalar nada.
 
+## Coches, taller, carreras, peleas y cine (25-12)
+| Archivo | Qué hace |
+|---|---|
+| `next/flota.js` | Cambia la carrocería de los coches civiles por 16 modelos con ruedas, volante, luces, interior y puerta. Anima subir, robar y bajar. `c.nxF` guarda la malla y el material originales. |
+| `next/taller.js` | Personalización (`PIEZAS`, `precio`, `mejora`) y nitro. Se guarda en `S.cars[id].mods.nx`; un coche sin dueño pierde lo montado. |
+| `next/carreras.js` | Tres circuitos por calles reales con tres rivales. `traza()` suaviza la ruta y calcula la velocidad de cada curva. |
+| `next/pelea.js` | Gimnasio, saco, combates e historia de cinco capítulos. `GOLPES` lleva el segundo de impacto medido en cada animación. Guardado en `vw_next_gym`. |
+| `next/charla.js` | Cámara y gestos al hablar, y conversación con cualquier peatón. |
+| `next/escenas.js` | Escena al llegar a pie a un monumento por primera vez. |
+
+- **Animaciones sueltas:** `g.userData.accion = { n, v, t, a, bucle, queda }` manda sobre la postura. Lo lee `skinPose` en `game.js`, solo con Next.
+- **Ganchos en `game.js`:** `montar()` y `echar()` (antes dentro de `enterExit`), `player.ocupado` (congela al jugador), `c.nxF.geo0` al identificar un coche y `nx` en los coches del concesionario.
+- **Ojo:** el juego esconde por distancia los grupos de la escena según su `position`. Un grupo nuevo tiene que colocarse en su sitio, no en el origen.
+- **Controles nuevos:** nitro, Mayús izquierda. Pelea: J, K, L, U, I, Espacio (guardia) y Mayús (esquiva). En el móvil, botones en pantalla.
+- **Rehacer recursos:** `node scripts/next-coches.mjs <carpeta de glb>` y `node scripts/next-clips.mjs <ual1.glb> <ual2.glb>`.
+- **Datos históricos:** <https://www.visitmadrid.es/en/where-to-go/towns-of-madrid/san-martin-valdeiglesias> · <https://www.comunidad.madrid/patrimonio-cultural/monasterio-santa-maria-real-valdeiglesias>
+- **Sin hacer:** policía, camiones y motos siguen con su modelo de siempre; los conductores solo se ven dentro del coche en ordenador; las carreras no se han jugado enteras con mando o teclado, solo recorridas por una prueba automática.
+
 ## El móvil
 - Nivel «bajo»: un solo pase de imagen, texturas `-m` de 512 y nada de `backdrop-filter`.
 - Medido a 766×360, misma escena, antes y después: descarga hasta poder jugar 20,4 → 18,1 MB; texturas 294 → 224 MB; triángulos 547.000 → 257.000.

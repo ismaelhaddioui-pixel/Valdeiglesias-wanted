@@ -91,3 +91,43 @@ describe('Next en el móvil', () => {
     expect(existsSync('next/portada.webp')).toBe(true); expect(readFileSync('next/interfaz.css', 'utf8')).toContain('portada.webp'); expect(readFileSync('next.html', 'utf8')).toContain('next/interfaz.css');
   });
 });
+
+describe('coches, taller, peleas y carreras de Next', async () => {
+  (globalThis as unknown as { window: unknown }).window ??= {};
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { REPARTO, elige } = await import('../next/flota.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { PIEZAS, DE_SERIE, precio, mejora } = await import('../next/taller.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { GOLPES, dano } = await import('../next/pelea.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { CIRCUITOS, traza } = await import('../next/carreras.js');
+
+  it('cada coche del reparto tiene su modelo para ordenador y para móvil, y está en los créditos', () => {
+    const n = new Set(Object.values(REPARTO as Record<string, Record<string, number>>).flatMap((x) => Object.keys(x))), cred = readFileSync('CREDITOS.md', 'utf8');
+    expect(n.size).toBe(16); for (const k of n) for (const f of ['', '-m']) expect(existsSync(`next/coches/${k}${f}.glb`), k + f).toBe(true);
+    expect(cred.match(/sketchfab\.com\/3d-models\/[0-9a-f]{32}/g)).toHaveLength(16);
+  });
+  it('el reparto da siempre un modelo del tipo pedido', () => {
+    for (const t of Object.keys(REPARTO)) for (const a of [0, .3, .77, 1, 5]) expect(Object.keys(REPARTO[t])).toContain(elige(t, a));
+    expect(Object.keys(REPARTO.civil)).toContain(elige('desconocido', .5));
+  });
+  it('en el taller solo se paga lo que cambia y quitar no cuesta', () => {
+    expect(precio(DE_SERIE, DE_SERIE)).toBe(0); expect(precio({}, { nitro: 1 })).toBe(900); expect(precio({ nitro: 1 }, { nitro: 1, motor: 1 })).toBe(600);
+    expect(precio({ neon: '#fff', aler: 3 }, {})).toBe(0);
+    const claves = (Object.values(PIEZAS) as [string][][]).flat().map((x) => x[0]); expect(new Set(claves)).toEqual(new Set(Object.keys(DE_SERIE)));
+  });
+  it('cada pieza de motor mejora el coche', () => {
+    const a = mejora({}), b = mejora({ motor: 3, turbo: 3, gomas: 2, frenos: 2 }); expect(a).toEqual({ acc: 1, max: 1, agarre: 1, freno: 0 });
+    for (const k of ['acc', 'max', 'agarre', 'freno']) expect(b[k]).toBeGreaterThan(a[k]); expect(b.max).toBeLessThan(1.5);
+  });
+  it('la guardia para casi todo, el cansancio resta y el contraataque suma', () => {
+    for (const k of Object.keys(GOLPES)) { const d = dano(k); expect(d).toBeGreaterThan(0); expect(dano(k, { guardia: true })).toBeLessThan(d * .25); expect(dano(k, { cansado: true })).toBeLessThan(d); expect(dano(k, { contra: true })).toBeGreaterThan(d); expect(dano(k, { combo: 99 })).toBe(dano(k, { combo: 5 })); }
+  });
+  it('la trazada va de principio a fin sin saltos y frena antes de la curva', () => {
+    const r = traza([{ x: 0, z: 0 }, { x: 0, z: 200 }, { x: 200, z: 200 }], 40), v = r.map((p: { v: number }) => p.v), curva = v.indexOf(Math.min(...v));
+    for (let i = 1; i < r.length; i++) expect(Math.hypot(r[i].x - r[i - 1].x, r[i].z - r[i - 1].z)).toBeLessThan(4.01);
+    expect(Math.hypot(r.at(-1).x - 200, r.at(-1).z - 200)).toBeLessThan(5); expect(v[2]).toBeGreaterThan(30); expect(v[curva]).toBeLessThan(15);
+    for (let i = 1; i <= curva; i++) expect(v[i - 1] ** 2 - v[i] ** 2).toBeLessThan(2 * 7.1 * 4); expect(CIRCUITOS).toHaveLength(3);
+  });
+});

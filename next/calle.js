@@ -48,6 +48,7 @@ export function creaCalle(g, op) {
   // lo que se ve aparcado en un pueblo: blancos, grises y negros, y algún rojo o azul
   const CHAPAS = ['#e3e3de', '#8b8f93', '#e3e3de', '#1d1d1f', '#c9c9c4', '#6a6f75', '#13284d', '#8b8f93', '#7d1f1b', '#e3e3de', '#3a3d40', '#5b6b60'];
   function cambia(c) {
+    if (c.nxF) return; // ya lleva carrocería de la flota
     if (c.street && !c.nxPinta && window.STREET?.ready && !c.real && !c.burnt) { const L = window.STREET.list, i = L.findIndex((m) => m.mat === c.mesh.material); if (i >= 0) { c.nxPinta = true; c.mesh.material = pinta(L[i], i, CHAPAS[Math.floor(c.hueco ? Math.abs(Math.sin(c.x * 3.1 + c.z * 1.7)) * CHAPAS.length : Math.random() * CHAPAS.length)]); } return; }
     const S = window.STREET, cg = c.mesh.geometry?.userData.cg; if (!S?.ready || !cg || !/^#[0-9a-f]{6}$/i.test(cg[0]) || c.police || c.bike || c.isTruck || c.burnt || !['civil', 'hatch', 'suv', 'van'].includes(cg[1])) return;
     const N = S.list.length, i = cg[1] === 'van' ? N - 2 : cg[1] === 'suv' ? N - 1 : Math.floor(Math.abs(Math.sin(parseInt(cg[0].slice(1), 16) + (cg[1] === 'hatch' ? 3 : 0))) * 97) % Math.max(1, N - 3), s = S.list[i]; if (!s) return;

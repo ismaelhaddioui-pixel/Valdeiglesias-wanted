@@ -4,10 +4,11 @@ export const NIVELES = {
   medio: { ligero: false, msaa: 2, oclusion: true, reflejos: true, pasos: 28, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true },
   alto: { ligero: false, msaa: 4, oclusion: true, reflejos: true, pasos: 44, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true },
 };
-const FISICA = { pueblo: true, cielo: true, hierba: true, calle: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true };
+const FISICA = { flota: true, charla: true, escenas: true, pueblo: true, cielo: true, hierba: true, calle: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true };
 const NOMBRES = [
   ['Pueblo'], ['pueblo', 'Suelos, fachadas y tejados reales'], ['cielo', 'Nubes y horizonte real de la sierra'], ['hierba', 'Hierba en 3D (calidad media o alta)'], ['calle', 'Coches, contenedores y sombras de contacto'], ['vecinos', 'Vecinos nuevos'], ['heroe', 'Protagonista nuevo (no enseña la ropa comprada)'],
   ['Imagen'], ['reflejos', 'Calle mojada con reflejos'], ['luces', 'Farolas, faros y sirenas que alumbran'], ['oclusion', 'Sombras de contacto'], ['rayos', 'Rayos de sol'], ['bruma', 'Bruma'], ['movimiento', 'Desenfoque al correr'], ['brillo', 'Brillo de las luces'], ['exposicion', 'El ojo se acostumbra a la luz'], ['cine', 'Color de cine'],
+  ['Coches'], ['flota', 'Coches nuevos: ruedas, interior y puertas'], ['charla', 'Cámara y gestos al hablar'], ['escenas', 'Escenas al descubrir sitios'],
   ['Física'], ['peso', 'Coches con peso'], ['abolladuras', 'Chapa que se abolla'], ['cuerpos', 'Caídas con peso'], ['camara', 'Cámara que acompaña'],
 ];
 const ESCENAS = [['Noche de lluvia', .93, 'lluvia'], ['Atardecer', .735, 'sol'], ['Mediodía', .5, 'sol'], ['Niebla al alba', .27, 'niebla']];
@@ -34,14 +35,15 @@ export function creaPanel(g, op, avisa) {
   el.innerHTML = `<div class="p"><h2>Next</h2><h3>Momento del día</h3><div class="f">${ESCENAS.map(([n], i) => `<button data-e="${i}">${n}</button>`).join('')}</div>
 <h3>Calidad</h3><div class="f t">${Object.keys(NIVELES).map((n) => `<button data-n="${n}">${n[0].toUpperCase() + n.slice(1)}</button>`).join('')}</div>
 <h3><label for="nxC" style="border:0;min-height:0;font-size:16px">Comparar: juego de siempre / Next</label></h3><input type="range" id="nxC" min="0" max="100" value="0">
+<h3>Ir directamente a</h3><div class="f"><button data-g="saba">Probar el deportivo</button><button data-g="taller">Taller y tuneo</button><button data-g="gym">Gimnasio</button><button data-g="carrera">Carreras ilegales</button></div>
 <label>Calle siempre mojada<input type="checkbox" data-m></label>
-${NOMBRES.map(([k, n]) => n ? `<label>${n}<input type="checkbox" data-k="${k}"></label>` : `<h3>${k}</h3>`).join('')}<button class="c">Volver al juego</button></div>`;
+${NOMBRES.map(([k, n]) => n ? `<label>${n}<input type="checkbox" data-k="${k}"></label>` : `<h3>${k}</h3>`).join('')}<p style="font-size:15px;line-height:1.35;color:#c9cdd6;margin:18px 0 0">Coches: DanielZhabotinsky (CC BY 4.0, modificados). Animaciones: Quaternius (CC0). Vecinos: Microsoft Rocketbox (MIT). Suelos: PNOA © IGN (CC BY 4.0).</p><button class="c">Volver al juego</button></div>`;
   document.body.append(el);
   const q = (s) => [...el.querySelectorAll(s)];
   const pinta = () => { q('[data-k]').forEach((i) => { i.checked = !!op[i.dataset.k]; }); q('[data-n]').forEach((b) => b.classList.toggle('on', b.dataset.n === op.nivel)); q('[data-m]')[0].checked = op.mojado === 2; q('#nxC')[0].value = op.corte * 100; };
   const abre = (si) => { el.classList.toggle('on', si); if (si) { document.exitPointerLock?.(); pinta(); q('button')[0].focus(); } else document.activeElement?.blur(); };
   const nivel = (n) => { Object.assign(op, NIVELES[n], { nivel: n }); guarda(); pinta(); };
-  el.onclick = (e) => { const b = e.target.closest('button'); if (e.target === el || b?.classList.contains('c')) return abre(false); if (b?.dataset.e) { const [n, h, w] = ESCENAS[b.dataset.e]; if (g.S.inside) return avisa('Sal a la calle para cambiar el momento del día'); g.setClock(h); g.setWeather(w); avisa(n); } if (b?.dataset.n) nivel(b.dataset.n); };
+  el.onclick = (e) => { const b = e.target.closest('button'); if (e.target === el || b?.classList.contains('c')) return abre(false); if (b?.dataset.g) { const N = window.__next; if (g.S.inside || g.player.ocupado || g.S.mission) return avisa('Sal a la calle y termina la misión para usar el garaje'); abre(false); const F = { taller: () => N.taller.prueba(), saba: () => N.flota.saca('saba', '#ff4a12'), gym: () => N.pelea.ve(), carrera: () => N.carreras.ve() }; avisa(F[b.dataset.g]() ? { taller: 'Taller', saba: 'Un Saba V12 prestado. Cuídalo.', gym: 'Habla con Chema Roldán', carrera: 'Salida de las carreras' }[b.dataset.g] : b.dataset.g === 'gym' ? 'Baja del coche para entrar al gimnasio' : 'El coche aún se está cargando'); return; } if (b?.dataset.e) { const [n, h, w] = ESCENAS[b.dataset.e]; if (g.S.inside) return avisa('Sal a la calle para cambiar el momento del día'); g.setClock(h); g.setWeather(w); avisa(n); } if (b?.dataset.n) nivel(b.dataset.n); };
   el.oninput = (e) => { const i = e.target; if (i.id === 'nxC') { op.corte = i.value / 100; return; } if (i.dataset.k) op[i.dataset.k] = i.checked; else op.mojado = i.checked ? 2 : 1; guarda(); };
   // dentro del panel las teclas y los toques no llegan al juego
   for (const t of ['keydown', 'pointerdown', 'wheel']) el.addEventListener(t, (e) => { if (t === 'keydown' && (e.code === 'Escape' || e.code === 'KeyO')) abre(false); e.stopPropagation(); }, { passive: true });

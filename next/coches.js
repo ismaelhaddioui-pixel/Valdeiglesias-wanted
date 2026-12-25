@@ -48,7 +48,7 @@ export function creaCoches(g, op) {
         if (e.geo && ((car.hp >= 100 && e.hp < 100) || m.geometry !== e.geo)) { if (m.geometry === e.geo) m.geometry = e.orig; e.geo.dispose(); e.geo = null; } // taller, o el juego le ha cambiado el modelo
         e.hp = car.hp;
         if (mio && op.peso && !car.bike && !car.isTruck && !g.S.inside) {
-          const v = inercia({ x: e.vx, z: e.vz }, { x: car.vx, z: car.vz }, car.yaw, g.S.rain ? 4.2 : 7.5, dt);
+          const v = inercia({ x: e.vx, z: e.vz }, { x: car.vx, z: car.vz }, car.yaw, (g.S.rain ? 4.2 : 7.5) * (window.__next?.taller?.agarre(car) ?? 1), dt);
           if (v) { car.vx = v.x; car.vz = v.z; }
         }
         const ax = limita((car.vx - e.vx) / dt, -22, 22), az = limita((car.vz - e.vz) / dt, -22, 22); e.vx = car.vx; e.vz = car.vz;

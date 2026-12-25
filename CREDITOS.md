@@ -101,4 +101,24 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
 - **Vecinos** (`next/gente/`): Microsoft Rocketbox Avatar Library, © 2020 Microsoft, licencia MIT (texto completo en `next/gente/LICENCIA.txt`).
   Son avatares genéricos, no personas del pueblo. Cambiados: esqueleto adaptado al del juego, texturas reducidas y comprimidas. Se mueven con las animaciones de Quaternius (CC0) que ya usaba el juego.
 - **Suelos y tejados** (`next/pueblo/`): ortofoto PNOA máxima actualidad, © Instituto Geográfico Nacional (scne.es), licencia CC BY 4.0. Recortada, reducida y con el color ajustado al dibujar.
+- **Coches** (`next/coches/`): modelos de DanielZhabotinsky, licencia CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), obtenidos de Sketchfab a través de Objaverse. Son diseños genéricos con marcas inventadas.
+  Cambiados: girados, escalados, unidos en una sola textura, con la chapa en blanco para poder pintarla y con tres niveles de detalle (`scripts/next-coches.mjs`). Originales:
+  - Ace '11: https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd
+  - Asti Stradale '89: https://sketchfab.com/3d-models/97b15b067111443ebe05840137b49c65
+  - Compact '07: https://sketchfab.com/3d-models/25c6874d173a4f6ca63e150bbd505686
+  - Conquer '89 Pickup: https://sketchfab.com/3d-models/6c48c94be8974dc7a5932f697c0ba68f
+  - French delivery van: https://sketchfab.com/3d-models/a350a422d200485ea57778dc42139edc
+  - Kiri '10: https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6
+  - Kiri '86: https://sketchfab.com/3d-models/5c17c582ef9549798f694b660feea42a
+  - Lasley '67: https://sketchfab.com/3d-models/1269720ec7b84c899eac77c1d325141e
+  - LCT 3000 '95: https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa
+  - Libeccio V6 '91: https://sketchfab.com/3d-models/2e14302c06b546b0821af441da718b68
+  - Milano '95: https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166
+  - Riverside '88: https://sketchfab.com/3d-models/8509a7f82665442592627940b7a1cfab
+  - Roadster '00: https://sketchfab.com/3d-models/82fd2008ce304df688ec4dfcd42d41ce
+  - Saba V12 '95: https://sketchfab.com/3d-models/3ab977050c334c13b6abb5de078b4957
+  - Sigil '07: https://sketchfab.com/3d-models/22abe5284d4c4b55920b8462eb24a8c1
+  - Urban '10: https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d
+- **Golpes, gestos y movimientos nuevos** (`next/gente/clips.glb`): Universal Animation Library 1 y 2 (versión Standard) de Quaternius, CC0. https://opengameart.org/content/universal-animation-library y https://opengameart.org/content/universal-animation-library-2
+  Cambiados: pasados al esqueleto del juego (`scripts/next-clips.mjs`). Las dos patadas están montadas a mano para este juego.
 - Ni el código, ni los modelos, ni las texturas de GTA IV, de sus mods o de Fortnite: solo se han leído artículos y documentación pública para saber qué efectos merecían la pena.

@@ -16,10 +16,10 @@ export function creaGente(g, op, img) {
   const M = {}, pend = new Set(), tex = {}, hechos = new WeakMap(); let lista = null, colores = null, clips = null, hueso0 = null, t = 0, tactil = document.body.classList.contains('touch');
   const cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder), carga = new T.TextureLoader();
   const pide = async (f) => { const r = await fetch(DIR + f); if (!r.ok) throw new Error(f + ': ' + r.status); return r.json(); };
-  Promise.all([pide('lista.json'), pide('colores.json'), cargador.loadAsync('gente/hombre-sudadera.glb')]).then(([l, c, glb]) => {
+  Promise.all([pide('lista.json'), pide('colores.json'), cargador.loadAsync('gente/hombre-sudadera.glb'), cargador.loadAsync(DIR + 'clips.glb')]).then(([l, c, glb, mas]) => {
     lista = l; colores = c; hueso0 = glb.scene.getObjectByName('pelvis').getWorldPosition(new T.Vector3()).y;
     // de las animaciones solo hacen falta los giros y el vaivén de la cadera: el largo de los huesos es el de cada avatar
-    clips = glb.animations.map((a) => new T.AnimationClip(a.name, a.duration, a.tracks.filter((k) => k.name.endsWith('.quaternion') || k.name === 'pelvis.position' || k.name === 'Root.position')));
+    clips = [...glb.animations, ...mas.animations].map((a) => new T.AnimationClip(a.name, a.duration, a.tracks.filter((k) => k.name.endsWith('.quaternion') || k.name === 'pelvis.position' || k.name === 'Root.position')));
   }).catch((e) => console.error('Next, vecinos: ' + e.message));
 
   // en el móvil las texturas se reducen al llegar: a ese tamaño de pantalla no se nota y ocupan cuatro veces menos memoria
@@ -37,26 +37,27 @@ export function creaGente(g, op, img) {
       root.traverse((o) => { if (o.isSkinnedMesh) o.material = material(n, o.name.replace(/_\d+$/, '')); if (o.name === 'pelvis') pel = o; });
       const alto = pel.getWorldPosition(new T.Vector3()).y / hueso0;
       const suyos = clips.map((c) => { const k = c.clone(); for (const tr of k.tracks) if (tr.name === 'pelvis.position') tr.values = tr.values.map((v) => v * alto); return k; });
-      const ya = () => { M[n] = { root, clips: suyos }; }; img.calienta(root, g.camera || new T.PerspectiveCamera()).then(ya, ya);
+      const ya = () => { M[n] = { root, porNombre: Object.fromEntries(suyos.map((c) => [c.name, c])) }; }; img.calienta(root, g.camera || new T.PerspectiveCamera()).then(ya, ya);
     }, undefined, (e) => console.warn('Next, vecino no disponible', n, e));
     return null;
   }
   function elige(ud) {
     const L = ud.look.map((c) => typeof c === 'string' ? (c.length === 4 ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c) : c), o = L[4] || {}, sexo = o.belt ? 'p' : /^mujer/.test(ud.sk.name || '') ? 'm' : 'h'; // sk.name es el tipo que ya le había tocado en el juego
-    const de = Object.keys(lista).filter((n) => lista[n] === sexo).map((n) => [parecido(L, colores[n]), n]).sort((a, b) => a[0] - b[0]);
+    if (o.avatar in lista) return o.avatar;
+    const de = Object.keys(lista).filter((n) => lista[n] === sexo && n !== HEROE).map((n) => [parecido(L, colores[n]), n]).sort((a, b) => a[0] - b[0]);
     // entre los que más se le parecen, siempre el mismo para la misma persona
     return de[hash(L.slice(0, 4).join('')) % Math.min(3, de.length)][1];
   }
   // devuelve el cuerpo de siempre: el juego lo vuelve a montar solo
-  function desviste(gr) { const sk = gr.userData.sk; gr.remove(sk.root); sk.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); sk.root = null; sk.on = false; hechos.delete(gr); }
+  function desviste(gr) { const sk = gr.userData.sk; gr.remove(sk.root); sk.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); sk.root = null; sk.on = false; sk.clips = null; hechos.delete(gr); }
   const quiere = (gr) => op.vecinos && (op.heroe || gr !== g.player.g);
   function viste(gr) {
-    const ud = gr.userData, sk = ud.sk, n = gr === g.player.g ? HEROE : elige(ud), m = modelo(n); if (!m) return;
+    const ud = gr.userData, sk = ud.sk, n = gr === g.player.g || ud.heroe ? HEROE : elige(ud), m = modelo(n); if (!m) return;
     const root = T.SkeletonUtils.clone(m.root), bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = true; o.boundingSphere = BOLA; } });
-    const mixer = new T.AnimationMixer(root), act = {}; for (const c of m.clips) { act[c.name] = mixer.clipAction(c); act[c.name].play(); act[c.name].weight = 0; }
+    const mixer = new T.AnimationMixer(root), act = {}; for (const n of ['Idle', 'Walk', 'Jog', 'Punch_Right', 'Sit', 'Drive']) { act[n] = mixer.clipAction(m.porNombre[n]); act[n].play(); act[n].weight = 0; } // el resto se prepara la primera vez que hace falta
     act.Idle.weight = 1; mixer.update(0);
     if (sk.root) { gr.remove(sk.root); sk.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
-    Object.assign(sk, { root, mixer, act, bones, idle: sk.idle ?? Math.random() * 2, map: PIEZAS.map(([k, i, h]) => [ud[k][i], bones[h]]) });
+    Object.assign(sk, { root, mixer, act, clips: m.porNombre, bones, idle: sk.idle ?? Math.random() * 2, map: PIEZAS.map(([k, i, h]) => [ud[k][i], bones[h]]) });
     hechos.set(gr, root); if (sk.on) gr.add(root);
   }
   return {
