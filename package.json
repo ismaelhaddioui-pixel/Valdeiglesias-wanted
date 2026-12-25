@@ -21,6 +21,7 @@
     "test:rules": "firebase emulators:exec --config nube/firebase.json --project demo-valdeiglesias-wanted --only auth,firestore,database \"npm run test:rules:unit\"",
     "test:all": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e && npm run test:rules",
     "next:navegador": "node scripts/next-navegador.mjs",
+    "app:android": "node scripts/app-android.mjs",
     "mapa": "node scripts/mapa.mjs",
     "perf": "node scripts/perf-juego.mjs",
     "modelos": "node scripts/comprimir-modelos.mjs",

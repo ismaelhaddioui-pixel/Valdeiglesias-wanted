@@ -47,7 +47,7 @@ export function creaTaller(g, op, flota) {
     if (M.on || !c?.nxF) return false; plato ??= hazPlato(); car = c; base = { ...DE_SERIE, ...nx(c) }; if (!base.pint) base.pint = c.nxF.look[1]; cfg = { ...base }; M.on = true; tab = 'Pintura'; giro = .7; alza = .34; zoom = 1; c.vx = c.vz = 0; plato.visible = true; document.exitPointerLock?.(); document.body.classList.add('taller'); C.classList.add('on'); pinta(); return true;
   }
   function cierra(paga) {
-    if (!M.on) return; const c = car; if (paga) { const t = precio(base, cfg); if (g.S.money < t) { aviso(`Te faltan ${dinero(t - g.S.money)}`); return; } g.S.money -= t; g.updMoney(); const m = g.carMods(c); m.nx = { h: true, ...cfg }; c.col = cfg.pint; c.nitroQ = 1; g.applyMods(c); g.saveMods(c); if (t) { g.uiSnd('success'); g.banner('MONTADO', c.ownId ? 'Guardado con tu coche' : 'Regístralo a tu nombre para no perderlo', 3); } }
+    if (!M.on) return; const c = car; if (paga) { const t = precio(base, cfg); if (g.S.money < t) { aviso(`Te faltan ${dinero(t - g.S.money)}`); return; } g.S.money -= t; g.updMoney(); const m = g.carMods(c); m.nx = { h: true, ...cfg }; c.col = cfg.pint; c.nitroQ = 1; g.applyMods(c); g.saveMods(c); if (t) { window.__next?.prog?.da(30, 'taller'); g.uiSnd('success'); g.banner('MONTADO', c.ownId ? 'Guardado con tu coche' : 'Regístralo a tu nombre para no perderlo', 3); } }
     else flota.monta(c, base);
     M.on = false; car = null; plato.visible = false; C.classList.remove('on'); document.body.classList.remove('taller');
   }

@@ -68,6 +68,24 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Monte:** `campo.js` lee `caminos.json` (OpenStreetMap, `scripts/next-caminos.py`), hace un plano de distancias para el sombreado y para el agarre, y pone matorral y polvo. `parche.js` es el suelo fino bajo el jugador.
 - **Quedadas:** `lugares.js` pone los sitios, sienta a la gente y lleva la cámara. `jinete.js` coloca las manos en el manillar.
 
+## Casas, niveles, móvil del juego, amigos y app (25-12, cuarta tanda)
+
+| Archivo | Qué hace |
+|---|---|
+| `next/progreso.js` | Puntos y niveles (`da`), y los datos nuevos de la partida (`nx()`, guardados en la clave `nx`). |
+| `next/obra.js` | Terrenos, casas, muebles, cultivos y sus cuentas. Sin dibujar nada, para poder probarlo. |
+| `next/piezas.js` | Cómo se ve cada cosa: paredes, piscinas, huerto y 26 muebles de Poly Haven repetidos por instancias. |
+| `next/finca.js` | Comprar, entrar, usar cada cosa, música de casa y nivelar el terreno de las obras grandes. |
+| `next/editor.js` | Modo obra al estilo de los Sims, con dedo o ratón. |
+| `next/movil.js` | Las aplicaciones nuevas del móvil del juego. |
+| `next/salas.js` | Salas de amigos por código: quedar, escribir y correr a la vez. |
+| `android/` | La app: `web-next/` entero dentro de una pantalla completa. Ver `android/README.md`. |
+
+- **Salas:** cada jugador escribe solo su ficha en `online/salas/{código}/j/{uid}`; nadie manda en la sala. La hora de salida sale del reloj del servidor. Lo que llega de otros se pinta siempre como texto.
+- **Límite:** Firebase gratis admite 100 conexiones a la vez y cada jugador en sala usa unas dos.
+- **Coches nuevos:** Pléyade STR (bóxer turbo), Pádel GTR (dos litros turbo) y Horizonte R4 (seis en línea). `SERIE`, en `flota.js`, quita el alerón de fábrica al montar otro.
+- **Carreras:** seis circuitos, con tres rivales o con amigos. `toma()` coloca la cámara de presentación por encima del suelo.
+
 ## El móvil
 - Nivel «bajo»: un solo pase de imagen, texturas `-m` de 512 y nada de `backdrop-filter`.
 - Medido a 766×360, misma escena, antes y después: descarga hasta poder jugar 20,4 → 18,1 MB; texturas 294 → 224 MB; triángulos 547.000 → 257.000.

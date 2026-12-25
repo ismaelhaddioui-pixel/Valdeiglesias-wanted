@@ -26,6 +26,7 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Añadir contenido al juego | `.claude/skills/nuevo-bloque/SKILL.md` |
 | Frases y misiones de texto | `historia/LEEME.md` |
 | Cuentas, partida en la nube, online | `docs/GUIA.md`, apartados «Partida en la nube» y «Online» |
+| Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
 | Motor de pruebas Babylon | `src/`, `docs/GUIA.md` («Motor nuevo de pruebas») |
 | Por qué se decidió algo | `docs/decisiones/` |
 | Dejar el trabajo a otro | `.claude/skills/relevo/SKILL.md` |

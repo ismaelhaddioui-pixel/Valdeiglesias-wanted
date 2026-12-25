@@ -50,7 +50,7 @@ body.touch #mis>.t,body.touch #mis>.o{grid-column:1/-1}
 body.touch #mis>.t{font-size:11px!important;letter-spacing:.08em!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.touch #mis .tm{font-size:17px!important;line-height:1.2}
 body.cine #radar40,body.menuopen #radar40,body.phoneon #radar40{display:none!important}
-body.touch #radar40{top:max(12px,env(safe-area-inset-top));bottom:auto!important;font-size:12px!important;white-space:nowrap;background:rgba(20,18,29,.8)!important}
+body.touch #radar40{top:calc(70px + env(safe-area-inset-top));bottom:auto!important;font-size:12px!important;white-space:nowrap;background:rgba(20,18,29,.8)!important}
 @media (orientation:portrait){
   body.touch #mis:not(:empty){max-width:62vw}
   body.touch #radar40{left:66px!important;transform:none!important;max-width:calc(100vw - 180px);overflow:hidden;text-overflow:ellipsis}

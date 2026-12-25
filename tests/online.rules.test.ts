@@ -12,6 +12,7 @@ describe.skipIf(!process.env.FIREBASE_DATABASE_EMULATOR_HOST)('reglas del online
   let env: RulesTestEnvironment;
   beforeAll(async () => {
     env = await initializeTestEnvironment({ projectId: 'demo-valdeiglesias-wanted', database: { rules: readFileSync('nube/database.rules.json', 'utf8') } });
+    await env.clearDatabase(); // si el emulador sigue encendido de otra vez, quedan datos
     await env.withSecurityRulesDisabled(async (c) => { await set(ref(c.database(), 'online/pueblo/j/viejo'), { n: 'viejo', l: '', p: '0,0,0', v: '', t: 1 }); });
   });
   afterAll(async () => { await env?.cleanup(); });

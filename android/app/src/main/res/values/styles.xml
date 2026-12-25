@@ -1,0 +1,7 @@
+<resources>
+    <color name="fondo">#160d1c</color>
+    <style name="Juego" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

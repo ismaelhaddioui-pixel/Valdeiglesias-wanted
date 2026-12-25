@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' version '8.13.0' }
+
+// La clave no va en el repositorio: android/firma.properties (archivo, clave, alias). Sin él, la versión final sale sin firmar.
+def firma = new Properties()
+def archivoFirma = rootProject.file('firma.properties')
+if (archivoFirma.exists()) archivoFirma.withInputStream { firma.load(it) }
+
+android {
+    namespace 'es.valdeiglesias.wanted'
+    compileSdk 36
+    defaultConfig { applicationId 'es.valdeiglesias.wanted'; minSdk 26; targetSdk 36; versionCode 1; versionName '0.1' }
+    // El juego entero viaja dentro: antes hay que generarlo con «npm run next:navegador» (lo hace scripts/app-android.mjs)
+    sourceSets.main.assets.srcDirs = ['../../web-next']
+    androidResources { noCompress += ['mp3', 'm4a', 'webp', 'glb', 'jpg', 'png', 'woff2'] } // ya van comprimidos, y así se pueden leer a trozos
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    if (archivoFirma.exists()) signingConfigs { propia { storeFile file(firma.archivo); storePassword firma.clave; keyAlias firma.alias; keyPassword firma.clave } }
+    buildTypes { release { minifyEnabled false; if (archivoFirma.exists()) signingConfig signingConfigs.propia } }
+}
