@@ -137,6 +137,21 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Motor**: cuatro grabaciones reales mezcladas según las revoluciones; `mezcla()` y `explosiones()` tienen prueba.
 - **Alcantarilla**: tapa en (-880, 344), junto al Jin Bazar, cuya posición (-857, 372) ya estaba en `PLACES`.
 
+## Mundo, alturas y bandas (tandas D y F)
+- **`next/destino.js`**: buscador «¿A dónde vamos?» con sinónimos. **`next/mapa.js`**: puntos por clase, filtros de un toque, sitio elegido siempre señalado; dentro de Next sustituye a los puntos que pintaba `game.js`.
+- **`next/altura.js`** castillo, torre, andamio, parkour y ala delta · **`next/tiro.js`** campo de tiro y armería · **`next/bandas.js`** zonas · **`next/ratas.js`** misión de las alcantarillas · **`next/tiempo.js`** tormenta, tornado y huracán.
+- **`next/cohete.js`** lanzadera humana y cohete de la estación · **`next/retratos.js`** retratos ilustrados · **`next/personaje.js`** once personajes para elegir.
+- **`calle.js` → `despeja()`**: quita el choque de postes y troncos dentro del carril. Medido sobre 52.148 puntos de calle: queda 1 con roce (antes, 208 de 74.872 con un muestreo más fino).
+
+## Jugar en grupo (tanda E)
+- **`next/grupo.js`**: seis juegos (`golpe`, `airsoft`, `deriva`, `monte`, `caza`, `pesca`), solos o con la sala. Con sala: `plan.k` lleva el juego, `plan.t` es la semilla de los sitios (salen iguales a todos) y cada uno publica `p|plan|puntos|extra` en su ficha. En el golpe, los puntos son una máscara de bits que se une entre todos.
+- **Copiloto**: puerta que sigue al coche del amigo; al subir, `p.ocupado` y se dispara con `arsenal.desde()`.
+- **`next/voz.js`**: audio directo entre móviles (WebRTC). Señales en `online/salas/<código>/voz/<para>/<de>`; llama siempre el identificador menor. Servidor STUN público y **sin TURN**: entre dos redes móviles muy cerradas puede no conectar. Los de la sala pueden ver la dirección de internet de cada uno: se avisa en pantalla.
+- **`next/airsoft.js`**, **`next/caza.js`** (caza y pesca) y **`next/punteria.js`** (cámara de hombro).
+- **`next/promotor.js`**: nueve solares, precio que cambia cada día, grúa, color, negocio, azotea y rótulo. Los tres pinares se pueden quemar: si lo apagas, el suelo baja al 22 %, y los vecinos te buscan. Se guarda en `S.nx.solares` y se sanea al leer.
+- **Hace falta que Said despliegue `nube/database.rules.json`** para la voz y los seis juegos con sala. Hasta entonces, en solitario va todo.
+- **Mínima**: `ARB.radio = 27` (árboles detallados solo de cerca). Castillo: de 388.000 a 201.000 triángulos.
+
 ## Límites conocidos
 - Las alturas y alzados de los monumentos son estimados: hacen falta fotos de las cuatro caras.
 - La ortofoto trae coches y sombras pintados en el suelo; de cerca (0,4 m por píxel) se ve borrosa.

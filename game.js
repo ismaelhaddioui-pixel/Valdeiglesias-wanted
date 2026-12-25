@@ -477,7 +477,7 @@ function arbLoad() {
 const ARB_ZERO = new THREE.Matrix4().makeScale(0, 0, 0), arbM = new THREE.Matrix4(), arbQ = new THREE.Quaternion(), arbV = new THREE.Vector3(), arbS = new THREE.Vector3(), arbE = new THREE.Euler();
 function arbUpd() {
   if (!ARB.ready || !running) return;
-  const R2 = (S.hq ? (TOUCH ? 70 : 90) : (TOUCH ? 45 : 60)) ** 2, px = player.x, pz = player.z, k0 = R2 + '|' + !!S.inside, tocadas = new Set();
+  const R2 = (ARB.radio || (S.hq ? (TOUCH ? 70 : 90) : (TOUCH ? 45 : 60))) ** 2, px = player.x, pz = player.z, k0 = R2 + '|' + !!S.inside, tocadas = new Set();
   if (Math.hypot(px - ARB.x, pz - ARB.z) < 3 && k0 === ARB.k) return; // parado no cambia nada
   ARB.x = px; ARB.z = pz; ARB.k = k0;
   for (const n in ARB.kinds) ARB.kinds[n].n = 0;

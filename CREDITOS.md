@@ -161,3 +161,7 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
 - Ferrocarril del Alberche: https://todosobremadrid.com/que-hacer/via-verde-del-rio-alberche/ . El tramo del Cofio es inventado.
 - Romería: https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/1185_romeria.pdf
 - Central nuclear, base militar, búnker, mansión y Anillo del Eifel: inventados para el juego.
+
+## Letras de la interfaz de Next
+- **UnifrakturCook** (`fuentes/gotica.woff2`), de j. 'mach' wust sobre un trabajo de Peter Wiegel. Licencia SIL Open Font License 1.1. <https://fonts.google.com/specimen/UnifrakturCook>
+- **Anton** (`fuentes/anton.woff2`), de Vernon Adams y The Anton Project Authors. Licencia SIL Open Font License 1.1. <https://fonts.google.com/specimen/Anton>
