@@ -130,6 +130,13 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - Fachadas: los grises claros de las fotos del Catastro se tomaban por piedra; ahora son cal. Las casas sin foto usan los tonos de las que sí tienen.
 - Los coches aparcados junto a la acera y el tráfico extra salen solo con Next.
 
+## Guía, acción y radio (tanda C)
+- **`next/guia.js`**: círculos en la calle (una sola orden de dibujo), tarjeta Aceptar / Ahora no, siete tipos de trabajillo que salen cerca de ti, avisos del pueblo marcados y lista «¿Qué hago?» (botón bajo el radar, tecla J, menú y mapa). Con la guía activa, las misiones de `game.js` ya no arrancan solas al pisarlas.
+- **`next/accion.js`**: salto, combo de puños, caída, puntería a dos manos, policía armada (desde 2 estrellas) y patrullas que tiran (desde 3), gente que huye o graba, velo y latido con poca vida, pistola de partida una vez por partida guardada (`S.nx.arma`).
+- **`next/radio.js`**: el botón de música abre el menú (emisora, volumen, apagar).
+- **Motor**: cuatro grabaciones reales mezcladas según las revoluciones; `mezcla()` y `explosiones()` tienen prueba.
+- **Alcantarilla**: tapa en (-880, 344), junto al Jin Bazar, cuya posición (-857, 372) ya estaba en `PLACES`.
+
 ## Límites conocidos
 - Las alturas y alzados de los monumentos son estimados: hacen falta fotos de las cuatro caras.
 - La ortofoto trae coches y sombras pintados en el suelo; de cerca (0,4 m por píxel) se ve borrosa.

@@ -1734,7 +1734,7 @@ function newPed() {
   const g = personMesh(pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#2b1d14', '#5a3a22', '#111', '#a67c52', '#ccc']));
   return { g, x: 0, z: 0, ox: 0, oz: 0, yaw: 0, st: 'walk', t: 0, seg: null, fromA: true, side: 1, sp: mr(1.1, 1.5), ph: Math.random() * 6, vx: 0, vz: 0, y: 0, vy: 0, tm: 0, hp: 30 };
 }
-function pedOnSeg(p, r) { p.hp = 30; p.down0 = 0; p.seg = r.s; p.fromA = Math.random() < .5; p.t = p.fromA ? r.t : r.s.len - r.t; p.side = Math.random() < .5 ? 1 : -1; p.st = 'walk'; p.ox = p.oz = 0; p.y = 0; p.g.rotation.set(0, 0, 0); p.g.visible = true; }
+function pedOnSeg(p, r) { p.hp = 30; p.nxHp = 0; p.miedo = p.mira = 0; p.down0 = 0; p.seg = r.s; p.fromA = Math.random() < .5; p.t = p.fromA ? r.t : r.s.len - r.t; p.side = Math.random() < .5 ? 1 : -1; p.st = 'walk'; p.ox = p.oz = 0; p.y = 0; p.g.rotation.set(0, 0, 0); p.g.visible = true; }
 function pedPos(p) {
   const s = p.seg, d = p.fromA ? 1 : -1, dx = s.dx * d, dz = s.dz * d, sx = p.fromA ? s.ax : s.bx, sz = p.fromA ? s.az : s.bz;
   const off = (s.type === 'pedestrian' ? s.w / 2 - 1 : s.w / 2 + .9) * p.side;
@@ -1763,7 +1763,8 @@ function updPed(p, dt) {
   const [nx, nz] = pedNormal(p);
   if (p.st === 'flee') { p.tm -= dt; if (p.ox * nx + p.oz * nz < .7) { p.ox += nx * 4 * dt; p.oz += nz * 4 * dt; } if (p.tm < 0 && !threat) p.st = 'walk'; }
   else { p.ox *= Math.exp(-1.2 * dt); p.oz *= Math.exp(-1.2 * dt); }
-  const sp = p.st === 'flee' ? 0 : p.sp;
+  const miedo = p.miedo > 0, mira = !miedo && p.mira > 0; if (miedo) p.miedo -= dt; else if (mira) p.mira -= dt;
+  const sp = p.st === 'flee' || mira ? 0 : miedo ? 4.8 : p.sp;
   p.t += sp * dt;
   if (p.t >= p.seg.len) {
     const s = p.seg, endN = nodes[p.fromA ? s.nb : s.na];
@@ -1778,7 +1779,7 @@ function updPed(p, dt) {
   const tx = x + p.ox, tz = z + p.oz, jump = Math.hypot(tx - p.x, tz - p.z);
   if (jump > .6 && jump < 25) { const k = Math.min(1, 2.2 * dt / jump); p.x += (tx - p.x) * k; p.z += (tz - p.z) * k; } else { p.x = tx; p.z = tz; }
   const mvYaw = jump > .6 && jump < 25 ? Math.atan2(tx - p.x, tz - p.z) : yaw;
-  p.yaw = p.yaw + wrapA((p.st === 'flee' ? Math.atan2(nx, nz) : mvYaw) - p.yaw) * (1 - Math.exp(-8 * dt));
+  p.yaw = p.yaw + wrapA((p.st === 'flee' ? Math.atan2(nx, nz) : mira ? Math.atan2(player.x - p.x, player.z - p.z) : mvYaw) - p.yaw) * (1 - Math.exp(-8 * dt));
   p.ph += Math.max(sp, jump > .6 ? 2.2 : 0) * dt * 3.2;
   animWalk(p.g, p.ph, sp > 0 || jump > .6 ? .55 : 0);
   p.g.position.set(p.x, hgt(p.x, p.z) + .08, p.z); p.g.rotation.y = p.yaw;
@@ -1816,6 +1817,7 @@ function clearBrawlers() { for (const b of [...brawlers]) if (b.mission) { scene
 function hitPerson(o, fromX, fromZ, dmg) {
   const dx = o.x - fromX, dz = o.z - fromZ, d = Math.hypot(dx, dz) || 1;
   if (o.st === 'patrol') { o.st = 'fight'; crime(1, 1); } if (o.st === 'idle') o.st = 'fight';
+  if (window.__next?.accion && !o.cop && !o.gang && !o.nxHp) { o.nxHp = 1; o.hp = Math.max(o.hp ?? 30, 30) + 65; } // un vecino aguanta dos o tres golpes
   o.hp = (o.hp ?? 30) - dmg; o.vx = dx / d * 4; o.vz = dz / d * 4;
   uiSnd('punch'); window.__next?.pelea?.recibe(o);
   if (o.hp <= 0) { if (!o.down0) { o.down0 = 1; gangAdd(o.cop ? 7 : o.gang ? 2 : 4); } o.st = 'down'; o.tm = o.cop ? 1e9 : 8; o.vy = 3; o.y = .1; o.g.rotation.y = Math.atan2(-dx, -dz); }
@@ -1865,7 +1867,7 @@ function updBrawlers(dt) {
     const dx = player.x - b.x, dz = player.z - b.z, d = Math.hypot(dx, dz);
     if (b.st === 'check') { if (S.wanted > 0 && d < 25) b.st = 'fight'; else { animWalk(b.g, 0, 0); b.g.position.set(b.x, bY(b) + .08, b.z); b.g.rotation.y = b.yaw; continue; } }
     if (b.st === 'patrol' || b.st === 'idle') {
-      if (b.st === 'patrol' && S.wanted > 0 && d < (S.wanted > 1 ? 22 : 12) && !(S.grace > 0 && d > 5)) { b.st = 'fight'; hint('¡Alto, policía!', 1.5); }
+      if (b.st === 'patrol' && S.wanted > 0 && d < (S.wanted > 1 ? (window.__next?.accion && S.wanted > 2 ? 48 : 22) : 12) && !(S.grace > 0 && d > 5)) { b.st = 'fight'; hint('¡Alto, policía!', 1.5); }
       else if (b.st === 'idle' && d < 20 && !player.car) { b.st = 'fight'; hint('Pelayero: «' + pickM(PEL_TAUNT) + '»', 2.5); }
       else {
         if (!b.wp || Math.hypot(b.wp.x - b.x, b.wp.z - b.z) < .5) b.wp = { x: b.hx + mr(-14, 14), z: b.hz + mr(-14, 14) };
@@ -3101,7 +3103,7 @@ function updMission(dt) {
   misHTML = '';
   if (!S.mission) {
     let nearM = 1e9;
-    for (const m of MISSIONS) { const mk = markers[m.id]; if (!mk) continue; const d = Math.hypot(player.x - mk.x, player.z - mk.z); nearM = Math.min(nearM, d); if (d < 3.2 && S.over <= 0 && S.armed) { startMission(m); break; } }
+    for (const m of MISSIONS) { const mk = markers[m.id]; if (!mk) continue; const d = Math.hypot(player.x - mk.x, player.z - mk.z); nearM = Math.min(nearM, d); if (d < 3.2 && S.over <= 0 && S.armed && !window.__next?.guia?.on) { startMission(m); break; } }
     if (nearM > 6) S.armed = true;
     return;
   }
@@ -4277,7 +4279,7 @@ function updBlock5(dt) {
     storyMk.g.visible = true; storyMk.g.rotation.y += dt;
     const d = Math.hypot(player.x - storyMk.x, player.z - storyMk.z);
     if (d > 7) storyMk.armed = true;
-    if (d < 3.2 && storyMk.armed && S.over <= 0) { storyMk.armed = false; startChapter(); }
+    if (d < 3.2 && storyMk.armed && S.over <= 0 && !window.__next?.guia?.on) { storyMk.armed = false; startChapter(); }
     if (!misHTML) misHTML = `<div class="st">Historia · Capítulo ${STORY.indexOf(ch) + 1}: ${ch.title}</div><div class="o">Ve a la marca naranja H (${Math.round(d)} m)</div>`;
   } else if (storyMk.g.visible && (S.mission || !ch)) storyMk.g.visible = false;
   // negocios
@@ -4556,7 +4558,7 @@ function startEvent(k) {
   evt.cur = { k, E, x: p.x, z: p.z, t: k === 'partido' ? 180 : k === 'verbena' ? 200 : 150, obj: [] };
   banner(E.n, E.sub, 3.5); uiSnd('notif');
   const feed = $('feed'); feed.textContent = 'Daperez: «' + E.n + ' Corred, que lo emito en Pinchegram»'; feed.classList.add('on'); setTimeout(() => feed.classList.remove('on'), 4500);
-  (EV_START[k] || (() => { }))(evt.cur);
+  (EV_START[k] || (() => { }))(evt.cur); window.__next?.guia?.suceso(evt.cur);
 }
 function endEvent(msg) { const c = evt.cur; if (!c) return; (EV_END[c.k] || (() => { }))(c); for (const o of c.obj) scene.remove(o); evt.cur = null; evt.next = mr(130, 230); if (msg) hint(msg, 3); }
 const EV_START = {
@@ -6416,6 +6418,7 @@ function mvReset() {
   MV.s = Math.min(W * .82 / mapW, H * .78 / mapH) * MS;
   MV.cx = bounds.ox + mapW / (2 * MS) - W * .08 / MV.s;
   MV.cz = bounds.oz + mapH / (2 * MS);
+  if (window.__next?.guia) { MV.s = Math.min(W, H) / 1500; MV.cx = player.x; MV.cz = player.z; } // con la comarca entera el pueblo era un punto: se abre donde estás
   MV.dpr = dpr;
 }
 function W2S(x, z) { const c = $('bigmap'); return [(x - MV.cx) * MV.s + c.width / 2, (z - MV.cz) * MV.s + c.height / 2]; }
@@ -6493,6 +6496,7 @@ function drawBigMap() {
   if (s > 2.2 * u) for (const ch of CHARS) { if (ch.room || ch.hidden || ch.moto || !ch.g) continue; const [x, y] = W2S(ch.x, ch.z); if (!inView(x, y)) continue; dot(g, x, y, 4 * u, '#d68cff'); g.font = `700 ${11 * u}px Barlow Condensed, Arial Narrow, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#f3d9ff'; g.fillText(ch.name, x, y + 15 * u); }
   // misiones
   if (!S.mission) for (const id in markers) { const [x, y] = W2S(markers[id].x, markers[id].z); if (!inView(x, y)) continue; dot(g, x, y, 9 * u, '#ffd23f'); g.fillStyle = '#000'; g.font = `800 ${11 * u}px Arial`; g.textAlign = 'center'; g.fillText('M', x, y + 4 * u); }
+  window.__next?.guia?.pintaMapa(g, W2S, inView, pill, u);
   if (jaki) { const [x, y] = W2S(jaki.x, jaki.z); dot(g, x, y, 6 * u, '#3cff6a'); }
   // destino
   const t = gpsGoal(); if (t) { const [x, y] = W2S(t.x, t.z); g.fillStyle = t === storyMk ? '#ff7b00' : '#ffd23f'; g.strokeStyle = '#000'; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(x, y); g.arc(x, y - 22 * u, 11 * u, Math.PI * .8, Math.PI * 2.2); g.closePath(); g.fill(); g.stroke(); dot(g, x, y - 22 * u, 4 * u, '#000', '#000'); }
@@ -6506,6 +6510,7 @@ function mapPickAt(px, py) { // lo más cercano al dedo; si no, el punto de la c
   const u = MV.dpr || 1; let best = null, bd = 30 * u;
   const cand = [...(placeIndex || []).filter(p => p.t !== 'Calle')];
   for (const id in markers) if (!S.mission) cand.push({ n: 'Misión: ' + (MISSIONS.find(m => m.id === id) || { name: 'misión' }).name, t: 'Misión', x: markers[id].x, z: markers[id].z });
+  cand.push(...(window.__next?.guia?.enMapa() ?? []));
   for (const p of cand) { const [x, y] = W2S(p.x, p.z), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = p; } }
   const [wx, wz] = S2W(px, py);
   if (!best) { const sn = nearSeg(wx, wz, 80, s => s.drive); const p = sn ? { x: sn.s.ax + sn.s.dx * sn.t, z: sn.s.az + sn.s.dz * sn.t } : { x: wx, z: wz }; best = { n: sn && sn.s.name ? sn.s.name : 'Punto del mapa', t: 'Calle', x: p.x, z: p.z }; }
@@ -6617,6 +6622,7 @@ function drawRadar() {
   if (jaki && player.car !== jaki) B(jaki.x, jaki.z, '#3cff6a', 6);
   for (const c of cars) if (c.police) B(c.x, c.z, (performance.now() / 250 | 0) % 2 ? '#2b6bff' : '#ff3030', 5);
   for (const b of brawlers) if (b.st !== 'down') B(b.x, b.z, '#ff3030', 3);
+  for (const p of window.__next?.guia?.radar ?? []) B(p.x, p.z, p.c, p.r);
   for (const p of window.__next?.salas?.puntos ?? []) B(p.x, p.z, '#35d0ff', 6); // los amigos de tu sala
   rg.restore();
   rg.save(); rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
@@ -13095,7 +13101,7 @@ function carLook43(c) {
   if (!c) return null;
   if (c.real) return { real: c.real };
   if (c.street) { const i = STREET.list.findIndex(m => m.geo === (c.nxF ? c.nxF.geo0 : c.mesh.geometry)); if (i >= 0) return c.nxF ? { s: i, nx: c.nxF.look } : { s: i }; }
-  const cg = (c.nxF ? c.nxF.geo0 : c.mesh.geometry).userData?.cg; return { nx: c.nxF?.look, col: (cg && cg[0]) || c.col || '#888', v: (cg && cg[1]) || c.vk || 'civil' };
+  const cg = (c.nxF ? c.nxF.geo0 : c.mesh?.geometry)?.userData?.cg; return { nx: c.nxF?.look, col: (cg && cg[0]) || c.col || '#888', v: (cg && cg[1]) || c.vk || 'civil' };
 }
 function applyLook43(car, L) {
   if (!car || !L) return; if (L.nx) car.nxQ = L.nx;
@@ -14586,7 +14592,7 @@ async function boot() {
     $('start').style.display = 'none'; running = true; initAudio();
     if (TOUCH) { try { const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; if (rq) { const pr = rq.call(el, { navigationUI: 'hide' }); pr && pr.then && pr.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e2) { } }).catch(() => { }); } } catch (e1) { }
       if (innerHeight > innerWidth) setTimeout(() => hint('Gira el móvil: en horizontal se juega mejor', 4), 8600); }
-    if (!S.chap) setTimeout(startChapter, 1200); else banner('San Martín de Valdeiglesias', 'Historia: marca naranja H · Encargos: marcas amarillas M', 4);
+    if (!S.chap) setTimeout(() => { if (!window.__next?.guia?.bienvenida()) startChapter(); }, 1200); else banner('San Martín de Valdeiglesias', 'Historia: marca naranja H · Encargos: marcas amarillas M', 4);
     if (S.chap) setTimeout(() => hint(TOUCH ? 'Pulsa COCHE junto a un coche para robarlo. Dentro: ACELERAR y FRENO a la derecha, gira con el dedo a la izquierda' : 'Haz clic para mirar con el ratón · E para robar un coche', 4), 4200);
   };
 }
@@ -14595,5 +14601,5 @@ if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) 
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: () => sfxShot(), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b) => collideCircle(o, r, b), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: () => sfxShot(), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b) => collideCircle(o, r, b), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

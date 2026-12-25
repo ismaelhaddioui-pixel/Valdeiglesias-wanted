@@ -11,5 +11,5 @@ export const NOMBRES = {
   maqui: 'Severino «el Pastor»', // guerrillero inventado
   aleman: 'Klaus', capataz: 'Don Evaristo', sargento: 'Sargento Peñalver', forestal: 'Nieves',
   central: 'Central Nuclear Valdeiglesias I', base: 'Base Aérea del Alberche', finca: 'Finca El Rojiblanco', circuito: 'Anillo del Eifel',
-  suv: 'Titán G63 blindado', cubil: 'El Cubil', rave: 'La Nave 9',
+  suv: 'Titán G63 blindado', bazar: 'Jin Bazar', cubil: 'El Cubil', rave: 'La Nave 9',
 };

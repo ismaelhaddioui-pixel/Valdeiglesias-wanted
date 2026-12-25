@@ -19,6 +19,7 @@ const LISTA = {
   Jab: [1, 'Punch_Jab'], Cross: [1, 'Punch_Cross'], Guardia: [1, 'Punch_Enter'], Gancho: [2, 'Melee_Hook', 0, 9, 'Melee_Hook_Rec'], GolpePecho: [1, 'Hit_Chest'], GolpeCara: [1, 'Hit_Head'], Empujon: [2, 'Hit_Knockback'],
   Hablar: [1, 'Idle_Talking_Loop'], Interactuar: [1, 'Interact'], Sprint: [1, 'Sprint_Loop'], Rodar: [1, 'Roll'], Agachado: [1, 'Crouch_Idle_Loop'], AgachadoAnda: [1, 'Crouch_Fwd_Loop'], Muere: [1, 'Death01'], Levanta: [2, 'LayToIdle'],
   Sentarse: [1, 'Sitting_Enter'], Levantarse: [1, 'Sitting_Exit'], SentadoHabla: [1, 'Sitting_Talking_Loop'], Si: [2, 'Yes'], No: [2, 'Idle_No_Loop'], Brazos: [2, 'Idle_FoldArms_Loop'], Telefono: [2, 'Idle_TalkingPhone_Loop'],
+  Apunta: [1, 'Pistol_Idle_Loop', 0, .1], Dispara: [1, 'Pistol_Shoot'], SaltoSale: [1, 'Jump_Start'],
   Baile: [1, 'Dance_Loop'], Paseo: [1, 'Walk_Formal_Loop'], SaltoAire: [1, 'Jump_Loop'], SaltoCae: [1, 'Jump_Land'], Bebe: [2, 'Consume'], Nada: [1, 'Swim_Fwd_Loop'], NadaQuieto: [1, 'Swim_Idle_Loop'],
 };
 // UAL1 trae los huesos con nombres de Blender

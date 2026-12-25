@@ -41,9 +41,16 @@ export function creaSitios2(g, op, comarca, O, S0, extra) {
   }
 
   // ---------------- El colector: túneles, vecinos con mala uva y un búnker al fondo ----------------
-  const POLI = [-905, 372], PARQUE = [148, -352]; let bocas = 0;
+  const POLI = [-880, 344], PARQUE = [148, -352]; let bocas = 0;
   function boca(id, x, z, txt, act) { O.pon({ id, x, z, r: 3, lejos: 200, haz(k) { k.mol('').tubo(0, -.1, 0, .85, .85, .16, '#3b3f44', 0, 0, 0, 20); for (let i = 0; i < 5; i++) k.mol('').caja(-.5 + i * .25, .06, 0, .07, .02, 1.1, '#565c62'); k.mol('').caja(1.5, 0, .3, .9, .06, 1.6, '#4a4f55', .5); for (const [a, b] of [[1.1, 1.1], [-1.1, 1.1], [1.1, -1.1], [-1.1, -1.1]]) { k.mol('').tubo(a, 0, b, .16, .03, .6, '#e0702a', 0, 0, 0, 9); k.mol('').tubo(a, .25, b, .12, .09, .12, BL, 0, 0, 0, 9); } k.puerta(0, 0, 2.2, txt, 'BAJAR', act); } }); bocas++; }
-  const baja = (id) => () => g.enterRoom(id); boca('boca1', ...POLI, 'Bajar al colector', baja('colector')); boca('boca2', ...PARQUE, 'Bajar al colector', () => { g.enterRoom('colector'); if (g.S.inside === 'colector') { g.player.x = 6000 - 27; g.player.z = 4300 - 16; } }); poi('colector', 'Alcantarillas del polígono', ...POLI);
+  const baja = (id) => () => g.enterRoom(id); boca('boca1', ...POLI, 'Bajar al colector', baja('colector')); boca('boca2', ...PARQUE, 'Bajar al colector', () => { g.enterRoom('colector'); if (g.S.inside === 'colector') { g.player.x = 6000 - 27; g.player.z = 4300 - 16; } }); poi('colector', 'Alcantarillas', ...POLI);
+  // el bazar grande de al lado (su sitio y su nombre ya estaban en el juego): aquí van el rótulo, los farolillos y lo que sacan a la puerta
+  O.pon({ id: 'bazar', n: N.bazar, x: -863, z: 345.9, yaw: Math.PI + .07, r: 12, lejos: 320, haz(k) {
+    k.cartel(N.bazar.toUpperCase(), 0, 3.3, .3, 8.4, '#c0181f', '#ffd84a'); k.mol('').caja(0, 3.1, .5, 11, .14, 1.1, '#c0181f'); k.mol('cristal').caja(-2.6, .35, .12, 4.6, 2.4, .06, '#2b3b48'); k.mol('cristal').caja(3.4, 0, .12, 2.2, 2.7, .06, '#3a4d5c'); for (const x of [-5.1, -.2, 2.2, 4.7]) k.mol('').caja(x, 0, .14, .14, 3, .1, '#d9dde0');
+    for (let i = 0; i < 5; i++) { const x = -4.4 + i * 2.2; k.mol('luz').bola(x, 2.72, .85, .2, '#ff3b2a', .85); k.mol('').tubo(x, 2.9, .85, .07, .07, .05, '#ffd84a'); k.mol('').tubo(x, 2.38, .85, .02, .02, .16, '#ffd84a'); }
+    const C = ['#2f7fd0', '#e0b52e', '#3aa35a', '#d0402f', '#8a4fc0']; for (let i = 0; i < 6; i++) { k.mol('').tubo(-5 + (i % 3) * .62, i > 2 ? .5 : 0, .95, .26, .2, .48, C[i % 5], 0, 0, 0, 12); } for (let i = 0; i < 3; i++) k.caja('', -1.6 + i * .95, 0, 1, .8, .55 + i * .12, .55, C[(i + 2) % 5]); for (let i = 0; i < 4; i++) k.mol('').barra([1.1 + i * .13, 0, .95], [1.1 + i * .13, 1.5, .8], .018, C[i], 5);
+    k.persona(4.6, 1.3, .3, 'Brazos', ['#c0181f', '#e0ac83', '#22262b', '#151313']);
+  } });
   const malosSala = (s, L, n) => { s.malos ??= []; if (s.cal > performance.now()) return; s.cal = performance.now() + 240000; g.clearEvtFoes(s.malos); for (const [x, z, k] of L) { const b = g.spawnFoes(s.ox + x, s.oz + z, 1, n, s.id, .5)[0]; b.st = 'idle'; b.hx = b.x; b.hz = b.z; if (k) b.armed = true; s.malos.push(b); } };
   O.sala({ id: 'colector', n: 'El colector', ox: 6000, oz: 4300, w: 64, d: 44, sz: 19, haz(k) {
     const LA = '#6d5a4e', H = 4.2; k.mol('ladrillo').caja(0, -.3, 0, 64, .3, 44, '#4b4640'); k.mol('ladrillo').caja(0, H, 0, 64, .3, 44, '#3a332e'); for (const [x, z, w, d] of [[0, -22, 64, .4], [0, 22, 64, .4], [-32, 0, .4, 44], [32, 0, .4, 44]]) k.mol('ladrillo').caja(x, 0, z, w, H, d, LA);

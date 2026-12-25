@@ -20,3 +20,14 @@ Orden: primero se cierra la tanda A, después la B. Marcar `[x]` solo con la pru
 - [x] **Central nuclear por dentro**: recorrerla, ver los procesos, liarla y sabotearla
 - [x] Más **efectos especiales** por todo el juego
 - [x] Empezar siempre con **25.000 €** para comprar un coche, y un **mecánico** con coches baratos
+
+## Tanda C · primera prueba en el Honor (petición tras la app 0.2)
+- [x] Alcantarillas donde están de verdad: entre el Mercadona y el taller de atrás, junto al bazar chino grande
+- [x] Animación al saltar y al pegar; que la gente reaccione y haya vida
+- [x] La pantalla se oscurece poco a poco cuando te queda poca vida
+- [x] La policía dispara; arma por defecto desde el principio
+- [x] Avisos de misión con aceptar o rechazar, y marcados en el mapa
+- [x] Círculos en la calle donde hay misión
+- [x] Botón de música en el coche: menú para cambiar o apagar
+- [x] Sonido de los coches menos artificial
+- [x] Mapa y menú: elegir misión, ver tu casa, saber qué hacer

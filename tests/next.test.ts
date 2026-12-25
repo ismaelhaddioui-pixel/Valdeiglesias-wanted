@@ -160,7 +160,7 @@ describe('coches, taller, peleas y carreras de Next', async () => {
 // @ts-expect-error módulo de JavaScript sin tipos
 import { seVe } from '../next/poda.js';
 // @ts-expect-error módulo de JavaScript sin tipos
-import { MARCHAS, caja } from '../next/sonido.js';
+import { MARCHAS, caja, explosiones, mezcla, REGIMEN } from '../next/sonido.js';
 // @ts-expect-error módulo de JavaScript sin tipos
 import { creaSuelo } from '../next/suelo.js';
 // @ts-expect-error módulo de JavaScript sin tipos
@@ -202,4 +202,22 @@ describe('rendimiento, sonido y calle', () => {
     expect(esHalloween(new Date(2026, 9, 31))).toBe(true); expect(esHalloween(new Date(2026, 11, 25))).toBe(false);
   });
   it('el mecánico cobra por lo roto que esté y la grúa va aparte', () => { expect(presupuesto(100)).toBe(0); expect(presupuesto(40)).toBe(300); expect(presupuesto(40, true)).toBe(450); expect(presupuesto(-20)).toBe(500); });
+});
+
+describe('guía, policía y vida baja', () => {
+  const T = window as unknown as { THREE: unknown }; T.THREE ??= {};
+  it('el motor mezcla dos grabaciones como mucho y sin bajones de volumen', () => {
+    for (let r = 850; r <= 6600; r += 50) { const w = mezcla(explosiones(r)) as number[]; expect(w.filter((x) => x > 1e-6).length).toBeLessThanOrEqual(2); expect(w.reduce((a, x) => a + x * x, 0)).toBeCloseTo(1, 5); }
+    expect((REGIMEN as [string, number][]).every(([n]) => existsSync(`next/sonido/${n}.mp3`))).toBe(true); expect(explosiones(6000)).toBeGreaterThan(explosiones(1000));
+  });
+  it('la pantalla se cierra poco a poco y la policía va a más', async () => {
+    // @ts-expect-error módulo del navegador, sin tipos
+    const { cierre, tiraPoli } = await import('../next/accion.js'); expect(cierre(100)).toBe(0); let a = 0; for (let h = 100; h >= 0; h -= 5) { const c = cierre(h); expect(c).toBeGreaterThanOrEqual(a); a = c; } expect(a).toBeGreaterThan(.8);
+    expect(tiraPoli(1, false)).toBeFalsy(); expect(tiraPoli(2, false)).toBeTruthy(); expect(tiraPoli(4, false)).toBeTruthy();
+  });
+  it('los trabajillos pagan más cuanto más lejos y más nivel', async () => {
+    // @ts-expect-error módulo del navegador, sin tipos
+    const { alPie, cobra, lejos } = await import('../next/guia.js'); expect(cobra(100, 800)).toBeGreaterThan(cobra(100, 200)); expect(cobra(100, 200, 8)).toBeGreaterThan(cobra(100, 200, 1)); expect(lejos(154)).toBe('150 m'); expect(lejos(2340)).toBe('2,3 km');
+    expect(alPie(3, false)).toBe(true); expect(alPie(5, false)).toBe(false); expect(alPie(5, true, 2)).toBe(true); expect(alPie(5, true, 20)).toBe(false);
+  });
 });

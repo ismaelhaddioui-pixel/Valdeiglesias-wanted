@@ -156,3 +156,5 @@ body.nxh.touch.incar:not(.drvjoy) #btns{bottom:calc(max(14px,env(safe-area-inset
 body.nxh.touch.menuopen #top,body.nxh.touch.menuopen #mis{visibility:hidden}
 body.nxh #radioTxt{background:rgba(12,11,16,.5)!important;border:0!important;box-shadow:none!important}
 @media (orientation:landscape){body.nxh.touch #radioTxt{top:max(14px,env(safe-area-inset-top))!important;bottom:auto!important;max-width:32vw!important;font-size:14px!important}body.nxh.touch.incar #mis:not(:empty){max-width:26vw!important}}
+/* mapa en el móvil: que se vea el mapa. La búsqueda sale con la lupa y la ficha solo cuando eliges algo */
+@media (max-height:520px),(max-width:760px){body.touch #ovMap:not(.search) #mside{display:none!important}body.touch #ovMap #mzSearch{display:block!important}body.touch #ovMap #mzSearch::before{content:"⌕"}body.touch #ovMap:not(.hasSel) #mapSel{display:none!important}body.touch #ovMap #mapTools{top:auto!important;bottom:44px;right:14px!important}body.touch #ovMap #mapSel{left:14px!important;right:auto!important;bottom:44px!important}body.touch #ovMap #mapTools button{width:44px!important;height:44px!important}body.touch #ovMap .mapHead small{display:none}}

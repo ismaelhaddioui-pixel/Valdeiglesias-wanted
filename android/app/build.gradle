@@ -8,7 +8,7 @@ if (archivoFirma.exists()) archivoFirma.withInputStream { firma.load(it) }
 android {
     namespace 'es.valdeiglesias.wanted'
     compileSdk 36
-    defaultConfig { applicationId 'es.valdeiglesias.wanted'; minSdk 26; targetSdk 36; versionCode 2; versionName '0.2' }
+    defaultConfig { applicationId 'es.valdeiglesias.wanted'; minSdk 26; targetSdk 36; versionCode 3; versionName '0.3' }
     // El juego entero viaja dentro: antes hay que generarlo con «npm run next:navegador» (lo hace scripts/app-android.mjs)
     sourceSets.main.assets.srcDirs = ['../../web-next']
     androidResources { noCompress += ['mp3', 'm4a', 'webp', 'glb', 'jpg', 'png', 'woff2'] } // ya van comprimidos, y así se pueden leer a trozos
