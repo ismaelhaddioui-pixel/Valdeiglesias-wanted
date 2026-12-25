@@ -23,9 +23,9 @@ export function creaObrador(g, op, comarca) {
     const W = (x, z) => [s.x + x * c + z * n, s.z - x * n + z * c], mol = (k) => M[k] ??= new Molde();
     const k = { s, W, Y0, mol, Molde, ang: s.yaw, g: G, movil: [],
       /** Caja: material, centro abajo, medidas, color; o.ch = choca, o.piso = se pisa por encima, o.ry = giro. */
-      caja(m, x, y, z, w, h, d, col, o = {}) { mol(m).caja(x, y, z, w, h, d, col, o.ry || 0, o.rx || 0, o.rz || 0); if (o.ch !== false && (o.ch || h > .5)) k.muro(x, z, w, d, y + h, o.ry); if (o.piso) k.suelo(x, y + h, z, w, d, o.ry); return k; },
-      muro(x, z, w, d, alto = 50, ry = 0) { if (seco) return k; const [X, Z] = W(x, z), a = s.yaw + ry, b = { x: X, z: Z, hw: w / 2, hd: d / 2, c: Math.cos(a), s: -Math.sin(a), top: Y0 + alto - .25, nx: 1 }, r = Math.hypot(b.hw, b.hd); g.bGrid.add(X - r, Z - r, X + r, Z + r, b); return k; },
-      tubo(m, x, y, z, r1, r2, h, col, seg = 10, ch = true) { mol(m).tubo(x, y, z, r1, r2, h, col, 0, 0, 0, seg); if (ch && !seco) { const [X, Z] = W(x, z); g.addCirc(X, Z, Math.max(r1, .15), Y0 + y + h); } return k; },
+      caja(m, x, y, z, w, h, d, col, o = {}) { mol(m).caja(x, y, z, w, h, d, col, o.ry || 0, o.rx || 0, o.rz || 0); if (o.ch !== false && (o.ch || h > .5)) k.muro(x, z, w, d, y + h, o.ry, y); if (o.piso) k.suelo(x, y + h, z, w, d, o.ry); return k; },
+      muro(x, z, w, d, alto = 50, ry = 0, desde = 0) { if (seco) return k; const [X, Z] = W(x, z), a = s.yaw + ry, b = { x: X, z: Z, hw: w / 2, hd: d / 2, c: Math.cos(a), s: -Math.sin(a), top: Y0 + alto - .25, nx: 1, ...(desde > .8 && { bot: Y0 + desde, alto: desde > 2 }) }, r = Math.hypot(b.hw, b.hd); g.bGrid.add(X - r, Z - r, X + r, Z + r, b); return k; },
+      tubo(m, x, y, z, r1, r2, h, col, seg = 10, ch = true) { mol(m).tubo(x, y, z, r1, r2, h, col, 0, 0, 0, seg); if (ch && !seco) { const [X, Z] = W(x, z); { const q = g.addCirc(X, Z, Math.max(r1, .15), Y0 + y + h); if (y > .8) { q.bot = Y0 + y; q.alto = y > 2; } } } return k; },
       suelo(x, y, z, w, d, ry = 0) { if (seco) return k; const a = W(x - Math.cos(ry) * w / 2, z + Math.sin(ry) * w / 2), b = W(x + Math.cos(ry) * w / 2, z - Math.sin(ry) * w / 2); comarca.piso(a[0], a[1], Y0 + y, b[0], b[1], Y0 + y, d); return k; },
       /** Rampa o escalera pisable de (x0,z0,y0) a (x1,z1,y1). */
       rampa(x0, y0, z0, x1, y1, z1, ancho) { if (seco) return k; const a = W(x0, z0), b = W(x1, z1); comarca.piso(a[0], a[1], Y0 + y0, b[0], b[1], Y0 + y1, ancho); return k; },

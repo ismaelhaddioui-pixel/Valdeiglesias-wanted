@@ -13,7 +13,7 @@ export function creaSitios(g, op, comarca, O, extra) {
   const arbol = (k, x, z, h = 6) => { k.tubo('', x, 0, z, .16, .1, h * .5, '#5b4632', 7); for (let i = 0; i < 3; i++) k.mol('').bola(x + Math.sin(i * 2.1) * h * .1, h * (.55 + i * .13), z + Math.cos(i * 2.1) * h * .1, h * (.25 - i * .035), ['#43592f', '#4d6636', '#57713d'][i], .85, 8); };
   const cipres = (k, x, z, h = 7) => { k.tubo('', x, 0, z, .12, .1, .7, '#5b4632', 6); k.mol('').tubo(x, .5, z, h * .11, .02, h - .5, '#3a4f2e', 0, 0, 0, 9); };
   const coche = (id, quien, x, z, yaw) => { S[id] ??= []; S[id].push([quien, x, z, yaw]); };
-  const sofa = (k, x, z, w, ry, c = '#4a4f57') => { const a = Math.cos(ry), b = Math.sin(ry); k.caja('', x, 0, z, w, .42, .9, c, { ry, ch: true }); k.mol('').caja(x - b * .36, .4, z - a * .36, w, .5, .22, c, ry); for (const s of [1, -1]) k.mol('').caja(x + a * s * (w / 2 - .1), .3, z - b * s * (w / 2 - .1), .2, .35, .9, c, ry); };
+  const sofa = (k, x, z, w, ry, c = '#4a4f57', y = 0) => { const a = Math.cos(ry), b = Math.sin(ry); k.caja('', x, y, z, w, .42, .9, c, { ry, ch: true }); k.mol('').caja(x - b * .36, y + .4, z - a * .36, w, .5, .22, c, ry); for (const s of [1, -1]) k.mol('').caja(x + a * s * (w / 2 - .1), y + .3, z - b * s * (w / 2 - .1), .2, .35, .9, c, ry); };
 
   // ---------------- La central nuclear ----------------
   { const [x, z] = E.central; poi('central', N.central, x - 10, z + 158);

@@ -1,7 +1,7 @@
 // Tu casa es la mansión: empiezas arriba, con el garaje lleno. Aquí están el catálogo de coches, las reformas y la piscina en la que se nada.
 import { Molde } from './molde.js';
 import { creaPuntos } from './humo.js';
-import { ESTILOS, REFORMAS, PISCINA, PLAZAS } from './mansion.js';
+import { ESTILOS, REFORMAS, PISCINA, PISCINAS, PLAZAS } from './mansion.js';
 import { mejora } from './taller.js';
 const T = window.THREE, D = document, e$ = (n) => Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' }) + ' €', lim = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Con lo que arrancas: el Golf y el Subaru preparados, una berlina ancha y el blindado. */
@@ -12,7 +12,7 @@ export const COCHAZOS = {
   titan: ['Titán G63 blindado', { pint: '#0c0d0f', llanta: '#c9a227', cris: 2, placa: 'HAKI 4', motor: 2, turbo: 1, gomas: 2, esc: 1 }],
 };
 /** Nota del salto a la piscina: cuenta la altura y si te has tirado con ganas. */
-export const nota = (caida, carrera) => Math.round(lim(2.5 + caida * 1.15 + Math.min(2, carrera * .3), 0, 10) * 2) / 2;
+export const nota = (caida, carrera) => Math.round(lim(1.5 + caida * .72 + Math.min(3, carrera * .45), 0, 10) * 2) / 2;
 
 export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, sonido, ropa }) {
   const S = g.S, s = sitios.S.mansion, agua = creaPuntos(g, op.directo ? 50 : 120, [.86, .96, 1], 1.1, .7, 9), P = PISCINA, M = { on: false }; if (!s) return { on: false, antes() {} };
@@ -73,13 +73,13 @@ export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, s
   // ---------- piscina ----------
   function hazAgua() {
     const q = D.createElement('canvas'); q.width = q.height = 128; const x = q.getContext('2d'); x.fillStyle = '#3fc4dc'; x.fillRect(0, 0, 128, 128); x.lineCap = 'round'; for (let k = 0; k < 26; k++) { x.strokeStyle = `rgba(235,253,255,${.12 + (k % 5) * .07})`; x.lineWidth = 1 + k % 3; const a = (k * 47) % 128, b = (k * 83) % 128; for (const [u, v] of [[0, 0], [128, 0], [-128, 0], [0, 128], [0, -128]]) { x.beginPath(); x.moveTo(a + u, b + v); x.bezierCurveTo(a + 18 + u, b - 14 + v, a + 26 + u, b + 20 + v, a + 46 + u, b + 4 + v); x.stroke(); } }
-    const X = new T.CanvasTexture(q); X.wrapS = X.wrapT = T.RepeatWrapping; X.colorSpace = T.SRGBColorSpace; X.repeat.set(P.w / 5, P.d / 5); super_ = new T.Mesh(new T.PlaneGeometry(P.w, P.d).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: X, transparent: true, opacity: .8, emissive: '#1490ad', emissiveIntensity: .25 })); super_.name = 'piscina'; const [a, b] = W(P.x, P.z); super_.position.set(a, s.y + P.agua, b); super_.rotation.y = s.yaw; g.scene.add(super_);
+    const X = new T.CanvasTexture(q); X.wrapS = X.wrapT = T.RepeatWrapping; X.colorSpace = T.SRGBColorSpace; X.repeat.set(P.w / 5, P.d / 5); const m = new T.MeshLambertMaterial({ map: X, transparent: true, opacity: .8, emissive: '#1490ad', emissiveIntensity: .25 }); super_ = PISCINAS.map((q) => { const o = new T.Mesh(new T.PlaneGeometry(q.w, q.d).rotateX(-Math.PI / 2), m), [a, b] = W(q.x, q.z); o.name = 'piscina'; o.position.set(a, s.y + q.agua, b); o.rotation.y = s.yaw; g.scene.add(o); return o; });
   }
   function salpica(x, z, n, f) { for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, v = f * (.3 + Math.random() * .7); agua.echa(x + Math.sin(a) * .3, s.y + P.agua + .05, z + Math.cos(a) * .3, Math.sin(a) * v, f * (.7 + Math.random() * .8), Math.cos(a) * v, .5 + Math.random() * .5); } }
   function chof(f) { const A = g.AC; if (!A || !g.master || !S.snd) return; const n = A.createBufferSource(), b = A.createBuffer(1, A.sampleRate * .9 | 0, A.sampleRate), d = b.getChannelData(0); for (let k = 0; k < d.length; k++) { const u = k / d.length; d[k] = (Math.random() * 2 - 1) * (1 - u) ** 2.2 * Math.min(1, u * 60); } n.buffer = b; const q = A.createBiquadFilter(), v = A.createGain(); q.type = 'lowpass'; q.frequency.setValueAtTime(2600, A.currentTime); q.frequency.exponentialRampToValueAtTime(300, A.currentTime + .8); v.gain.value = Math.min(.9, .2 + f * .09); n.connect(q); q.connect(v); v.connect(g.master); n.start(); }
   function nada(dt) {
     const p = g.player, u = p.g.userData, fuera = p.car || p.ocupado || S.inside || S.over > 0; if (fuera || lejos() > 80) { if (dentro) { dentro = false; u.nada = false; u.accion = null; } return; }
-    const [x, z] = L(p.x, p.z), en = Math.abs(x - P.x) < P.w / 2 - .05 && Math.abs(z - P.z) < P.d / 2 - .05, y = p.y - s.y, suelo = g.groundAt(p.x, p.z, p.y) - s.y; if (en && y > P.borde) cayo = Math.max(cayo, y); if (!en && !p.air) cayo = 0;
+    const [x, z] = L(p.x, p.z), en = PISCINAS.some((q) => Math.abs(x - q.x) < q.w / 2 - .05 && Math.abs(z - q.z) < q.d / 2 - .05), y = p.y - s.y, suelo = g.groundAt(p.x, p.z, p.y) - s.y; if (en && y > P.borde) cayo = Math.max(cayo, y); if (!en && !p.air) cayo = 0;
     const moja = en && y < P.agua - .55; if (moja && !dentro) { const h = Math.max(0, cayo - P.agua), v = Math.hypot(p.vx, p.vz); salpica(p.x, p.z, h > 1 ? 46 : 12, 2 + Math.min(4, h)); chof(h + 1); if (h > 1.4) { const q = nota(h, v), c = nx().casa; g.banner('¡CHAPUZÓN!', `Nota: ${q.toLocaleString('es-ES')}${q > (c.salto ?? 0) ? ' · tu mejor salto' : ''}`, 2.4); if (q > (c.salto ?? 0)) { c.salto = q; prog.da(15, 'chapuzón'); } } S.tox = Math.max(0, (S.tox || 0) - 10); cayo = 0; }
     if (moja) { dentro = true; u.nada = true; if (p.vy < -4) p.vy = -4; const v = Math.hypot(p.vx, p.vz), m = g.inp.run ? 3 : 1.9; if (v > m) { p.vx *= m / v; p.vz *= m / v; } const w = v > .35 ? 'Nada' : 'NadaQuieto'; if (!p.cl) { if (suelo < .5 && !((p.vy || 0) > 0)) { if (u.accion?.n !== w) u.accion = { n: w, bucle: true, v: 1 }; } else if (/^Nada/.test(u.accion?.n)) u.accion = null; } if ((chor -= dt) < 0 && v > .6) { chor = .16; salpica(p.x + Math.sin(p.yaw) * .5, p.z + Math.cos(p.yaw) * .5, 3, .9); } S.hp = Math.min(100, S.hp + dt * 1.5); }
     else if (dentro) { dentro = false; u.nada = false; if (/^Nada/.test(u.accion?.n)) u.accion = null; }
@@ -89,13 +89,14 @@ export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, s
   function presenta() {
     const y = s.y, q = { x: s.x, z: s.z, y }; g.playCine([g.orbitShot(q, 78, 30, 2.5, 3.3, 5, null, 'San Martín de Valdeiglesias, Madrid. Abajo, el pueblo. Arriba, tú.'), g.orbitShot(q, 46, 10, 3.5, 2.9, 4.6, null, 'La casa, el garaje y la piscina se pagaron pinchando. Lo demás, mejor no preguntar.')], () => { arriba(); g.banner('ISMAEL HAKI', 'DJ. Vecino. Leyenda del pueblo.', 4); setTimeout(() => g.hint('Esta es tu casa: vestidor detrás, garaje fuera y la piscina justo debajo del trampolín', 5), 4200); });
   }
+  Object.defineProperties(M, { nadando: { get: () => dentro }, abierto: { get: () => M.on || C.classList.contains('on') } });
   return Object.assign(M, {
-    on: false, catalogo, cierraCat, reformas, conduce, coche, llena, arriba, orden, W, L, nx, sitio: s, get nadando() { return dentro; }, get abierto() { return M.on || C.classList.contains('on'); }, set tab(t) { tab = t; },
+    on: false, catalogo, cierraCat, reformas, conduce, coche, llena, arriba, orden, W, L, nx, sitio: s,
     camara(cam) { const pa = Rf.querySelector('.pa').getBoundingClientRect(), alto = pa.width > innerWidth * .9, d = (alto ? 74 : 60) * zoom, x = s.x, z = s.z, y = s.y + 3; cam.position.set(x + Math.sin(s.yaw + giro) * Math.cos(alza) * d, y + Math.sin(alza) * d, z + Math.cos(s.yaw + giro) * Math.cos(alza) * d); cam.lookAt(x, y, z); const tv = Math.tan(cam.fov * Math.PI / 360); if (alto) cam.rotateX(-Math.atan(tv * pa.height / innerHeight)); else cam.rotateY(-Math.atan(tv * cam.aspect * pa.width / innerWidth)); cam.updateMatrixWorld(); },
     antes(dt, noche) {
       extra.noche = noche; if (!(dt > 0)) return; const n = nx(), p = g.player;
       if (!listo) { listo = true; n.mansion = 1; if (!n.cochazos) { n.cochazos = 1; for (const k in COCHAZOS) S.cars[k] ??= { n: COCHAZOS[k][0], mods: { nx: { h: true, ...COCHAZOS[k][1] } } }; g.save(); } if (!S.inside && !p.car && !S.mission) { arriba(); if (!S.chap && !n.presentado) { n.presentado = 1; g.save(); presenta(); } } }
-      agua.antes(dt, 1); nada(dt); const d = lejos(), ve = s.hecho && d < 420 && !S.inside; if (ve && !super_) hazAgua(); if (super_) { super_.visible = ve; if (ve) { onda += dt; super_.material.map.offset.set(onda * .03, Math.sin(onda * .5) * .06); super_.material.emissiveIntensity = .22 + noche * .75; super_.position.y = s.y + P.agua + Math.sin(onda * 1.4) * .015; } }
+      agua.antes(dt, 1); nada(dt); const d = lejos(), ve = s.hecho && d < 420 && !S.inside; if (ve && !super_) hazAgua(); if (super_) { for (const o of super_) o.visible = ve; if (ve) { onda += dt; const m = super_[0].material; m.map.offset.set(onda * .03, Math.sin(onda * .5) * .06); m.emissiveIntensity = .22 + noche * .75; for (const o of super_) o.position.y = s.y + P.agua + Math.sin(onda * 1.4) * .015; } }
       if ((lento -= dt) > 0) return; lento = .6; if (s.hecho && !cerca && d < 230) { cerca = true; llena(); } else if (cerca && d > 420) { cerca = false; vacia(); }
       for (const c of g.cars) if (c.garaje && (c === p.car || c.mode !== 'parked')) c.garaje = false;
     },

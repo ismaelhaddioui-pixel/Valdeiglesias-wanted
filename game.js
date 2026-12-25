@@ -612,7 +612,7 @@ function nearSeg(x, z, rad, filter) {
   return best ? { s: best, d: bd, t: bt } : null;
 }
 function addBld(b) { blds.push(b); const r = Math.hypot(b.hw, b.hd); bGrid.add(b.x - r, b.z - r, b.x + r, b.z + r, b); }
-function addCirc(x, z, r, top = 1e9) { const c = { x, z, r, top }; circs.push(c); cGrid.add(x - r, z - r, x + r, z + r, c); }
+function addCirc(x, z, r, top = 1e9) { const c = { x, z, r, top }; circs.push(c); cGrid.add(x - r, z - r, x + r, z + r, c); return c; }
 const projB = (b, ux, uz) => b.hw * Math.abs(b.c * ux + b.s * uz) + b.hd * Math.abs(-b.s * ux + b.c * uz);
 function overlap(a, b) {
   for (const [ux, uz] of [[a.c, a.s], [-a.s, a.c], [b.c, b.s], [-b.s, b.c]])
@@ -1389,7 +1389,7 @@ function carPhys(car, thr, steer, hand, dt) {
 function collideCircle(o, r, bounce, yTop = null) {
   let hit = 0;
   bGrid.each(o.x - r - 2, o.z - r - 2, o.x + r + 2, o.z + r + 2, b => { // la rejilla ya apunta cada casa en todas las celdas que toca
-    if (yTop !== null && b.top !== undefined && yTop > b.top) return;
+    if (yTop !== null ? (b.top !== undefined && yTop > b.top) || (b.bot !== undefined && yTop < b.bot - 1.7) : b.alto) return; // bot: muro de una planta alta, no estorba debajo
     const dx = o.x - b.x, dz = o.z - b.z;
     if (Math.abs(dx) > b.hw + b.hd + r && Math.abs(dz) > b.hw + b.hd + r) return;
     const lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c;
@@ -1403,6 +1403,7 @@ function collideCircle(o, r, bounce, yTop = null) {
     o.x += wx * pen; o.z += wz * pen; hit = Math.max(hit, bounceV(o, wx, wz, bounce));
   });
   cGrid.each(o.x - r - 2, o.z - r - 2, o.x + r + 2, o.z + r + 2, c => {
+    if (c.bot !== undefined && (yTop === null ? c.alto : yTop > c.top || yTop < c.bot - 1.7)) return;
     const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), m = r + c.r;
     if (d >= m || d < 1e-5) return;
     const nx = dx / d, nz = dz / d; o.x += nx * (m - d); o.z += nz * (m - d); hit = Math.max(hit, bounceV(o, nx, nz, bounce));
@@ -3537,7 +3538,7 @@ function updCamera(dt) {
   for (let t = .8; t < dist && !S.inside && !tun; t += .35) {
     const x = camS.tx + dirx * t, z = camS.tz + dirz * t, y = camS.ty + diry * t;
     let hitB = false;
-    bGrid.each(x - .5, z - .5, x + .5, z + .5, b => { if (hitB) return; const lx = (x - b.x) * b.c + (z - b.z) * b.s, lz = -(x - b.x) * b.s + (z - b.z) * b.c; if (Math.abs(lx) < b.hw + .25 && Math.abs(lz) < b.hd + .25 && y < (b.top ?? 1e9) + .4) hitB = true; });
+    bGrid.each(x - .5, z - .5, x + .5, z + .5, b => { if (hitB) return; const lx = (x - b.x) * b.c + (z - b.z) * b.s, lz = -(x - b.x) * b.s + (z - b.z) * b.c; if (Math.abs(lx) < b.hw + .25 && Math.abs(lz) < b.hd + .25 && y < (b.top ?? 1e9) + .4 && y > (b.bot ?? -1e9)) hitB = true; });
     if (hitB || y < hgt(x, z) + .35) { free = Math.max(1.1, t - .35); break; }
   }
   if (camS.cut) { camS.dist = free; camS.cut = false; }
