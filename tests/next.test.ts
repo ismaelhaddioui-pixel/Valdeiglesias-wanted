@@ -75,6 +75,17 @@ describe('Next en el móvil', () => {
     for (const c of cuadros) { const xs = [...indice.slice(c.inicio, c.inicio + c.n)].map((k) => pos[k * 3]); expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(42); }
   });
 
+  it('el tejado parte la planta sin perder superficie y el alero sale hacia fuera', async () => {
+    (globalThis as { window?: unknown }).window ??= globalThis;
+    // @ts-expect-error módulo de JavaScript sin tipos
+    const { mitad, agranda, ejes } = await import('../next/tejados.js');
+    const area = (P: number[][]) => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+    const planta = [[-6, -3], [6, -3], [6, 4], [1, 4], [1, 2], [-6, 2]];
+    expect(area(mitad(planta, 1)) + area(mitad(planta, -1))).toBeCloseTo(area(planta), 6);
+    for (const P of [planta, [...planta].reverse()]) expect(area(agranda(P, 0.4))).toBeGreaterThan(area(P) + 10);
+    const e = ejes(planta.map(([x, z]) => [x * 0.8 - z * 0.6, x * 0.6 + z * 0.8])); expect(e.x1 - e.x0).toBeCloseTo(12, 5); expect(e.z1 - e.z0).toBeCloseTo(7, 5);
+  });
+
   it('cada material tiene su versión ligera y la portada, sus archivos', () => {
     for (const m of ['adoquin', 'arena', 'asfalto', 'hierba', 'ladrillo', 'piedra', 'revoco', 'teja']) for (const k of ['c', 'n']) expect(existsSync(`next/materiales/${m}-${k}-m.webp`), m + k).toBe(true);
     expect(existsSync('next/portada.webp')).toBe(true); expect(readFileSync('next/interfaz.css', 'utf8')).toContain('portada.webp'); expect(readFileSync('next.html', 'utf8')).toContain('next/interfaz.css');

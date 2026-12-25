@@ -1,9 +1,10 @@
 // El San Martín de verdad: la ortofoto oficial (PNOA, Instituto Geográfico Nacional, CC BY 4.0) da el color real a cada
 // tejado, patio, huerto y calle, y los materiales escaneados (Poly Haven, CC0) ponen el relieve de cerca.
 // Las ventanas tienen hueco, marco, visillo y una habitación detrás que se calcula en el sombreado (interior mapping).
+import { CERCA } from './foto.js';
 const T = window.THREE;
 // trozo de pueblo que cubre cada foto: x, z de la esquina noroeste y lado, en metros
-export const CERCA = [-820, -760, 1640], LEJOS = [-1800, -1800, 3600];
+export const LEJOS = [-1800, -1800, 3600];
 const f = (n) => n.toFixed(4);
 const COMUN = `
 uniform sampler2D tCerca, tLejos, tMc, tMn, tMc2, tMn2; uniform sampler2D tAz; uniform vec3 mMc, mMc2; uniform float kOrto, kLejos; uniform vec3 cieloA, cieloB; varying vec3 vNx;
@@ -22,6 +23,9 @@ vec3 n = normalize(cross(dFdx(vNx), dFdy(vNx)));
 vec3 n = normalize((vec4(vNormal, 0.) * viewMatrix).xyz);
 #endif
  return dot(n, cameraPosition - vNx) < 0. ? -n : n; }
+// zócalo de sillares de granito: m en metros a lo largo del muro y en altura
+vec3 nxZoc(vec2 m, float az){ vec2 j = m / vec2(.82, .42); j.x += step(1., mod(j.y, 2.)) * .5; vec2 id = floor(j), e = min(fract(j), 1. - fract(j)) * vec2(.82, .42); float w = fwidth(m.x) + fwidth(m.y), ju = smoothstep(.014 + w, .004, min(e.x, e.y)) * min(1., .02 / (w + .012));
+  return mix(vec3(.2, .185, .165), vec3(.3, .275, .24), nxH(id + az)) * (.72 + .5 * nxR(m * 5.) * nxR(m * 1.3 + 4.) + .22 * nxR(m * 17.)) * (1. - .5 * ju); }
 float nxLit = 0.;
 // habitación de 3 × 2,7 × 3,6 m vista por un punto q del cristal (metros desde el centro de la ventana) mirando hacia d (d.z entra)
 vec3 nxCuarto(vec2 q, vec3 d, float s, float noche){
@@ -76,13 +80,18 @@ if (nxOn) {
           c = mix(c, tela * (vec3(.3, .32, .36) * (1. - noche * .97) + vec3(1., .7, .4) * nxLit * .7), vis);
           vec3 on = normalize(nxN + X * (nxR(q * 2.3 + sem) - .5) * .035 + Y * (nxR(q * 2.1 - sem) - .5) * .03), re = reflect(V, on); float F = .06 + .94 * pow(1. - d.z, 4.); nxG = mix(c, nxEspejo(re), clamp(F * 1.15 + .07, 0., .92)) * mix(.55, 1., sb); nxV = cerca; } } }
   }
-  if (pared) { diffuseColor.rgb = cara; if (SOLOBAJO && id.y < 0.) diffuseColor.rgb *= .8; } nxW = pared ? relieve : relieve;
+  if (pared) { diffuseColor.rgb = cara; if (SOLOBAJO && id.y < 0.) diffuseColor.rgb = nxZoc(vec2(H, y), 0.); } nxW = pared ? relieve : relieve;
 }`;
 const suelo = (cuerpo) => `vec3 nxN = nxCara(), nxW = nxN, nxG = vec3(0.); float nxV = 0.; bool nxOn = kOrto > .5; if (nxOn) { float dist = distance(cameraPosition, vNx); vec3 X = vec3(1, 0, 0), Y = vec3(0, 0, -1); vec2 q = vec2(vNx.x, -vNx.z); ${cuerpo} }`;
+// muros lisos del juego: manchas, chorretones y, donde era un zócalo gris, sillares
+const LISO = `if (kOrto > .5) { vec3 n = nxCara(); vec3 b = diffuseColor.rgb; if (abs(n.y) < .5) { float h = dot(vNx, normalize(vec3(n.z, 0., -n.x))); vec2 q = vec2(h, vNx.y); float sa = max(b.r, max(b.g, b.b)) - min(b.r, min(b.g, b.b));
+  if (abs(b.r - .254) < .03 && abs(b.g - .231) < .03 && abs(b.b - .19) < .03) diffuseColor.rgb = nxZoc(q, 3.);
+  else if (nxL(b) > .16) { float ma = nxR(q * .23) * .55 + nxR(q * .9) * .3 + nxR(q * 4.) * .15, ch = nxR(vec2(h * 1.7, vNx.y * .12)) * .6 + nxR(vec2(h * 5., vNx.y * .3)) * .4, gr = nxR(q * 23.); diffuseColor.rgb = b * mix(.74, 1.06, ma) * (1. - .22 * smoothstep(.55, .85, ch)) * (.94 + .12 * gr) * mix(vec3(1.), vec3(1., .97, .91), smoothstep(.4, .8, ma) * step(sa, .3)); } }
+  else diffuseColor.rgb = b * (.84 + .24 * nxR(vNx.xz * .8) + .1 * nxR(vNx.xz * 7.)); }`;
 const TROZO = {
   arriba: muro(HUECOS.arriba), bajo: muro(HUECOS.bajo), tienda: muro(HUECOS.tienda),
   // campo, patios y solares: la foto manda en el color; de cerca, hierba o arena escaneadas según lo verde que sea
-  suelo: suelo(`vec3 o = orto(vNx.xz, 0.), c = nxT(o, .74, 1.25), ob = orto(vNx.xz, 2.5); float ve = smoothstep(-.02, .05, (ob.g - max(ob.r, ob.b)) / (nxL(ob) + .03) + .02 + (nxR(vNx.xz * 2.) - .5) * .06);
+  suelo: suelo(`vec3 o = orto(vNx.xz, 0.), c = nxT(o, .74, 1.25), ob = orto(vNx.xz, 2.5) ; float urb = smoothstep(820., 560., length(vNx.xz - vec2(OLDX, OLDZ))), tej = smoothstep(1.22, 1.5, ob.r / max(ob.b, .01)) * urb, lo = nxL(c), som = smoothstep(.1, .02, nxL(ob)) * urb; c = mix(c, vec3(.2, .185, .16) * (.75 + .5 * nxR(vNx.xz * .37)) , max(tej, som * .8)); ob = mix(ob, vec3(.25, .235, .205), max(tej, som * .8)); float ve = smoothstep(-.02, .05, (ob.g - max(ob.r, ob.b)) / (nxL(ob) + .03) + .02 + (nxR(vNx.xz * 2.) - .5) * .06);
     vec2 a = q / 2., b = q / 2.6; vec3 h = texture2D(tMc, a).rgb, r = texture2D(tMc2, b).rgb; vec3 hr = h / max(mMc, vec3(.02)), rr = r / max(mMc2, vec3(.02)); float k = smoothstep(85., 10., dist);
     vec3 de = mix(rr, hr, ve); c = mix(c, nxT(ob, .74, 1.3), k * .55); c *= mix(vec3(1.), clamp(de, .3, 2.2) * (.82 + .36 * nxR(vNx.xz * .8)), k); diffuseColor.rgb = c;
     nxW = normalize(mix(nxM(tMn2, b, X, Y, nxN, 1.1), nxM(tMn, a, X, Y, nxN, 1.3), ve)); nxW = normalize(mix(nxN, nxW, k));`),
@@ -101,7 +110,7 @@ const TROZO = {
   copa: `if (kOrto > .5) { float bo = abs(dot(normalize(vNormal), normalize(vViewPosition))); if (bo < .12 + .75 * nxR(vNx.xz * 2.3 + vNx.y * 1.9) * nxR(vNx.xz * 5.1 - vNx.y * 4.3 + 7.)) discard; }
     { vec2 q = vec2(vNx.x + vNx.z * .6, vNx.y + vNx.z * .8); float n = nxR(q * 1.7) * .45 + nxR(q * 4.3) * .35 + nxR(q * 11.) * .2; diffuseColor.rgb = mix(diffuseColor.rgb, nxT(diffuseColor.rgb, .35 + 1.05 * n, .72), kOrto); }`,
   // la iglesia de San Martín de Tours tiene tejado de pizarra, no de teja (se ve en la ortofoto)
-  piedra: `{ vec2 d = abs(vNx.xz - vec2(IGX, IGZ)); vec3 c = diffuseColor.rgb; if (d.x < 28. && d.y < 10. && c.r > c.b * 2.2) diffuseColor.rgb = mix(c, vec3(.075, .083, .1) * (.8 + .4 * nxR(vNx.xz * vec2(1.2, 5.))), kOrto); }`,
+  piedra: `{ vec2 d = abs(vNx.xz - vec2(IGX, IGZ)); vec3 c = diffuseColor.rgb; if (d.x < 28. && d.y < 10. && c.r > c.b * 2.2) diffuseColor.rgb = mix(c, vec3(.075, .083, .1) * (.8 + .4 * nxR(vNx.xz * vec2(1.2, 5.))), kOrto); ${LISO} }`,
   // castillo, iglesia y muros de piedra
   silleria: `vec3 nxN = nxCara(), nxW = nxN, nxG = vec3(0.); float nxV = 0.; bool nxOn = kOrto > .5; if (nxOn) { bool pl = nxN.y > .7; vec3 X = pl ? vec3(1, 0, 0) : normalize(vec3(nxN.z, 0., -nxN.x)), Y = pl ? vec3(0, 0, -1) : vec3(0, 1, 0); vec2 a = vec2(dot(vNx, X), dot(vNx, Y)) / 2.2; vec3 m = texture2D(tMc, a).rgb;
     float s = nxR(vec2(a.x * 2.3, vNx.y * .2)) * .45 + nxR(a * .6) * .55; diffuseColor.rgb = nxT(m, 2.1, .6) * vColor.rgb * mix(1.06, .8, smoothstep(.45, .8, s)); nxW = nxM(tMn, a, X, Y, nxN, 1.5); }`,
@@ -129,7 +138,7 @@ export function creaPueblo(g, op) {
     m.onBeforeCompile = (sh, r) => {
       antes.call(m, sh, r); Object.assign(sh.uniforms, mio);
       sh.vertexShader = 'varying vec3 vNx;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 nxP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nnxP = instanceMatrix * nxP;\n#endif\nvNx = (modelMatrix * nxP).xyz;');
-      let s = D + sh.fragmentShader.replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + COMUN).replace('#include <color_fragment>', '#include <color_fragment>\n' + TROZO[tipo].replace('IGX', f(g.POI.iglesia.x)).replace('IGZ', f(g.POI.iglesia.z)));
+      let s = D + sh.fragmentShader.replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + COMUN).replace('#include <color_fragment>', '#include <color_fragment>\n' + TROZO[tipo].replace('IGX', f(g.POI.iglesia.x)).replace('IGZ', f(g.POI.iglesia.z)).replace('OLDX', f((g.POI.castillo.x + g.POI.iglesia.x) / 2)).replace('OLDZ', f((g.POI.castillo.z + g.POI.iglesia.z) / 2)));
       if (relieve) s = s.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (nxOn) normal = normalize((viewMatrix * vec4(nxW, 0.)).xyz);').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, nxG, nxV);\n#include <opaque_fragment>');
       sh.fragmentShader = s;
     };
@@ -155,6 +164,7 @@ export function creaPueblo(g, op) {
       }
       this.mTeja = [...m.teja][0]; return true;
     },
+    liso() { const m = new T.MeshLambertMaterial({ vertexColors: true }); pon(m, 'piedra'); return m; },
     antes() { if (!hecho) this.busca(); u.kLejos.value = op.nivel === 'bajo' ? 26 : op.nivel === 'medio' ? 80 : 120; // hasta dónde tienen fondo las ventanas
       u.kOrto.value = op.pueblo && listas === pedidas ? 1 : 0; },
   };

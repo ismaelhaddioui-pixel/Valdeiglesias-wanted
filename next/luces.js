@@ -1,9 +1,17 @@
 // Luces de la noche: farolas, faros del tráfico, luz de freno y sirenas alumbran de verdad la calle.
 // No son luces de Three.js (cada una obligaría a rehacer todos los materiales): se suman en la imagen final.
 const T = window.THREE;
+// El entorno de reflejos del juego es una foto del cielo a .9: medido, es lo que teñía de azul todas las sombras y la noche.
+// Aquí se queda en un toque y su luz la da el hemisferio, casi neutro de día y de farola lejana por la noche.
+const DIA = new T.Color('#e6e2dc'), TIERRA = new T.Color('#8a7458'), LUNA = new T.Color('#a89c8c'), AIRE = new T.Color('#8d8272'), SODIO = new T.Color('#5c4a38');
 export const MAX_L = 20, MAX_F = 6;
 
 export function creaLuces(g) {
+  let puesta = -1;
+  function cielo(noche, dentro) {
+    const e = g.scene; e.environmentIntensity = dentro ? .9 : .3 - .18 * noche; if (dentro || g.hemi.intensity === puesta) return; // en pausa el juego no recalcula la luz: no se acumula
+    const h = g.hemi; h.color.lerp(DIA, .62).lerp(AIRE, noche * .95); h.groundColor.lerp(TIERRA, .6).lerp(SODIO, noche * .95); g.sun.color.lerp(LUNA, noche * .8); puesta = h.intensity *= 3 + .5 * noche;
+  }
   const pos = Array.from({ length: MAX_L }, () => new T.Vector4()), col = Array.from({ length: MAX_L }, () => new T.Vector4());
   const fPos = Array.from({ length: MAX_F }, () => new T.Vector4()), fDir = Array.from({ length: MAX_F }, () => new T.Vector3());
   let farolas = null, foco = null, cerca = [], t = 0, frenoV = 0;
@@ -15,7 +23,8 @@ export function creaLuces(g) {
     },
     actualiza(dt, cam) {
       if (!farolas && !L.busca()) return;
-      const noche = L.noche = farolas.material.opacity, S = g.S, pc = g.player.car, ahora = performance.now() / 1000; L.n = L.nf = 0;
+      const noche = L.noche = farolas.material.opacity, S = g.S; cielo(noche, S.inside); // noche de pueblo: gris azulado y resplandor de farola, no un filtro azul
+      const pc = g.player.car, ahora = performance.now() / 1000; L.n = L.nf = 0;
       foco.shadow.needsUpdate = noche > .2 && !!pc && !S.inside; // de día no se gasta en esa sombra
       if (S.inside) return;
       const pon = (x, y, z, r, cr, cg, cb, baja) => { if (L.n < MAX_L) { pos[L.n].set(x, y, z, r); col[L.n++].set(cr, cg, cb, baja); } };
@@ -33,7 +42,7 @@ export function creaLuces(g) {
         for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x - c.x, z - c.z); if (d < 78) cerca.push([d, x, p.getY(i), z]); }
         cerca.sort((u, v) => u[0] - v[0]);
       }
-      for (const [, x, y, z] of cerca) { const d = Math.hypot(x - cam.position.x, z - cam.position.z), k = noche * Math.min(1, Math.max(0, (78 - d) / 20)); pon(x, y, z, 17, 3.4 * k, 2.15 * k, 1.0 * k, 1); }
+      for (const [, x, y, z] of cerca) { const d = Math.hypot(x - cam.position.x, z - cam.position.z), k = noche * Math.min(1, Math.max(0, (78 - d) / 20)); pon(x, y, z, 19, 5.2 * k, 3.1 * k, 1.35 * k, 1); }
     } };
   return L;
 }

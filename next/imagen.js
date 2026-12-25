@@ -49,7 +49,7 @@ const F = {
     vec4 c0 = texture2D(tA, u); gl_FragColor = w > 0. && c0.a > .001 ? vec4(s.rgb / w, c0.a) : vec4(0.); }`,
   rayos: `${COMUN} uniform vec2 sol; void main(){ vec2 d = (sol - u) / 28. * .9; vec2 q = u + d * ign(gl_FragCoord.xy); float s = 0., k = 1.; for (int i = 0; i < 28; i++) { if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) s += step(1., texture2D(tPro, q).r) * k * smoothstep(.75, .0, distance(q * vec2(px.y / px.x, 1.), sol * vec2(px.y / px.x, 1.))); k *= .955; q += d; } gl_FragColor = vec4(s / 15., 0., 0., 1.); }`,
   compone: `${COMUN} uniform sampler2D tAO, tRef, tRay; uniform vec3 solV, solC, brumaC; uniform float kAO, kRay, bruma, suelo, noche; uniform int nL, nF; uniform vec4 lP[${MAX_L}], lC[${MAX_L}], fP[${MAX_F}]; uniform vec3 fD[${MAX_F}];
-  void main(){ vec3 c = texture2D(tCol, u).rgb; float d = texture2D(tPro, u).r; bool ci = d >= 1.; vec3 p = vista(u, ci ? .9999 : d), w = (iV * vec4(p, 1.)).xyz, o = iV[3].xyz, v = w - o; float dist = ci ? 400. : length(v); v = normalize(v); vec3 luz = vec3(0.), aire = vec3(0.);
+  void main(){ vec3 c = texture2D(tCol, u).rgb; float d = texture2D(tPro, u).r; bool ci = d >= 1.; vec3 p = vista(u, ci ? .9999 : d), w = (iV * vec4(p, 1.)).xyz, o = iV[3].xyz, v = w - o; float dist = ci ? 1400. : length(v); v = normalize(v); vec3 luz = vec3(0.), aire = vec3(0.);
     if (!ci) { vec3 n = mat3(iV) * texture2D(tNor, u).xyz; float a = agua(w, n, c); vec4 r = texture2D(tRef, u);
       vec3 alb = min(c * 2.2, vec3(.85)); c *= mix(1., texture2D(tAO, u).r, kAO * smoothstep(160., 60., dist));
       #if LUCES
@@ -63,7 +63,8 @@ const F = {
     for (int i = 0; i < ${MAX_L}; i++) { if (i >= nL) break; vec3 q = lP[i].xyz - o; float b = dot(q, v), h = sqrt(max(dot(q, q) - b * b, .02)); aire += lC[i].rgb * (atan((dist - b) / h) + atan(b / h)) / h * smoothstep(lP[i].w * .7, 0., h); }
     c += aire * (.004 + .016 * bruma);
     #endif
-    float alt = max(v.y, -.35), hf = 1. - exp(-dist * .0035 * bruma * exp(-max(0., mix(o.y, w.y, .5) - suelo) * .06)); float s = pow(max(dot(v, solV), 0.), 10.);
+    float alt = max(v.y, -.35), hf = 1. - exp(-dist * .0035 * bruma * exp(-max(0., mix(o.y, w.y, .5) - suelo) * .06)); if (!ci) hf = .74 * (1. - exp(-hf / .74)); // el valle se vela, no se borra
+    float s = pow(max(dot(v, solV), 0.), 10.);
     c = mix(c, brumaC + solC * s * .5, ci ? hf * smoothstep(.3, 0., alt) * .7 : hf); c += solC * texture2D(tRay, u).r * kRay * (.25 + .75 * pow(max(dot(v, solV), 0.), 3.)); gl_FragColor = vec4(max(c, 0.), 1.); }`,
   baja: `${COMUN} uniform sampler2D tA; uniform vec2 pa; uniform float umbral; void main(){ vec3 c = (texture2D(tA, u + pa * vec2(-1, -1)).rgb + texture2D(tA, u + pa * vec2(1, -1)).rgb + texture2D(tA, u + pa * vec2(-1, 1)).rgb + texture2D(tA, u + pa).rgb) * .25; c = min(c, vec3(20.)); if (umbral > 0.) { float l = lum(c); c *= max(l - umbral, 0.) / (l + 1e-4); } gl_FragColor = vec4(c, 1.); }`,
   sube: `${COMUN} uniform sampler2D tA; uniform vec2 pa; void main(){ vec3 c = texture2D(tA, u).rgb * 4.; c += (texture2D(tA, u + vec2(pa.x, 0)).rgb + texture2D(tA, u - vec2(pa.x, 0)).rgb + texture2D(tA, u + vec2(0, pa.y)).rgb + texture2D(tA, u - vec2(0, pa.y)).rgb) * 2.; c += texture2D(tA, u + pa).rgb + texture2D(tA, u - pa).rgb + texture2D(tA, u + pa * vec2(1, -1)).rgb + texture2D(tA, u + pa * vec2(-1, 1)).rgb; gl_FragColor = vec4(c / 16., 1.); }`,

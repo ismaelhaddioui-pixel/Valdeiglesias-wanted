@@ -3,13 +3,14 @@
 const T = window.THREE;
 const FS = `
 uniform vec3 top, mid, bot, solD, solC; uniform sampler2D tRu, tHo; uniform float tie, cubre, noche, bruma, kNx, kHo; varying vec3 vp;
-float nube(vec2 p){ float a = texture2D(tRu, p * .021).r, b = texture2D(tRu, p * .083 + 7.3).g, c = texture2D(tRu, p * .31).b; return a * .62 + b * .26 + c * .12; }
+float nube(vec2 p){ float a = texture2D(tRu, p * .021).r, b = texture2D(tRu, p * .083 + 7.3).g, c = texture2D(tRu, p * .29).b, e = texture2D(tRu, p * .93 + 3.1).r; return a * .6 + b * .23 + c * .11 + e * .06; }
 void main(){ vec3 d = normalize(vp); float h = d.y; vec3 c = h > 0. ? mix(mid, top, smoothstep(0., .55, h)) : mix(mid, bot, smoothstep(0., -.15, h));
   if (kNx > .5) {
     float ms = max(dot(d, solD), 0.), dia = 1. - noche; vec3 gris = vec3(dot(mix(mid, top, .4), vec3(.33))); c = mix(c, gris * .85, smoothstep(.55, 1., cubre) * .8);
     c += solC * (pow(ms, 6.) * .07 + pow(ms, 40.) * .12) * (1. - smoothstep(.6, 1., cubre)) * (.25 + .75 * dia);
     if (h > .015) {
-      vec2 p = d.xz / (h + .1) * 9. + vec2(tie * .035, tie * .011), s = solD.xz / (abs(solD.y) + .25) * .9; float u = mix(.6, .3, cubre), n = nube(p), k = smoothstep(u, u + .16, n);
+      // bóveda curva: hacia el horizonte se apilan sin estirarse
+      float bo = sqrt(h * h * 25. + 11.) - h * 5.; vec2 p = d.xz * bo * 17. + vec2(tie * .035, tie * .011), s = solD.xz / (abs(solD.y) + .25) * .9; p += (texture2D(tRu, p * .034).ba - .5) * 3.; float u = mix(.6, .3, cubre), n = nube(p), k = smoothstep(u, u + .16, n);
       float luz = clamp((n - nube(p + s)) * 5. + .55, 0., 1.), gr = smoothstep(u, u + .34, n);
       vec3 cl = mix(mix(mid, top, .35) * .62 + solC * .05, vec3(.86) * dia + solC * .34 * (.3 + .7 * dia) + mid * .12, luz * (1. - gr * .55)); cl += solC * pow(ms, 5.) * (1. - gr) * .5; cl *= mix(1., .5, smoothstep(.7, 1., cubre)); cl = mix(cl, mix(mid, top, .3) * 1.25, noche * .85);
       c = mix(c, cl, k * smoothstep(.015, .13, h) * mix(.94, .6, noche));

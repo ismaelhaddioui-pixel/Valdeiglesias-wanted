@@ -1,6 +1,7 @@
 # Valdeiglesias Next
 
-El mismo juego con más imagen, física, vecinos y pueblo real. Se abre en `/next.html`; `game.js` e `index.html` no cambian.
+El mismo juego con más imagen, física, vecinos y pueblo real. Se abre en `/next.html`.
+`index.html` no cambia. `game.js` sí, desde el 25-12-2026: ver «Qué cambia también en el juego normal».
 Misiones, partida guardada y controles son los de siempre. **O** abre los ajustes y **T** compara con el juego normal.
 
 ## Cómo está montado
@@ -17,6 +18,8 @@ Misiones, partida guardada y controles son los de siempre. **O** abre los ajuste
 | `hierba.js` | Hierba en 3D donde la ortofoto es verde (calidad media y alta) |
 | `panel.js` | Ajustes, niveles de calidad y comparación |
 | `calle.js` | Sombra de contacto (móvil), contenedores con forma, coches de calle con el color del juego, pies a la altura del suelo |
+| `tejados.js`, `foto.js` | Tejado a dos aguas con alero, hastial y chimenea en las casas del Catastro que en la ortofoto son de teja |
+| `detalle.js` | Bordillos, farolas de forja, bancos, papeleras, macetas, bolardos, bajantes, cables, contadores y antenas, solo cerca de la cámara |
 | `tijera.js` | Reparte las mallas enormes en cuadros y pinta solo los que se ven |
 | `ritmo.js` | En el móvil, resolución que sube o baja sola |
 | `interfaz.css` | Portada y avisos en pantallas pequeñas |
@@ -28,6 +31,7 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 ## El móvil
 - Nivel «bajo»: un solo pase de imagen, texturas `-m` de 512 y nada de `backdrop-filter`.
 - Medido a 766×360, misma escena, antes y después: descarga hasta poder jugar 20,4 → 18,1 MB; texturas 294 → 224 MB; triángulos 547.000 → 257.000.
+- Tras la tanda de la calle (25-12), en cuatro sitios del pueblo: 518 → 556, 496 → 546, 658 → 738 y 651 → 712 miles de triángulos por fotograma (entre un 7 y un 12 % más).
 - **No** ha mejorado el tiempo de pintado sin tarjeta gráfica (317 y 335 ms, dentro del ruido): ahí manda el número de píxeles. Falta medir en un teléfono de verdad.
 
 ## De dónde salen las ideas (GTA IV en PC)
@@ -47,11 +51,18 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Calles y edificios:** al dibujar los 5979 edificios del Catastro y las calles sobre la ortofoto, coinciden a simple vista en la zona revisada (centro, unos 280 × 240 m).
 - **Relieve:** el del juego (25 m) frente al oficial de 5 m, en 1,6 × 1,6 km: 1,22 m de error medio (RMS), 2,46 m en el 95 % y 8,1 m el peor. En las calles, 1,00 m. El de 5 m viene en metros enteros, así que parte es redondeo.
 - **Horizonte:** calculado con el modelo de elevaciones del IGN desde el centro del pueblo. El monte más alto a la vista queda al oeste, a 5,8 km y 6° sobre el horizonte. Es fijo: no cambia al moverse por el mapa.
-- **Iglesia:** la real tiene tejado de pizarra (corregido el color) y su eje largo va de norte a sur, unos 30 × 40 m; en el juego va de este a oeste.
-- **Castillo:** el real es casi cuadrado, unos 30 × 30 m, con torres redondas al NO, SO y SE y la torre cuadrada al NE; en el juego mide 40 × 30 m, tiene cuatro redondas y la cuadrada va dentro.
+- **Iglesia, castillo y plaza de toros:** salen ya de su planta del Catastro, la misma de `data.json` → `cat`, contrastada con la ortofoto. La iglesia lleva crucero, cabecera, cubierta de pizarra y torre; el castillo, patio abierto, tres torres redondas, torre del homenaje al noreste y barbacana.
+- **Estimado, sin medida:** todas las alturas (salvo la barbacana, unos 4 m), las ventanas, las portadas, la puerta del castillo y el sitio exacto de la torre de la iglesia.
+  Fuentes: <https://www.escapadarural.com/que-hacer/san-martin-de-valdeiglesias/castillo-de-la-coracera> · <https://todosobremadrid.com/que-hacer/iglesia-de-san-martin-obispo-de-san-martin-de-valdeiglesias/>
+- **Carrefour:** en la ortofoto la nave está al noroeste de donde la pone el juego, que cae en el aparcamiento. No se ha movido: de ahí dependen la tienda y un garaje.
+
+## Qué cambia también en el juego normal
+- Castillo, iglesia, plaza de toros y Carrefour nuevos, con sus choques. Al campanario se sube ahora por el lado oeste de la torre, y al patio del castillo se puede entrar andando.
+- Fachadas: los grises claros de las fotos del Catastro se tomaban por piedra; ahora son cal. Las casas sin foto usan los tonos de las que sí tienen.
+- Los coches aparcados junto a la acera y el tráfico extra salen solo con Next.
 
 ## Límites conocidos
-- La forma de la iglesia y del castillo está en `game.js`, con sus choques y la misión del campanario. Cambiarla es otra tarea y hacen falta fotos de los alzados.
+- Las alturas y alzados de los monumentos son estimados: hacen falta fotos de las cuatro caras.
 - La ortofoto trae coches y sombras pintados en el suelo; de cerca (0,4 m por píxel) se ve borrosa.
 - Las fachadas tienen relieve y ventanas con fondo, pero salen de cuatro tipos: no son la fachada real de cada casa.
 - El protagonista nuevo no enseña la ropa ni el corte de pelo comprados; se puede apagar en los ajustes.

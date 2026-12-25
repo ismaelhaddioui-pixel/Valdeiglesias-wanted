@@ -45,7 +45,10 @@ export function creaCalle(g, op) {
     for (let o = 0; o < d.length; o += 4) { const l = Math.hypot(d[o], d[o + 1], d[o + 2]); if (l < 30) continue; const cs = (d[o] * D[0] + d[o + 1] * D[1] + d[o + 2] * D[2]) / (l * lD), w = Math.min(1, Math.max(0, (cs - .955) / .03)) * Math.min(1, Math.max(0, (l / lD - .35) / .2)); if (!w) continue; const q = Math.min(1.35, l / lD); for (let c = 0; c < 3; c++) d[o + c] += (Math.min(255, R[c] * q + 6) - d[o + c]) * w; }
     x.putImageData(im, 0, 0); const mat = s.mat.clone(); mat.onBeforeCompile = s.mat.onBeforeCompile; mat.map = new T.CanvasTexture(cv); mat.map.flipY = false; mat.map.colorSpace = s.mat.map.colorSpace; mat.map.anisotropy = 4; window.STREET.mats.push(mat); return pintados[k] = mat;
   }
+  // lo que se ve aparcado en un pueblo: blancos, grises y negros, y algún rojo o azul
+  const CHAPAS = ['#e3e3de', '#8b8f93', '#e3e3de', '#1d1d1f', '#c9c9c4', '#6a6f75', '#13284d', '#8b8f93', '#7d1f1b', '#e3e3de', '#3a3d40', '#5b6b60'];
   function cambia(c) {
+    if (c.street && !c.nxPinta && window.STREET?.ready && !c.real && !c.burnt) { const L = window.STREET.list, i = L.findIndex((m) => m.mat === c.mesh.material); if (i >= 0) { c.nxPinta = true; c.mesh.material = pinta(L[i], i, CHAPAS[Math.floor(c.hueco ? Math.abs(Math.sin(c.x * 3.1 + c.z * 1.7)) * CHAPAS.length : Math.random() * CHAPAS.length)]); } return; }
     const S = window.STREET, cg = c.mesh.geometry?.userData.cg; if (!S?.ready || !cg || !/^#[0-9a-f]{6}$/i.test(cg[0]) || c.police || c.bike || c.isTruck || c.burnt || !['civil', 'hatch', 'suv', 'van'].includes(cg[1])) return;
     const N = S.list.length, i = cg[1] === 'van' ? N - 2 : cg[1] === 'suv' ? N - 1 : Math.floor(Math.abs(Math.sin(parseInt(cg[0].slice(1), 16) + (cg[1] === 'hatch' ? 3 : 0))) * 97) % Math.max(1, N - 3), s = S.list[i]; if (!s) return;
     c.mesh.geometry = s.geo; c.mesh.material = pinta(s, i, cg[0]);
@@ -56,6 +59,7 @@ export function creaCalle(g, op) {
     const y = v.position.y, h = g.hgt(x, z); if (!d.nxA || y < h - .05 || y > h + d.nxA) return; alza.set(v, y); v.position.y = h + d.nxA; v.updateMatrixWorld?.(true);
   }
   return {
+    viste: cambia,
     get n() { return { coches: coches?.count, gente: gente?.count, cubos: cubos?.count, total: lista?.length }; },
     antes(dt, cam, noche) {
       if (!g.blds) return; if (!coches) empieza(); const p = cam.position;
