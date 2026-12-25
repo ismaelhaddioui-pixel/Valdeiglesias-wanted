@@ -86,6 +86,17 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Coches nuevos:** Pléyade STR (bóxer turbo), Pádel GTR (dos litros turbo) y Horizonte R4 (seis en línea). `SERIE`, en `flota.js`, quita el alerón de fábrica al montar otro.
 - **Carreras:** seis circuitos, con tres rivales o con amigos. `toma()` coloca la cámara de presentación por encima del suelo.
 
+## La comarca, las bandas y la noche de los muertos (25-12, quinta tanda)
+
+- **Datos de la comarca:** `comarca.js` (mundo 1:1 hasta Pelayos y la presa) y `comarca-previa.js` (explanadas `EXPL`). Con `?comarca=0` se juega el mapa corto y todo lo de fuera se apaga solo.
+- **Obrador (`sitio.js`):** para añadir un sitio, `O.pon({ id, x, z, haz(k) })`; para un interior, `O.sala` y `O.salida`. No hace falta tocar `game.js`.
+- **Historia:** `cronica.js` (11 capítulos, papeles y encargos), `guion.js` (piezas de misión), `alemania.js`, `incendio.js`, `tren.js` y `via.js`, `aereo.js`, `lancha.js`, `arsenal.js`.
+- **Valle (`valle.js`):** monasterio, siete ermitas y miradores. **Muertos (`muertos.js`):** cuatro sellos, puzle y oleadas; `enOrden` y `oleada` tienen pruebas.
+- **Buceo (`buceo.js`):** una sala con física y cámara propias; siete reliquias. **Reactor (`reactor.js`):** visita y sabotaje; todo inventado.
+- **Derrapes (`deriva.js`)**, estado de los caminos (`campo.mal`, de 0 a 1), **mecánico (`mecanico.js`)**, fuegos y rayos (`fuegos.js`).
+- **Trucos (`trucos.js`):** aplicación del móvil o tecleando la palabra. A los interiores se entra a pie: usa `apea()`.
+- **Cuidado:** un error dentro de `antes()` apaga la capa Next entera. Muchos obstáculos del pueblo no llevan altura: lo que vuele tiene que mirar la suya antes de chocar.
+
 ## El móvil
 - Nivel «bajo»: un solo pase de imagen, texturas `-m` de 512 y nada de `backdrop-filter`.
 - Medido a 766×360, misma escena, antes y después: descarga hasta poder jugar 20,4 → 18,1 MB; texturas 294 → 224 MB; triángulos 547.000 → 257.000.

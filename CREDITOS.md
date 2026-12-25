@@ -147,3 +147,17 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
   (https://www.openstreetmap.org/copyright). Se genera con `scripts/next-caminos.py`.
 - La Rastraera (la lancha-tobogán de la calle Lanchas): dato del Ayuntamiento de San Martín de Valdeiglesias, sin copiar imágenes:
   https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/1392f_lanchas.pdf
+
+## La comarca, el monasterio y las ermitas (25-12-2026)
+
+- Terreno, carreteras, pistas, edificios de Pelayos y embalse: © colaboradores de OpenStreetMap (ODbL) y MDT25 / PNOA © Instituto Geográfico Nacional (CC BY 4.0).
+- Monasterio de Santa María la Real de Valdeiglesias: hechos y medidas leídos, sin copiar planos ni fotos, en
+  https://www.comunidad.madrid/patrimonio-cultural/monasterio-santa-maria-real-valdeiglesias ,
+  https://www.comunidad.madrid/patrimonio-cultural/restauracion-refectorio-monasterio-santa-maria-real-valdeiglesias y
+  https://www.asociaciones.hispanianostra.org/wp-content/uploads/2024/07/AlfonsoSegovia.MonasterioValdeiglesias.pdf .
+  Solo el refectorio (14,8 × 8,8 m) usa una medida publicada; el resto de la planta es aproximado y la cripta es inventada.
+- Ermitas y la ermita vieja bajo el pantano: https://www.miradormadrid.com/seis-ermitas-san-martin-de-valdeiglesias/ y
+  https://todosobremadrid.com/que-hacer/ermita-de-nuestra-senora-de-la-nueva/ . La del Rosario está puesta de forma aproximada.
+- Ferrocarril del Alberche: https://todosobremadrid.com/que-hacer/via-verde-del-rio-alberche/ . El tramo del Cofio es inventado.
+- Romería: https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/1185_romeria.pdf
+- Central nuclear, base militar, búnker, mansión y Anillo del Eifel: inventados para el juego.

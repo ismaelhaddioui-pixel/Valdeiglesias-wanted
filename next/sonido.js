@@ -86,8 +86,8 @@ export function creaSonido(g, op) {
       if (M) trafico = dentro ? [] : g.cars.filter((c) => c !== pc && c.mode !== 'parked' && !c.burnt).map((c) => [Math.hypot(c.x - p.x, c.z - p.z), c]).filter((q) => q[0] < 48).sort((a, b) => a[0] - b[0]).slice(0, 3);
       for (let i = 0; i < 3; i++) { const q = trafico[i], k = 't' + i; if (!q) { if (L[k]?.g) pon(k, 'ralenti', 0); continue; } const c = q[1], d = Math.hypot(c.x - p.x, c.z - p.z), v = Math.hypot(c.vx, c.vz), ac = (c.vx * (p.x - c.x) + c.vz * (p.z - c.z)) / (d || 1); pon(k, 'ralenti', .5 * Math.max(0, 1 - d / 48) ** 1.8 * (.6 + v / 25) * (pc ? .5 : 1) * son, (1.05 + v * .075) * (1 + limita(ac, -30, 30) / 200) * (c.isTruck ? .6 : c.bike ? 1.7 : 1), dir(c.x, c.z)); }
       // --- música ---
-      if (pc && !pc.bike && op.radio !== false && !cine && coche.nxRadio === undefined) { coche.nxRadio = 1; if (!g.radioI && !apagada) g.setRadio(1); else if (g.radioI) apagada = false; }
-      if (pc && coche.nxRadio === 1) { if (g.radioI) coche.nxRadio = 2; } else if (pc && coche.nxRadio === 2 && !g.radioI) { apagada = true; coche.nxRadio = 3; } // si la apagas tú, no vuelve sola
+      if (pc && coche && !pc.bike && op.radio !== false && !cine && coche.nxRadio === undefined) { coche.nxRadio = 1; if (!g.radioI && !apagada) g.setRadio(1); else if (g.radioI) apagada = false; }
+      if (pc && coche?.nxRadio === 1) { if (g.radioI) coche.nxRadio = 2; } else if (pc && coche?.nxRadio === 2 && !g.radioI) { apagada = true; coche.nxRadio = 3; } // si la apagas tú, no vuelve sola
       const suena = op.musica !== false && !pc && !dentro && !cine && !S.wanted && S.snd && !(vida && vida.ruidoso); vm += ((suena ? 1 : 0) - vm) * (1 - Math.exp(-dt * (suena ? .5 : 1.4))); musica.volume = limita(vm * .36, 0, 1);
       if (musica.paused || musica.ended) { if (suena && (tMus -= dt) < 0) { cual = 1 - cual; musica.src = DIR + 'paseo' + (cual + 1) + '.mp3'; tMus = 50 + Math.random() * 60; musica.play().catch(() => { tMus = 20; }); } } else if (vm < .01) musica.pause();
     },
