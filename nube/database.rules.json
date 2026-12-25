@@ -38,11 +38,22 @@
             ".write": "auth != null && data.parent().child('j').child(auth.uid).exists()",
             ".validate": "newData.hasChildren(['de', 'k', 'q', 'h', 't'])",
             "de": { ".validate": "newData.val() === auth.uid" },
-            "k": { ".validate": "newData.val() === 'quedada' || newData.val() === 'carrera'" },
+            "k": { ".validate": "newData.isString() && newData.val().matches(/^(quedada|carrera|golpe|airsoft|deriva|monte|caza|pesca)$/)" },
             "q": { ".validate": "newData.isString() && newData.val().length <= 30" },
             "h": { ".validate": "newData.isNumber() && newData.val() > now - 60000 && newData.val() < now + 600000" },
             "t": { ".validate": "newData.val() === now && (!data.exists() || now >= data.val() + 1500)" },
             "$otro": { ".validate": false }
+          },
+          "voz": {
+            "$para": {
+              "$de": {
+                ".write": "auth != null && root.child('online/salas/' + $cod + '/j/' + auth.uid).exists() && (auth.uid === $de || (auth.uid === $para && !newData.exists()))",
+                ".validate": "newData.hasChildren(['s', 't'])",
+                "s": { ".validate": "newData.isString() && newData.val().length <= 9000" },
+                "t": { ".validate": "newData.val() === now" },
+                "$otro": { ".validate": false }
+              }
+            }
           },
           "$otro": { ".validate": false }
         }

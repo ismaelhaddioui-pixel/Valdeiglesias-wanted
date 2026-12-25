@@ -26,7 +26,7 @@ export function creaRatas(g, op, { obrador: O, arsenal, prog, extra, guion: G })
     oleada('Acaba con las del fondo', [[-28, 6], [-26, -8], [27, 0], [28, -10], [-4, -8], [9, -3], [-9, -10]], ['Papi', 'A la que lleve corona no le digáis nada feo.']),
     oleada('¡La Reina!', [[0, -6, 3.6, op.directo ? 520 : 640, true], [-5, -3], [5, -3], [-9.5, 0], [9.5, 0]], ['Fuki', '¡Esa se ha comido a las otras! ¡Y el palé!']),
     G.haz('Sal de la alcantarilla', () => { di('Maese Bigotes', 'Era mi suegra. Os debo una… muy grande.', 4); }, () => !S.inside), sube,
-    G.haz('¡Písale! Que el grupo se encargue de ellos', () => { G.persiguen(3, 'riverside', { nombre: `${N.rival}: «¡Esos quesos eran nuestros!»`, hp: 170, punt: .32 }); tCh = 2; }, (dt) => { grupo(dt); return !G.perros.length; }, 'Os han cogido'),
+    G.haz('¡Písale! Que el grupo se encargue de ellos', () => { G.habla([]); G.persiguen(3, 'riverside', { nombre: `${N.rival}: «¡Esos quesos eran nuestros!»`, hp: 170, punt: .32 }); tCh = 2; }, (dt) => { grupo(dt); return !G.perros.length; }, 'Os han cogido'),
     G.ve('cubil', `Lleva al grupo a ${N.cubil}`, { r: 24, charla: [['Fonsi', 'Hemos perdido un retrovisor y la dignidad.'], ['Papi', 'El retrovisor cuesta noventa euros.'], ['Fuki', '¿Y la dignidad?'], ['Papi', 'Eso no venía de serie.']] }),
   ];
   /** El grupo dispara desde las ventanillas al más cercano y no se calla. */

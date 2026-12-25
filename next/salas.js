@@ -18,8 +18,10 @@ export function desempaqueta(t, modelos) {
 }
 /** Orden de una carrera: primero los que han llegado, por tiempo; luego los demás, por metros. L: [{ id, s, fin }]. */
 export const clasifica = (L) => [...L].sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.s - a.s) || (a.id < b.id ? -1 : 1));
-/** Estado de cada uno: 'v|plan' va, 'n|plan' pasa, 'a|plan' ha llegado a la quedada, 'c|plan|metros|segundos' corre. */
-export const leeEstado = (t) => { const [k, p, s, f] = String(t ?? '').split('|'); return { k: 'vnac'.includes(k) && k ? k : '', plan: +p || 0, s: +s || 0, fin: +f || 0 }; };
+/** Estado de cada uno: 'v|plan' va, 'n|plan' pasa, 'a|plan' ha llegado a la quedada, 'c|plan|metros|segundos' corre, 'p|plan|puntos|último alcanzado' juega. */
+export const leeEstado = (t) => { const [k, p, s, f] = String(t ?? '').split('|'); return { k: 'vnacp'.includes(k) && k ? k : '', plan: +p || 0, s: +s || 0, fin: +f || 0 }; };
+
+export const PLANES = ['quedada', 'carrera', 'golpe', 'airsoft', 'deriva', 'monte', 'caza', 'pesca'];
 
 export function creaSalas(g, op, prog, flota, carreras, lugares) {
   const S = { codigo: null, estado: '', error: '', charla: [], voy: 0 }, X = new Map(); let D = {}, es = null, yo = '', off = 0, desf = -Infinity, entero = true, ocupado = false, ult = 0, enviado = '', nMsg = 0, ultMsg = '', vistos = {}, avisar = null, lento = 0, turno = 0, fallos = 0, llegado = 0, resultado = 0, pide = null;
@@ -32,7 +34,7 @@ export function creaSalas(g, op, prog, flota, carreras, lugares) {
   const vivos = () => Object.entries(D.j || {}).filter(([id, j]) => j && (id === yo || ahora() - (j.t || 0) < 25000)).sort((a, b) => a[0] < b[0] ? -1 : 1);
 
   async function manda(ruta, metodo, cuerpo) { await N().accToken(); const r = await fetch(N().onlURL('online/salas/' + S.codigo + ruta, '&print=silent'), { method: metodo, body: cuerpo && JSON.stringify(cuerpo) }); if (!r.ok) throw Object.assign(new Error('sala ' + r.status), { status: r.status }); }
-  function ficha() { const p = D.plan, r = p?.k === 'carrera' && S.voy === p.t ? carreras.estado : null; return { c: coche(), e: S.fin && S.fin.plan === p?.t ? `c|${p.t}|${Math.round(S.fin.s)}|${S.fin.t.toFixed(1)}` : r && carreras.on ? `c|${p.t}|${Math.round(r.s)}` : p ? `${llegado === p.t ? 'a' : S.voy === p.t ? 'v' : S.paso === p.t ? 'n' : ''}|${p.t}` : '', m: ultMsg }; }
+  function ficha() { const p = D.plan, jg = p && S.voy === p.t && S.juego?.ficha(p.t); if (jg) return { c: coche(), e: jg, m: ultMsg }; const r = p?.k === 'carrera' && S.voy === p.t ? carreras.estado : null; return { c: coche(), e: S.fin && S.fin.plan === p?.t ? `c|${p.t}|${Math.round(S.fin.s)}|${S.fin.t.toFixed(1)}` : r && carreras.on ? `c|${p.t}|${Math.round(r.s)}` : p ? `${llegado === p.t ? 'a' : S.voy === p.t ? 'v' : S.paso === p.t ? 'n' : ''}|${p.t}` : '', m: ultMsg }; }
   async function late() {
     if (!S.codigo || ocupado || document.hidden || S.estado === 'fuera') return; const f = ficha(), k = JSON.stringify(f), t = performance.now(), dt = t - ult; if (!entero && (k === enviado ? dt < 6000 : dt < 650)) return; ocupado = true; ult = t;
     try { await manda('/j/' + N().uid, entero ? 'PUT' : 'PATCH', { ...(entero ? { n: N().user } : {}), ...f, t: { '.sv': 'timestamp' } }); enviado = k; entero = false; fallos = 0; if (S.estado !== 'dentro') { S.estado = 'dentro'; S.error = ''; escucha(); cambia(); } }
@@ -50,13 +52,14 @@ export function creaSalas(g, op, prog, flota, carreras, lugares) {
     for (const [id, j] of vivos()) { if (id === yo) continue; if (!vistos[id]) { vistos[id] = { m: j.m || '' }; dice('', `${j.n} está en la sala`); g.hint(`${j.n} está en la sala`, 2.6); } else if (j.m && j.m !== vistos[id].m) { vistos[id].m = j.m; const t = String(j.m).slice(String(j.m).indexOf('|') + 1); dice(j.n, t); g.hint(`${j.n}: ${t}`, 3.4); g.uiSnd('pickup'); } }
     for (const id in vistos) if (!vivos().some((v) => v[0] === id)) { dice('', `${X.get(id) ?? 'Alguien'} se ha ido`); delete vistos[id]; } for (const [id, j] of vivos()) X.set(id, j.n);
     for (const [id, j] of Object.entries(D.j || {})) if (id !== yo && j?.t < ahora() - 660000) { delete D.j[id]; fetch(N().onlURL(`online/salas/${S.codigo}/j/${id}`), { method: 'DELETE' }).catch(() => { }); } // fichas de quien se fue sin avisar
-    const p = D.plan; if (p?.t && p.t !== S.visto && ahora() - p.t < 90000) { S.visto = p.t; if (p.de === yo) responde(true); else { const n = D.j?.[p.de]?.n ?? 'Alguien', c = p.k === 'carrera' ? carreras.circuito(p.q) : null; if (p.k !== 'carrera' || (c && p.h - ahora() > 4000)) { I.querySelector('b').textContent = c ? `${n} propone carrera` : `${n} propone quedada`; I.querySelector('span').textContent = c ? c.n : nombreSitio(p.q); I.classList.add('on'); turno = c ? (p.h - ahora()) / 1000 - 3 : 40; g.uiSnd('success'); dice('', `${n} propone ${c ? 'carrera: ' + c.n : 'quedada en ' + nombreSitio(p.q)}`); } } }
+    const p = D.plan; if (p?.t && p.t !== S.visto && ahora() - p.t < 90000) { S.visto = p.t; if (p.de === yo) responde(true); else { const n = D.j?.[p.de]?.n ?? 'Alguien', J = S.juego?.JUEGOS[p.k], c = p.k === 'carrera' ? carreras.circuito(p.q) : null; if (!PLANES.includes(p.k)) return cambia(); if (J) { I.querySelector('b').textContent = `${n} propone: ${J.n}`; I.querySelector('span').textContent = J.txt; I.classList.add('on'); turno = 25; g.uiSnd('success'); dice('', `${n} propone ${J.n}`); } else if (p.k !== 'carrera' || (c && p.h - ahora() > 4000)) { I.querySelector('b').textContent = c ? `${n} propone carrera` : `${n} propone quedada`; I.querySelector('span').textContent = c ? c.n : nombreSitio(p.q); I.classList.add('on'); turno = c ? (p.h - ahora()) / 1000 - 3 : 40; g.uiSnd('success'); dice('', `${n} propone ${c ? 'carrera: ' + c.n : 'quedada en ' + nombreSitio(p.q)}`); } } }
     cambia();
   }
   const donde = (k) => lugares.L.find((l) => l.id === k) ?? g.POI[k];
   function responde(si) {
     const p = D.plan; I.classList.remove('on'); if (!p) return; if (!si) { S.paso = p.t; return; } S.voy = p.t; S.fin = null;
     if (p.k === 'quedada') { const l = donde(p.q); if (!l) return; g.routeTo(l); g.banner('QUEDADA', nombreSitio(p.q), 2.8); return; }
+    if (S.juego?.JUEGOS[p.k]) { if (ahora() - p.t > 90000 || !S.juego.empieza(p.k, { plan: p.t, falta: () => (p.h - ahora()) / 1000 })) S.voy = 0; return; }
     if (carreras.on) carreras.acaba(0); pide = p; prepara();
   }
   /** Coloca en la parrilla. Si el coche aún se está descargando, se vuelve a intentar hasta la hora de salida. */
@@ -69,12 +72,12 @@ export function creaSalas(g, op, prog, flota, carreras, lugares) {
     const n = N(); if (!n?.rt) { S.error = 'Para jugar con amigos entra antes en tu cuenta.'; cambia(); n?.openAcc(); return false; } const c = leeCodigo(cod); if (!c) { S.error = 'Ese código no vale: son seis letras o números.'; cambia(); return false; } sal(); S.codigo = c; S.estado = 'entrando'; S.error = ''; S.charla = []; D = {}; vistos = {}; desf = -Infinity; entero = true; ult = -1e9; fallos = 0; try { localStorage.setItem(CLAVE, c); } catch { /* modo privado */ } if (!g.ONL?.on) g.onlSet?.(true); late(); cambia(); return true;
   }
   function sal() { if (!S.codigo) return; const solo = vivos().length < 2; if (S.estado === 'dentro') { const c = S.codigo, u = N().uid, b = (r) => fetch(N().onlURL('online/salas/' + c + r), { method: 'DELETE', keepalive: true }).catch(() => { }); (solo && D.plan ? b('/plan') : Promise.resolve()).then(() => b('/j/' + u)); } es?.close(); es = null; S.codigo = null; S.estado = ''; D = {}; I.classList.remove('on'); try { localStorage.removeItem(CLAVE); } catch { /* modo privado */ } cambia(); }
-  async function propone(k, q) { if (S.estado !== 'dentro') return false; if (k === 'carrera' && !carreras.circuito(q)) return false; try { await manda('/plan', 'PUT', { de: N().uid, k, q, h: Math.round(ahora() + (k === 'carrera' ? 20000 : 0)), t: { '.sv': 'timestamp' } }); return true; } catch { g.hint('No se ha podido avisar a la sala. Prueba otra vez.', 2.6); return false; } }
+  async function propone(k, q) { if (S.estado !== 'dentro' || !PLANES.includes(k)) return false; if (k === 'carrera' && !carreras.circuito(q)) return false; try { await manda('/plan', 'PUT', { de: N().uid, k, q, h: Math.round(ahora() + (k === 'carrera' ? 20000 : k === 'quedada' ? 0 : 12000)), t: { '.sv': 'timestamp' } }); return true; } catch { g.hint('No se ha podido avisar a la sala. Prueba otra vez.', 2.6); return false; } }
   function escribe(t) { t = String(t).replace(/\s+/g, ' ').trim().slice(0, 90); if (!t || S.estado !== 'dentro') return; ultMsg = ++nMsg + '|' + t; dice(N().user, t); late(); }
   // el coche de cada amigo, con su tuning: el juego dibuja a los demás con su coche de siempre y Next lo viste
   const modelos = () => Object.keys(flota.M); flota.quien = (malla) => { for (const id in g.ONL?.others || {}) if (g.ONL.others[id].car === malla) { const j = D.j?.[id]; return j?.c ? { id: id + j.c, ...desempaqueta(j.c, modelos()) } : null; } return null; };
   return Object.defineProperties(S, Object.getOwnPropertyDescriptors({
-    entra, sal, propone, escribe, responde, tabla, crea: () => entra(codigoNuevo()), get yo() { return yo; }, get plan() { return D.plan ?? null; }, get gente() { return vivos().map(([id, j]) => { const o = g.ONL?.others[id], e = leeEstado(j.e); return { id, n: j.n, yo: id === yo, coche: String(j.c || '').split('|')[0], e: e.plan === D.plan?.t ? e.k : '', d: o ? Math.hypot(o.tx - g.player.x, o.tz - g.player.z) : null, x: o?.tx, z: o?.tz }; }); }, alCambiar(f) { avisar = f; },
+    entra, sal, propone, escribe, responde, tabla, crea: () => entra(codigoNuevo()), get yo() { return yo; }, get plan() { return D.plan ?? null; }, get voz() { return D.voz ?? null; }, senal: manda, get gente() { return vivos().map(([id, j]) => { const o = g.ONL?.others[id], e = leeEstado(j.e); return { id, n: j.n, yo: id === yo, coche: String(j.c || '').split('|')[0], e: e.plan === D.plan?.t ? e.k : '', plan: e.plan, s: e.s, fin: e.fin, d: o ? Math.hypot(o.tx - g.player.x, o.tz - g.player.z) : null, x: o?.tx, z: o?.tz }; }); }, alCambiar(f) { avisar = f; },
     /** Para el radar del juego. */
     get puntos() { return S.codigo ? S.gente.filter((p) => !p.yo && p.d !== null) : []; },
     antes(dt) {

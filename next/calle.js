@@ -81,3 +81,6 @@ export function creaCalle(g, op) {
     despues() { for (const [v, y] of alza) v.position.y = y; alza.clear(); if (coches) coches.visible = gente.visible = false; },
   };
 }
+
+/** Quita de en medio los postes y troncos que pisan la calzada: con el mapa real, alguno caía dentro del carril. Devuelve cuántos. */
+export function despeja(g) { let n = 0; for (const c of g.circs ?? []) { if (c.r > .6) continue; const q = g.nearSeg(c.x, c.z, 6, (s) => s.drive && s.w > 3.4); if (!q) continue; const s = q.s, d = Math.abs((c.x - s.ax) * s.dz - (c.z - s.az) * s.dx); if (d < s.w / 2 - .1 + c.r) { c.r = 0; c.top = -1e9; n++; } } return n; }

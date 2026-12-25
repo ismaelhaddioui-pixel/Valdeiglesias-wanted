@@ -67,4 +67,26 @@ describe.skipIf(!process.env.FIREBASE_DATABASE_EMULATOR_HOST)('reglas del online
     await assertSucceeds(set(ref(db('ana'), S + '/plan'), plan('ana')));
     await assertFails(set(ref(db('luis'), S + '/plan'), plan('luis'))); // ni dos planes a la vez
   });
+
+  it('en la sala: juegos de grupo permitidos, inventados no', async () => {
+    const sala = 'online/salas/ABCDEF', yo = (n: string) => ({ n, c: '', e: '', m: '', t: serverTimestamp() });
+    await assertSucceeds(set(ref(db('ana'), `${sala}/j/ana`), yo('ana')));
+    await assertSucceeds(set(ref(db('luis'), `${sala}/j/luis`), yo('luis')));
+    await assertSucceeds(set(ref(db('ana'), `${sala}/plan`), { de: 'ana', k: 'airsoft', q: 'airsoft', h: Date.now() + 12000, t: serverTimestamp() }));
+    await espera(1700);
+    await assertFails(set(ref(db('ana'), `${sala}/plan`), { de: 'ana', k: 'atraco', q: 'x', h: Date.now(), t: serverTimestamp() }));
+    await espera(200);
+    await assertSucceeds(update(ref(db('luis'), `${sala}/j/luis`), { e: `p|${Date.now()}|1200|101`, t: serverTimestamp() }));
+  });
+  it('voz: cada uno deja sus señales, nadie las de otro, y solo la sala las lee', async () => {
+    const v = 'online/salas/ABCDEF/voz', s = (x: string) => ({ s: x, t: serverTimestamp() });
+    await assertSucceeds(set(ref(db('ana'), `${v}/ana/ana`), s('aa11')));
+    await assertSucceeds(set(ref(db('ana'), `${v}/luis/ana`), s('oferta')));
+    await assertFails(set(ref(db('luis'), `${v}/luis/ana`), s('falsa')));
+    await assertFails(set(ref(db('eva'), `${v}/luis/eva`), s('colada'))); // no está en la sala
+    await assertFails(get(ref(db('eva'), `${v}/luis`)));
+    await assertFails(set(ref(db('ana'), `${v}/luis/ana`), s('x'.repeat(9001))));
+    await assertSucceeds(remove(ref(db('luis'), `${v}/luis/ana`))); // quien la recibe la puede borrar
+    await assertSucceeds(remove(ref(db('ana'), `${v}/ana/ana`)));
+  });
 });

@@ -205,4 +205,4 @@ body.nxh #banner{font:italic 400 clamp(26px,4.6vw,50px)/1.02 Anton,Impact,sans-s
 body.touch:not(.cine) #banner{bottom:84px!important;max-width:52vw}@media (orientation:portrait){body.touch:not(.cine) #banner{max-width:92vw;bottom:240px!important}}
 @media (orientation:landscape){body.touch:not(.cine) #banner{left:22vw!important;right:32vw!important;max-width:none!important;padding:0!important;text-align:center}}
 @media (orientation:portrait){body.nxh.touch #radioTxt{top:calc(env(safe-area-inset-top) + 236px)!important;bottom:auto!important}body.touch:not(.cine) #banner{bottom:auto!important;top:300px!important}}
-body.nxh #feed{background:none!important;border:0!important;box-shadow:none!important;text-shadow:var(--filo1)!important;font-weight:600}body:has(.gta.on) #feed,body:has(#nxGu.on) :is(#feed,#hint),body:has(#dlg.on) :is(#feed,#hint){visibility:hidden}
+body.nxh #feed{color:#fff!important;background:none!important;border:0!important;box-shadow:none!important;text-shadow:var(--filo1)!important;font-weight:600}body:has(.gta.on) #feed,body:has(#nxGu.on) :is(#feed,#hint),body:has(#dlg.on) :is(#feed,#hint){visibility:hidden}

@@ -1,9 +1,11 @@
 package es.valdeiglesias.wanted;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
 import android.os.Build;
@@ -14,6 +16,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -35,6 +38,8 @@ public class Juego extends Activity {
     // dominio reservado por Google para esto: nadie puede publicar nada en él, y cuenta como página segura (https)
     private static final String CASA = "appassets.androidplatform.net";
     private static final int ELEGIR = 7;
+    private static final int MICRO = 8;
+    private PermissionRequest voz;
     private WebView web;
     private ValueCallback<Uri[]> espera;
     private long atras;
@@ -63,6 +68,17 @@ public class Juego extends Activity {
         web.addJavascriptInterface(new Puente(), "VWApp");
         web.setWebViewClient(new Cliente());
         web.setWebChromeClient(new WebChromeClient() {
+            /** Solo el micrófono, solo para el juego y solo si la persona dice que sí. */
+            @Override public void onPermissionRequest(PermissionRequest r) {
+                boolean micro = false;
+                for (String q : r.getResources()) micro |= PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(q);
+                if (!micro || !CASA.equals(r.getOrigin().getHost())) { r.deny(); return; }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE }); return; }
+                if (voz != null) voz.deny();
+                voz = r;
+                requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, MICRO);
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest r) { if (voz == r) voz = null; }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> r, FileChooserParams p) {
                 if (espera != null) espera.onReceiveValue(null);
                 espera = r;
@@ -73,6 +89,13 @@ public class Juego extends Activity {
         });
         setContentView(web);
         web.loadUrl("https://" + CASA + "/index.html");
+    }
+
+    @Override public void onRequestPermissionsResult(int que, String[] p, int[] r) {
+        super.onRequestPermissionsResult(que, p, r);
+        if (que != MICRO || voz == null) return;
+        PermissionRequest v = voz; voz = null;
+        if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) v.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE }); else v.deny();
     }
 
     /** Lo único que la página puede pedirle al móvil: compartir un texto corto. */
