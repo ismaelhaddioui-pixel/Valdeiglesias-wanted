@@ -34,5 +34,7 @@ export class Molde {
 const tx = new Map();
 export function textura(n) { let t = tx.get(n); if (!t) { t = new T.TextureLoader().load(`tex/${n}.webp`); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; tx.set(n, t); } return t; }
 const mt = new Map();
+/** Media lineal de cada foto: se divide por ella para que el color por vértice sea el que se ve y la foto ponga solo el grano. */
+const MEDIA = { acera: [.176, .136, .085], asfalto: [.112, .11, .098], empedrado: [.2, .186, .151], granito: [.225, .193, .158], hierba: [.081, .049, .022], ladrillo: [.195, .092, .046], revoco: [.277, .227, .157], tejado: [.31, .087, .027], tierra: [.238, .201, .148] };
 /** Material mate con foto escaneada y color por vértice encima. */
-export function material(n, extra = {}) { const k = n + JSON.stringify(extra); let m = mt.get(k); if (!m) { m = new T.MeshLambertMaterial({ vertexColors: true, map: n ? textura(n) : null, ...extra }); mt.set(k, m); } return m; }
+export function material(n, extra = {}) { const k = n + JSON.stringify(extra); let m = mt.get(k); if (!m) { m = new T.MeshLambertMaterial({ vertexColors: true, map: n ? textura(n) : null, ...extra }); const q = MEDIA[n]; if (q) m.color.setRGB(...q.map((v) => .94 / Math.max(v, .02))); mt.set(k, m); } return m; }

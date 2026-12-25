@@ -33,7 +33,7 @@ export function creaTijera(g, op) {
     empieza() {
       if (hecho) return; hecho = true; const L = [];
       g.scene.traverse((o) => {
-        if (!o.isMesh || Array.isArray(o.material) || !o.geometry.attributes.position) return; const G = o.geometry;
+        if (!o.isMesh || o.userData.nxP || Array.isArray(o.material) || !o.geometry.attributes.position) return; const G = o.geometry;
         if (o.isInstancedMesh || o.name === 'parche') return; // el parche se mueve
         const n = (G.index ? G.index.count : G.attributes.position.count) / 3; if (o.parent === g.scene && n < 5000 && o.material.isMeshLambertMaterial && o.material.map) { G.boundingSphere || G.computeBoundingSphere(); if (G.boundingSphere.radius > 60 && G.boundingSphere.radius < 220) lejos.push(o); } if (n < 5000 || o.isSkinnedMesh || o.children.length || !(o.material.isMeshLambertMaterial || o.material.isMeshBasicMaterial)) return;
         G.boundingSphere || G.computeBoundingSphere(); const r = G.boundingSphere.radius; if (r > 90) L.push([o, r < 220]);

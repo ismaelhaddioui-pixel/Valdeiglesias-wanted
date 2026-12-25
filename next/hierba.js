@@ -12,6 +12,8 @@ function mata() { // nueve briznas curvas en abanico
 }
 const dentro = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if ((b > z) !== (e > z) && x < (d - a) * (z - b) / (e - b) + a) c = !c; } return c; };
 
+/** Pavimento de los sitios construidos: ahí no crece nada. */
+const enPiso = (E, x, z) => { for (const k of ['central', 'base', 'pista', 'mansion']) { const e = E?.[k]; if (e && Math.abs(x - e[0]) < e[2] && Math.abs(z - e[1]) < e[3]) return true; } return false; };
 export function creaHierba(g, op) {
   let px = null, malla = null, cx = 1e9, cz = 1e9; const u = { tie: { value: 0 }, yo: { value: new T.Vector3() } }, celdas = new Map(), casas = new Map(), M = new T.Matrix4(), Q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), P = new T.Vector3(), E = new T.Vector3(), C = new T.Color();
   let F = null; foto().then((f) => { if (f) { F = f; px = f.px; } }); let F2 = null; if (g.COM && !op.recorta) fotoComarca(g.COM.foto).then((f) => { F2 = f; });
@@ -28,7 +30,7 @@ export function creaHierba(g, op) {
     const k = i + ',' + j; let v = celdas.get(k); if (v) return v; v = []; const n = 125;
     for (let q = 0; q < n; q++) { const x = (i + alea(i, j, q)) * PASO, z = (j + alea(i, j, q + .5)) * PASO, fuera = Math.max(Math.abs(x), Math.abs(z)) > 700 && F.en(x, z) < 0, o = fuera ? F2?.en(x, z) ?? -1 : F.en(x, z); if (o < 0) continue;
       const px1 = fuera ? F2.px : px; if (fuera && (g.COM.enLago(x, z) || g.COM.llano(x, z) < g.COM.agua + .4 && g.COM.enLago(x + 9, z + 9))) continue; const r = px1[o], ve = px1[o + 1], az = px1[o + 2], verde = (ve - Math.max(r, az)) / (ve + 9), seco = (r - az) / (r + 9); const p = verde > -.02 || (r < 62 && ve >= r) ? .95 : seco > .2 && seco < .42 && r < 150 ? .35 : 0; if (alea(j, i, q) > p) continue;
-      if (g.roadHitEx(x, z, 2.7) || api.tapa?.(x, z)) continue; if ((casas.get(Math.floor(x / 24) + ',' + Math.floor(z / 24)) || []).some((h) => h.real ? dentro(h.real, x, z) : Math.abs((x - h.x) * h.c + (z - h.z) * h.s) < h.hw + .2 && Math.abs(-(x - h.x) * h.s + (z - h.z) * h.c) < h.hd + .2)) continue;
+      if (g.roadHitEx(x, z, 2.7) || api.tapa?.(x, z) || (g.COM && enPiso(g.COM.expl, x, z))) continue; if ((casas.get(Math.floor(x / 24) + ',' + Math.floor(z / 24)) || []).some((h) => h.real ? dentro(h.real, x, z) : Math.abs((x - h.x) * h.c + (z - h.z) * h.s) < h.hw + .2 && Math.abs(-(x - h.x) * h.s + (z - h.z) * h.c) < h.hd + .2)) continue;
       const e = (verde > .03 ? .8 : .6) + alea(q, i, j) * .7, l = .75 + alea(q, j, i) * .5; const lu = Math.min(.62, .2 + (r + ve + az) / 765 * .7) * l, T3 = verde > .0 ? [.62, .74, .3] : [.86, .72, .42]; v.push([x, g.hgt(x, z) - .02, z, alea(i, q, j) * 6.28, e, T3[0] * lu, T3[1] * lu, T3[2] * lu]); }
     if (celdas.size > 700) celdas.delete(celdas.keys().next().value); celdas.set(k, v); return v;
   }
