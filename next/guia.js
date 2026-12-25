@@ -78,10 +78,10 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
     const casa = sitios()[0]; radar = [...(casa ? [{ x: casa.x, z: casa.z, c: TIPOS.casa.c, r: 7 }] : []), ...gente.map((q) => ({ x: q.x, z: q.z, c: TIPOS.gente.c, r: 4 })), ...puntos.filter((q) => q.tipo === 'curro' || q.tipo === 'suceso').map((q) => ({ x: q.x, z: q.z, c: TIPOS[q.tipo].c, r: 6 }))];
   }
   function sitios() {
-    const L = [], pon = (id, n, txt, tipo = 'sitio', s) => { const p = typeof id === 'string' ? P[id] : id; if (p) L.push({ tipo, x: p.rp?.x ?? p.x, z: p.rp?.z ?? p.z, n, txt, s }); }, tienda = (id) => g.DOORS.find((d) => d.room === undefined && d.id === id) ?? P[id];
-    pon('d_casa', 'Tu casa', 'Debajo de Hogares: duerme, guarda y cámbiate', 'casa'); if (prog.nx().mansion) pon('mansion', 'La mansión', 'Cama, armas y garaje', 'casa');
+    const L = [], pon = (id, n, txt, tipo = 'sitio', s) => { const p = typeof id === 'string' ? P[id] : id; if (p) L.push({ id: typeof id === 'string' ? id : p.id, tipo, x: p.rp?.x ?? p.x, z: p.rp?.z ?? p.z, n, txt, s }); }, tienda = (id) => g.DOORS.find((d) => d.room === undefined && d.id === id) ?? P[id];
+    if (P.mansion) pon('mansion', 'La mansión', 'Tu casa: garaje, piscinas, armas y cama', 'casa'); pon('d_casa', 'La casa vieja', 'Tu piso de antes, debajo de Hogares', 'casa');
     pon(tienda('d_piso') ?? P.d_piso ?? P.d_oficina, 'Comprar armas', 'La Oficina', 'sitio', '⌖'); pon('mecanico', 'El Chispas, mecánico', 'Arregla coches y vende uno barato', 'sitio', '⚙'); pon('d_dealer', 'Concesionario', 'Coches nuevos', 'sitio', '⚙'); pon('salud', 'Centro de Salud', 'Para curarte', 'sitio', '+'); pon('d_gym', 'Gimnasio', 'Boxeo y artes marciales', 'sitio', '✊');
-    pon('costa', 'Costa de Madrid', 'Chalés y cochazos en la puerta'); pon('derrapes', 'Las Curvas', 'Concurso de derrapes'); pon('clandestino', 'La nave del Titi', 'Trucar, vender o poner papeles a un coche'); pon('cubil', extra.N.cubil, 'Quedadas, garaje y helicóptero por piezas'); pon('colector', 'Las alcantarillas', 'Entre el Mercadona y el taller, junto al bazar'); pon('rave', extra.N.rave, 'Música y baile'); pon('d_lillos', 'Lillo\'s', 'Copas y DJ'); pon('castillo', 'Castillo de la Coracera'); pon('buceo_muro', 'Buceo en el pantano', 'Con bombona, desde El Muro'); pon('pantano', 'Pantano de San Juan', 'Lanchas y playa'); pon('monasterio', 'Monasterio de Pelayos', 'De noche pasan cosas'); pon('mir1', 'Mirador', 'Sube con el jeep'); pon('tren_estacion', 'La Estación', 'El tren del Cofio'); pon('central', extra.N.central, 'Se puede entrar'); pon('base', extra.N.base, 'Aviones, y poca paciencia'); pon('escalada', 'Pared del Almodón', 'Escalada'); pon('romeria', 'Pradera de la romería', 'Paella para ocho mil'); pon('pelayos', 'Pelayos de la Presa', 'Territorio rival'); return L;
+    pon('costa', 'Costa de Madrid', 'Chalés y cochazos en la puerta'); pon('derrapes', 'Las Curvas', 'Concurso de derrapes'); pon('clandestino', 'La nave del Titi', 'Trucar, vender o poner papeles a un coche'); pon('cubil', extra.N.cubil, 'Quedadas, garaje y helicóptero por piezas'); pon('colector', 'Las alcantarillas', 'Entre el Mercadona y el taller, junto al bazar'); pon('rave', extra.N.rave, 'Música y baile'); pon('d_lillos', 'Lillo\'s', 'Copas y DJ'); pon('castillo', 'Castillo de la Coracera', 'Se puede entrar y subir'); pon('iglesia', 'Iglesia de San Martín', 'Sube a la torre y salta'); pon('tiro', 'Campo de tiro', 'Dianas, récords y premios'); pon('buceo_muro', 'Buceo en el pantano', 'Con bombona, desde El Muro'); pon('pantano', 'Pantano de San Juan', 'Lanchas y playa'); pon('monasterio', 'Monasterio de Pelayos', 'De noche pasan cosas'); pon('mir1', 'Mirador', 'Sube con el jeep'); pon('tren_estacion', 'La Estación', 'El tren del Cofio'); pon('central', extra.N.central, 'Se puede entrar'); pon('base', extra.N.base, 'Aviones, y poca paciencia'); pon('escalada', 'Pared del Almodón', 'Escalada'); pon('romeria', 'Pradera de la romería', 'Paella para ocho mil'); pon('pelayos', 'Pelayos de la Presa', 'Territorio rival'); return L;
   }
   // ---------- círculos en la calle ----------
   const N = 24; let aro = null; const M4 = new T.Matrix4(), COL = new T.Color();
@@ -101,7 +101,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   }
   // ---------- la lista ----------
   const PES = [['ahora', '¿Qué hago?'], ['curros', 'Trabajillos'], ['mis', 'Misiones'], ['gente', 'Gente'], ['sitios', 'Sitios']];
-  function ve(q) { cierra(); $('ovMap').classList.remove('on'); g.ruta = q; g.hint(`${q.n}: sigue la línea del mapa · ${lejos(dist(q))}`, 3.4); g.uiSnd('click'); }
+  function ve(q) { cierra(); $('ovMap').classList.remove('on'); g.ruta = q; g.banner(q.n.toUpperCase(), `Sigue la línea rosa · ${lejos(dist(q))}`, 2.6); g.uiSnd('click'); }
   function fila(q, bot) { const li = D.createElement('li'), T1 = TIPOS[q.tipo]; li.style.setProperty('--c', T1.c); if (q.hecha) li.className = 'fin'; li.innerHTML = '<i></i><div><b></b><span></span></div><button class="va"></button>'; li.children[0].textContent = q.s ?? T1.s; li.querySelector('b').textContent = (q.hecha ? '✓ ' : '') + q.n; li.querySelector('span').textContent = [q.x === undefined ? '' : lejos(dist(q)), q.pay ? q.pay.toLocaleString('es-ES') + ' €' : '', q.txt].filter(Boolean).join(' · '); const b = li.querySelector('button'); b.textContent = bot?.[0] ?? 'Ir'; b.onclick = bot?.[1] ?? (() => ve(q)); return li; }
   function pinta() {
     junta(); gu.innerHTML = '<header><h2>¿Qué hago?</h2><button class="ma">Mapa</button><button class="ce" aria-label="Cerrar">✕</button></header><nav></nav><ul></ul>'; gu.querySelector('.ce').onclick = cierra; gu.querySelector('.ma').onclick = () => { cierra(); g.toggleMap(); }; const nav = gu.querySelector('nav'), ul = gu.querySelector('ul'), por = (L) => L.slice().sort((a, b) => (a.hecha ? 1 : 0) - (b.hecha ? 1 : 0) || dist(a) - dist(b));
@@ -115,16 +115,21 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
     else A(...S1.filter((q) => q.tipo === 'casa').map((q) => fila(q)), ...por(S1.filter((q) => q.tipo !== 'casa')).map((q) => fila(q)));
   }
   function abre(k) { if (S.inside === undefined) return; if (k) pes = k; if (D.pointerLockElement) D.exitPointerLock(); cierraOf(); ab = true; pinta(); gu.classList.add('on'); } function cierra() { ab = false; gu.classList.remove('on'); }
-  const que = D.createElement('button'); que.id = 'nxQue'; que.textContent = '¿Qué hago?'; que.onclick = (e) => { e.stopPropagation(); if (!g.uiOpen()) abre(); }; $('radarw')?.append(que);
+  const que = D.createElement('button'); que.id = 'nxQue'; que.innerHTML = '<small>¿Qué hago?</small><b></b><em></em>'; que.onclick = (e) => { e.stopPropagation(); if (!g.uiOpen()) abre(); }; $('radarw')?.append(que);
   $('mMis')?.addEventListener('click', (e) => { e.stopImmediatePropagation(); D.body.classList.remove('menuopen'); abre('mis'); }, true);
   // atajos del mapa
   const mc = D.createElement('div'); mc.id = 'nxMC'; for (const [n, f] of [['Mi casa', () => sitios()[0]], ['Misión', () => cerca('historia') ?? cerca('mision')], ['Trabajillo', () => cerca('curro')], ['Armas', () => sitios().find((q) => q.s === '⌖')], ['Mecánico', () => sitios().find((q) => q.s === '⚙')], ['Lista', null]]) { const b = D.createElement('button'); b.textContent = n; b.onclick = (e) => { e.stopPropagation(); if (!f) { $('ovMap').classList.remove('on'); return abre(); } junta(); const q = f(); if (q) ve(q); else g.hint(S.mission ? 'Termina antes lo que llevas entre manos' : 'Ahora mismo no hay ninguno cerca', 2); }; mc.append(b); } $('ovMap')?.append(mc);
+  let tQ = 0, qAnt = ''; const ruta0 = () => { const h = cerca('historia'); if (h && !g.ruta) g.ruta = h; };
+  /** Debajo del radar, siempre lo mismo: qué toca y a cuánto está. */
+  function toca() {
+    const m = S.mission, c = cap(), h = cerca('historia'); D.body.classList.toggle('nxLibre', !m); const [a, b, e] = m ? ['En marcha', m.name, 'Tócalo para verla o dejarla'] : h && c ? ['Siguiente misión', `${(S.chap || 0) + 1}. ${c.title}`, 'A ' + lejos(dist(h))] : ['¿Qué hago?', 'Mira lo que hay', '']; const k = a + b + e; if (k === qAnt) return; qAnt = k; que.children[0].textContent = a; que.children[1].textContent = b; que.children[2].textContent = e;
+  }
   const cerca = (t2) => puntos.filter((q) => q.tipo === t2 && !q.hecha).sort((a, b) => dist(a) - dist(b))[0];
 
   return {
     on: true, ofrece, abre, cierra, contesta, ve, sitios, curros, CURROS, get abierto() { return ab; }, get oferta() { return of1; }, get puntos() { return puntos; }, get gente() { return gente; }, get radar() { return radar; }, junta, repone,
     /** Primera partida: en vez de empezar la historia de golpe, se pregunta. */
-    bienvenida() { junta(); const c = cap(); if (!c) return false; ofrece({ tipo: 'historia', n: `Capítulo 1: ${c.title}`, txt: 'Empieza la historia, o date una vuelta: los círculos de la calle son misiones y trabajillos.', si: 'Empezar', no: 'A mi aire', al: () => g.startChapter(), alNo: () => { pasa.add('historia'); g.hint('Pulsa «¿Qué hago?» debajo del radar cuando quieras', 4); } }); return true; },
+    bienvenida() { junta(); const c = cap(); if (!c) return false; ofrece({ tipo: 'historia', n: `Capítulo 1: ${c.title}`, txt: 'Empieza la historia o date una vuelta. Lo que toca ahora sale siempre debajo del radar.', si: 'Empezar', no: 'A mi aire', seg: 20, al: () => g.startChapter(), alNo: () => { pasa.add('historia'); ruta0(); } }); return true; },
     /** Algo pasa en el pueblo: se marca y se pregunta. */
     suceso(c) { junta(); ofrece({ tipo: 'suceso', n: c.E.n, txt: `${c.E.sub} · a ${lejos(dist(c))}`, si: 'Voy', no: 'Paso', seg: 16, al: () => ve({ x: c.x, z: c.z, n: c.E.n }), alNo: () => { if (g.evt.cur === c) g.endEvent(); } }); },
     enMapa: () => [...puntos.filter((q) => q.tipo !== 'mision'), ...gente, ...sitios().filter((q) => q.tipo === 'casa')].map((q) => ({ n: `${TIPOS[q.tipo].n}: ${q.n}`, t: TIPOS[q.tipo].n, x: q.x, z: q.z })),
@@ -144,7 +149,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
           if (q0 && !of1) { const k = q0.id ?? q0.tipo + (q0.k ?? ''); ofrece({ ...q0, q: q0.n, al: () => q0.al(), alNo: () => pasa.add(k) }); }
         }
       }
-      pintaAros(ms);
+      pintaAros(ms); if ((tQ -= dt) <= 0) { tQ = .5; toca(); }
     },
   };
 }
