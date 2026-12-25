@@ -48,3 +48,12 @@ Orden: primero se cierra la tanda A, después la B. Marcar `[x]` solo con la pru
 - [ ] Tiempo vivo: tormenta, tornado, huracán, fuego
 - [ ] Interfaz con carácter GTA, sin cajas grises; controles y movimiento
 - [ ] Trucos a mano en el menú
+
+### Tanda D, ampliación (a mitad de trabajo)
+- [ ] Rediseñar la mansión: inspirada en la casa de la banda haitiana 400 Mawozo que salió en las noticias (contrastar con fotos; en el juego, sin nombrar a la banda)
+- [ ] Helicópteros de guerra que disparan misiles (los que envió El Salvador)
+- [ ] Costa de Madrid, la urbanización de gente rica junto al pantano: calles con curvas para derrapar, concursos de drift
+- [ ] Persecución de la Guardia Civil allí: cierran la salida principal, pero hay otras que llevan al pueblo
+- [ ] Cochazos aparcados allí (tipo Lamborghini, Ferrari, clase G), que se pueden robar
+- [ ] Taller ilegal de tuneo: suena más, pero la policía te reconoce por el coche tuneado
+- [ ] Equipos de sonido con graves para el coche
