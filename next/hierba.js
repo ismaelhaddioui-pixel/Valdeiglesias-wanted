@@ -28,11 +28,11 @@ export function creaHierba(g, op) {
     const k = i + ',' + j; let v = celdas.get(k); if (v) return v; v = []; const n = 125;
     for (let q = 0; q < n; q++) { const x = (i + alea(i, j, q)) * PASO, z = (j + alea(i, j, q + .5)) * PASO, o = F.en(x, z); if (o < 0) continue;
       const r = px[o], ve = px[o + 1], az = px[o + 2], verde = (ve - Math.max(r, az)) / (ve + 9), seco = (r - az) / (r + 9); const p = verde > -.02 || (r < 62 && ve >= r) ? .95 : seco > .2 && seco < .42 && r < 150 ? .35 : 0; if (alea(j, i, q) > p) continue;
-      if (g.roadHitEx(x, z, 2.7)) continue; if ((casas.get(Math.floor(x / 24) + ',' + Math.floor(z / 24)) || []).some((h) => h.real ? dentro(h.real, x, z) : Math.abs((x - h.x) * h.c + (z - h.z) * h.s) < h.hw + .2 && Math.abs(-(x - h.x) * h.s + (z - h.z) * h.c) < h.hd + .2)) continue;
+      if (g.roadHitEx(x, z, 2.7) || api.tapa?.(x, z)) continue; if ((casas.get(Math.floor(x / 24) + ',' + Math.floor(z / 24)) || []).some((h) => h.real ? dentro(h.real, x, z) : Math.abs((x - h.x) * h.c + (z - h.z) * h.s) < h.hw + .2 && Math.abs(-(x - h.x) * h.s + (z - h.z) * h.c) < h.hd + .2)) continue;
       const e = (verde > .03 ? .8 : .6) + alea(q, i, j) * .7, l = .75 + alea(q, j, i) * .5; const lu = Math.min(.62, .2 + (r + ve + az) / 765 * .7) * l, T3 = verde > .0 ? [.62, .74, .3] : [.86, .72, .42]; v.push([x, g.hgt(x, z) - .02, z, alea(i, q, j) * 6.28, e, T3[0] * lu, T3[1] * lu, T3[2] * lu]); }
     if (celdas.size > 700) celdas.delete(celdas.keys().next().value); celdas.set(k, v); return v;
   }
-  return { get n() { return malla?.count || 0; },
+  const api = { /** Dónde no crece (patios y casas del jugador): lo pone finca.js. */ tapa: null, limpia() { celdas.clear(); cx = 1e9; }, get n() { return malla?.count || 0; },
     antes(dt, cam) {
       const max = op.hierba ? N[op.nivel] ?? 0 : 0; if (!max || !px || g.S.inside || !g.blds) { if (malla) malla.visible = false; return; }
       if (!malla) empieza(); u.tie.value += dt; u.yo.value.set(g.player.x, 0, g.player.z); const x = cam.position.x, z = cam.position.z; malla.visible = cam.position.y - g.hgt(x, z) < 25;
@@ -43,4 +43,5 @@ export function creaHierba(g, op) {
       malla.count = n; malla.instanceMatrix.needsUpdate = malla.instanceColor.needsUpdate = true; if (!falta) { cx = x; cz = z; }
     },
     apaga() { if (malla) malla.visible = false; } };
+  return api;
 }

@@ -7,11 +7,14 @@ export const MOTORES = {
   seis: { n: 'Seis en línea turbo', golpes: igual(6).map(([t], i) => [t, i % 3 ? .92 : 1.08]), tubo: [[165, 1.4, .012], [330, .7, .007], [640, .3, .004], [1500, .2, .002]], aspero: .3, sat: 2.2, vol: 1.15, petardea: 1 },
   v8: { n: 'V8', golpes: [[0, 1.2], [.125, .75], [.25, 1], [.36, 1.12], [.5, .7], [.625, 1.15], [.75, .8], [.885, 1]], tubo: [[68, 1.3, .036], [142, .9, .02], [330, .45, .009], [880, .14, .003]], aspero: .28, sat: 2.6, vol: 1.3, petardea: 1 },
   v12: { n: 'V12', golpes: igual(12).map(([t], i) => [t, i % 2 ? .95 : 1.05]), tubo: [[330, 1.4, .006], [660, .55, .0035], [1350, .3, .002], [2600, .2, .0012]], aspero: .16, sat: 1.7, vol: 1.1 },
+  // escape de colectores desiguales: los golpes llegan de dos en dos y sale ese borboteo de coche de rally
+  boxer: { n: 'Bóxer turbo', golpes: [[0, 1.25], [.215, .7], [.5, 1.15], [.735, .62]], tubo: [[82, 1.35, .03], [168, .95, .015], [390, .45, .007], [1100, .16, .003]], aspero: .3, sat: 2.5, vol: 1.25, petardea: 1 },
+  turbo4: { n: 'Dos litros turbo', golpes: igual(4).map(([t], i) => [t, i % 2 ? .93 : 1.07]), tubo: [[118, 1.3, .018], [246, .85, .01], [520, .4, .005], [1700, .18, .002]], aspero: .32, sat: 2.2, vol: 1.12, petardea: 1 },
   diesel: { n: 'Diésel', golpes: igual(4).map(([t], i) => [t, i ? .9 : 1.15]), tubo: [[74, 1.2, .03], [165, .7, .016], [1400, .3, .004], [2600, .2, .003]], aspero: .5, sat: 2, vol: 1.05 },
   mono: { n: 'Monocilíndrico', golpes: [[0, 1.3], [.5, .16]], tubo: [[96, 1.2, .026], [265, .9, .012], [690, .5, .006], [1700, .25, .0025]], aspero: .42, sat: 2.8, vol: 1 },
   tetra: { n: 'Cuatro en línea de moto', golpes: igual(4), tubo: [[230, 1, .011], [560, .8, .006], [1300, .5, .003], [2900, .25, .0015]], aspero: .24, sat: 1.9, vol: .95, petardea: 1 },
 };
-const DE = { bav2: 'seis', bav3: 'seis', kiri10: 'seis', suvx: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', gourami: 'v12', saba: 'v12', conquer: 'diesel', furgon: 'diesel', lct: 'diesel' };
+export const DE = { bav2: 'seis', bav3: 'seis', kiri10: 'seis', horiz: 'seis', pleya: 'boxer', padel: 'turbo4', sigil: 'turbo4', asti: 'turbo4', suvx: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', gourami: 'v12', saba: 'v12', conquer: 'diesel', furgon: 'diesel', lct: 'diesel' };
 /** Motor que lleva un vehículo, o null si le vale el de utilitario de siempre. */
 export const motorDe = (c) => c.isTruck ? 'diesel' : c.bike ? { cross: 'mono', moto: 'tetra' }[c.bike] ?? null : DE[c.nxF?.n] ?? null;
 

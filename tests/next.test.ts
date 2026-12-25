@@ -124,8 +124,8 @@ describe('coches, taller, peleas y carreras de Next', async () => {
 
   it('cada coche del reparto tiene su modelo para ordenador y para móvil, y está en los créditos', () => {
     const n = new Set(Object.values(REPARTO as Record<string, Record<string, number>>).flatMap((x) => Object.keys(x))), cred = readFileSync('CREDITOS.md', 'utf8');
-    expect(n.size).toBe(24); for (const k of n) for (const f of ['', '-m']) expect(existsSync(`next/coches/${k}${f}.glb`), k + f).toBe(true);
-    expect(cred.match(/sketchfab\.com\/3d-models\/[0-9a-f]{32}/g)).toHaveLength(23); // las dos Baviera S salen del mismo modelo
+    expect(n.size).toBe(27); for (const k of n) for (const f of ['', '-m']) expect(existsSync(`next/coches/${k}${f}.glb`), k + f).toBe(true);
+    expect(cred.match(/sketchfab\.com\/3d-models\/[0-9a-f]{32}/g)).toHaveLength(26); // las dos Baviera S salen del mismo modelo
   });
   it('el reparto da siempre un modelo del tipo pedido', () => {
     for (const t of Object.keys(REPARTO)) for (const a of [0, .3, .77, 1, 5]) expect(Object.keys(REPARTO[t])).toContain(elige(t, a));
@@ -147,7 +147,7 @@ describe('coches, taller, peleas y carreras de Next', async () => {
     const r = traza([{ x: 0, z: 0 }, { x: 0, z: 200 }, { x: 200, z: 200 }], 40), v = r.map((p: { v: number }) => p.v), curva = v.indexOf(Math.min(...v));
     for (let i = 1; i < r.length; i++) expect(Math.hypot(r[i].x - r[i - 1].x, r[i].z - r[i - 1].z)).toBeLessThan(4.01);
     expect(Math.hypot(r.at(-1).x - 200, r.at(-1).z - 200)).toBeLessThan(5); expect(v[2]).toBeGreaterThan(30); expect(v[curva]).toBeLessThan(15);
-    for (let i = 1; i <= curva; i++) expect(v[i - 1] ** 2 - v[i] ** 2).toBeLessThan(2 * 7.1 * 4); expect(CIRCUITOS).toHaveLength(3);
+    for (let i = 1; i <= curva; i++) expect(v[i - 1] ** 2 - v[i] ** 2).toBeLessThan(2 * 7.1 * 4); expect(CIRCUITOS).toHaveLength(6);
   });
 });
 

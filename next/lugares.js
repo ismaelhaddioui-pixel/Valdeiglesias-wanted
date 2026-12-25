@@ -72,7 +72,7 @@ body.nxSentado #ctl,body.nxSentado #prompt{display:none!important}#nxQu button{f
   addEventListener('keydown', (e) => { if (!yo) return; const q = { Escape: 'fuera', KeyE: 'fuera', Digit1: 'fumar', Digit2: 'charla', Digit3: 'vistas' }[e.code]; if (q) { e.preventDefault(); e.stopImmediatePropagation(); hace(q); } }, true);
 
   return {
-    L, queda, sienta, levanta, hace, get quedada() { return Q; }, get sentado() { return yo; }, get desliza() { return !!desliza; }, get listo() { return listo; },
+    L, queda, sienta, /** Un sitio nuevo donde quedar (tu casa): se cambia si ya estaba. */ pon(l) { const o = L.find((q) => q.id === l.id); if (o) Object.assign(o, l); else L.push(l); }, levanta, hace, get quedada() { return Q; }, get sentado() { return yo; }, get desliza() { return !!desliza; }, get listo() { return listo; },
     /** Botones para quedar, dentro de la lista de colegas del móvil. */
     lista(caja) { if (!listo) return; const t = document.createElement('div'); t.className = 'jrow'; t.textContent = Q ? `Habéis quedado en ${Q.l.n}.` : `Quedar con ${conocidos().slice(0, 4).map((c) => c.name).join(', ')} en…`; const d = document.createElement('div'); d.className = 'quedar'; for (const l of L) { const b = document.createElement('button'); b.className = 'sb'; b.textContent = l.n; b.onclick = () => { queda(l.id); t.textContent = `Habéis quedado en ${l.n}. Te lo marco en el mapa.`; }; d.append(b); } if (Q) { const b = document.createElement('button'); b.className = 'sb'; b.textContent = 'Anular'; b.onclick = () => { deshaz(); t.textContent = 'Quedada anulada.'; }; d.append(b); } caja.prepend(t, d); },
     antes(dt, noche) {

@@ -127,6 +127,11 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
   - «Gourami - Luxury Saloon», de ministephen (en el juego, Gourami L): https://sketchfab.com/3d-models/bf29aca039c447ab913608e3f6818875
   - «SHC MC Free Promotion Car», de denniswoo1993 (en el juego, Baviera S2 y Baviera S3): https://sketchfab.com/3d-models/cfaabdec76a74b68a48ba5657b6d9aee
   - «Lowpoly Generic SUV», de mk2design (en el juego, Baviera XT): https://sketchfab.com/3d-models/edc994ad28ed438cb365c0e0389ac177
+  - «2006 Subaru Impreza WRX STI», de iammoney45 (en el juego, Pléyade STR): https://sketchfab.com/3d-models/d2a7a11fec074476a797fec81ac4b0e8
+  - «Volkswagen Golf GTI», de giuffridamassimino (en el juego, Pádel GTR): https://sketchfab.com/3d-models/d576cd566ab74a37bfb4168c5348c21a
+  - «Nissan Skyline R34 GT-R», de Lexyc16 (en el juego, Horizonte R4): https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c
+  Las marcas de los títulos son de sus dueños: el juego no las usa ni está relacionado con ellas.
+- **Muebles de las casas** (`next/muebles.glb` y `next/muebles.webp`): 26 modelos de Poly Haven (https://polyhaven.com/models), licencia CC0. Cambiados: menos caras y todas las texturas en una sola lámina (`scripts/next-muebles.mjs`).
 - **Golpes, gestos y movimientos nuevos** (`next/gente/clips.glb`): Universal Animation Library 1 y 2 (versión Standard) de Quaternius, CC0. https://opengameart.org/content/universal-animation-library y https://opengameart.org/content/universal-animation-library-2
   Cambiados: pasados al esqueleto del juego (`scripts/next-clips.mjs`). Las dos patadas están montadas a mano para este juego.
 - **Ambiente y efectos** (`next/sonido/`): grabaciones de Joseph SARDIN, BigSoundBank.com, licencia CC0 (https://bigsoundbank.com/licenses.html). Cambiadas: recortadas, niveladas y hechas bucle.

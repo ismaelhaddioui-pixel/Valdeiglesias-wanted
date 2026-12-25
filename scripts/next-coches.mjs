@@ -12,13 +12,17 @@ import sharp from 'sharp';
 
 const DE = process.argv[2], SOLO = process.argv[3], A = 'next/coches/';
 // largo real aproximado en metros de cada tipo de coche
-const LARGO = { ace: 4.0, asti: 3.9, compact: 2.7, conquer: 4.6, furgon: 4.6, kiri10: 4.45, kiri86: 4.35, lasley: 3.1, lct: 5.6, libeccio: 4.05, milano: 3.8, riverside: 4.7, roadster: 3.8, saba: 4.45, sigil: 4.4, urban: 4.3, gourami: 5.3, bav3: 4.75, bav2: 4.72, suvx: 4.9, eugene: 4.35, bokaroo: 4.3, lifted: 4.9, exter: 4.55 };
+const LARGO = { ace: 4.0, asti: 3.9, compact: 2.7, conquer: 4.6, furgon: 4.6, kiri10: 4.45, kiri86: 4.35, lasley: 3.1, lct: 5.6, libeccio: 4.05, milano: 3.8, riverside: 4.7, roadster: 3.8, saba: 4.45, sigil: 4.4, urban: 4.3, gourami: 5.3, bav3: 4.75, bav2: 4.72, suvx: 4.9, eugene: 4.35, bokaroo: 4.3, lifted: 4.9, exter: 4.55, pleya: 4.46, padel: 4.22, horiz: 4.6 };
 // Los de otros autores no traen piezas con nombre: aquí se dice qué es cada material, hacia dónde mira y si hay que cortarle las puertas.
 const OTROS = {
   gourami: { frente: -1, corta: 1.12, quita: /^(Logo|NumberPlate|Background|Floor)/, m: [[/^Paint/, 'body', 'body'], [/^Glass$/, 'glass', 'window'], [/^LightGlass|IndicatorLED|^material$/, 'light glass', 'headlight'], [/^Rear/, 'light glass', 'taillight'], [/^(Tire|SilverWheel|BlackWheel)/, 'goma', 'wheel']] },
   bav3: { frente: -1, corta: 1.1, quita: /^FrontColor/, aletas: .075, m: [[/car_paint/, 'body', 'body'], [/^Main_Glass|^Glass_Black|^Glossy/, 'glass', 'window'], [/^Head|^Led/, 'light glass', 'headlight'], [/^Rear/, 'light glass', 'taillight'], [/^(Alloy|Tires)/, 'goma', 'wheel'], [/^Brakedisk/, 'metal', 'brakedisk']] },
   suvx: { frente: 1, corta: 1.08, quita: /^Shadow/, m: [[/^Body/, 'body', 'body'], [/^Glass/, 'glass', 'window'], [/^Interior/, 'interior', 'interior']] },
   exter: { frente: -1, corta: 1.25, m: [[/^body/, 'body', 'body'], [/^glass/, 'glass', 'window'], [/^(tire|material)$/, 'goma', 'wheel'], [/^brakes/, 'metal', 'brakedisk']] },
+  pleya: { frente: 1, corta: 1.05, m: [[/^CarPaint/, 'body', 'body'], [/^(Glass|BlackGlass)/, 'glass', 'window'], [/^Headlight|^TurnSignal/, 'light glass', 'headlight'], [/^Taillight/, 'light glass', 'taillight'], [/^(Gold|Tire)/, 'goma', 'wheel']] },
+  // vienen con las ruedas soldadas a otras piezas: se sacan por su sitio [z, y, radio, x de dentro], ya en metros
+  padel: { frente: 1, corta: 1.2, quita: /^(golf_|vw_|edge_|material$)/, ruedas: [1.21, -1.364, .335, .6], medio: 8200, vuelve: true, donde: (p, c) => p.nm !== 'Charcoal' && Math.abs(c[0]) < .13 && c[2] > 1.9 && c[1] > .55 && c[1] < .86 ? ['negro', 'plastico'] /* el emblema, tapado */ : p.nm !== 'Charcoal' && Math.abs(c[0]) < .13 && c[2] < -1.7 && c[1] > .6 && c[1] < 1.02 ? ['body', 'body'] : /^Charcoal$/.test(p.nm) && c[1] > .84 && Math.abs(c[2]) < 1.9 ? ['glass', 'window'] : null, m: [[/^material_5$/, 'body', 'body'], [/^WhiteSmoke/, 'light glass', 'headlight'], [/^Red_Glass/, 'light glass', 'taillight']] },
+  horiz: { frente: 1, corta: 1.3, medio: 5200, quita: /^Material\.(008|032|015)$/, ruedas: [1.376, -1.282, .345, .55], empuja: true, m: [[/^Material\.009$/, 'light glass', 'taillight'], [/^Material\.001$/, 'body', 'body'], [/^Material\.006$/, 'glass', 'window'], [/^Material$/, 'light glass', 'headlight'], [/^Material\.01[012]$/, 'goma', 'wheel']] },
 };
 OTROS.bav2 = { ...OTROS.bav3, aletas: .1, encoge: .3 };
 const GRIS = /^(eugene|lifted)$/; // la chapa viene pintada en la textura: se pasa a gris claro para poder darle cualquier color
@@ -36,6 +40,7 @@ async function lee(n) {
   for (const nodo of doc.getRoot().listNodes()) {
     const malla = nodo.getMesh(); if (!malla || FUERA.test(nodo.getName())) continue; const M = nodo.getWorldMatrix();
     for (const p of malla.listPrimitives()) {
+      if (p.getMode() !== 4) continue; // solo triángulos: hay modelos con las aristas dibujadas
       const mat = p.getMaterial(), nm = mat.getName(); if (/numberplate/i.test(nm)) continue;
       const pos = p.getAttribute('POSITION'), nor = p.getAttribute('NORMAL'), uv = p.getAttribute('TEXCOORD_0'), ix = p.getIndices(), v = [], t = [];
       for (let i = 0; i < (ix ? ix.getCount() : pos.getCount()); i++) {
@@ -78,13 +83,19 @@ const SUELTAS = { kiri10: { corta: 1.2 }, urban: { corta: 1.02 }, furgon: { z0: 
 
 for (const n of SOLO ? [SOLO] : (await readdir(DE)).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4))) {
   let P = await lee(n), tapa = null; const O = OTROS[n];
-  if (O) { P = P.filter((p) => !O.quita?.test(p.nm)); for (const p of P) { const r = O.m.find(([re]) => re.test(p.nm)); if (/^wheel_f|^wheel_r/i.test(p.n)) p.n = 'wheel'; else if (r) { [, p.nm, p.n] = r; } else { p.n = 'plastico'; if (/light/i.test(p.nm)) p.nm = 'plastico'; } if (p.nm === 'body' || p.nm === 'glass') p.im = null; } }
+  if (O) { P = P.filter((p) => !O.quita?.test(p.nm)); for (const p of P) { p.nm0 = p.nm; const r = O.m.find(([re]) => re.test(p.nm)); if (/^wheel_f|^wheel_r/i.test(p.n)) p.n = 'wheel'; else if (r) { [, p.nm, p.n] = r; } else { p.n = 'plastico'; if (/light/i.test(p.nm)) p.nm = 'plastico'; } if (p.nm === 'body' || p.nm === 'glass') p.im = null; } }
     // tamaño real, centrado y mirando a +Z (los faros delante)
   let [lo, hi] = caja(verts(P)); if (hi[0] - lo[0] > hi[2] - lo[2]) { for (const v of new Set(verts(P))) { v.p = [-v.p[2], v.p[1], v.p[0]]; v.n = [-v.n[2], v.n[1], v.n[0]]; } [lo, hi] = caja(verts(P)); }
   const luz = (re) => { const V = verts(P.filter((p) => re.test(p.n))); if (!V.length) return null; const [a, b] = caja(V); return (a[2] + b[2]) / 2; };
   const zc = (lo[2] + hi[2]) / 2, fr = luz(/headl|healight|hood|bumper_?front|front_?bumper/i), gira = O ? O.frente : (fr !== null && fr < zc ? -1 : 1) * (/^(compact|furgon)$/.test(n) ? -1 : 1) /* sin piezas de delante con nombre */, k = LARGO[n] / (hi[2] - lo[2]);
   for (const v of new Set(verts(P))) { v.p = [(v.p[0] - (lo[0] + hi[0]) / 2) * k * gira, (v.p[1] - lo[1]) * k, (v.p[2] - zc) * k * gira]; v.n = [v.n[0] * gira, v.n[1], v.n[2] * gira]; }
   [lo, hi] = caja(verts(P));
+  if (O?.ruedas || O?.donde) { // piezas que solo se distinguen por el sitio que ocupan
+    const Q = []; for (const p of P) { const m = new Map(); for (const t of p.t) { const c = [0, 1, 2].map((i) => (t[0].p[i] + t[1].p[i] + t[2].p[i]) / 3), [a, b, r, x] = O.ruedas ?? [9, 9, 0, 9], ru = p.nm !== 'body' && Math.abs(c[0]) > x && Math.min(Math.hypot(c[2] - a, c[1] - r), Math.hypot(c[2] - b, c[1] - r)) < r + .01, e = ru ? ['goma', 'wheel'] : O.donde?.({ ...p, nm: p.nm0 ?? p.nm }, c) ?? [p.nm, p.n], id = e.join('|'); if (e[0] === 'no') continue; if (!m.has(id)) m.set(id, { ...p, nm: e[0], n: e[1], im: e[0] === 'glass' ? null : p.im, ...(e[0] === 'negro' ? { f: [.02, .02, .02] } : {}), t: [] }); m.get(id).t.push(t); } Q.push(...m.values()); } P = Q;
+    // caras del revés (el modelo venía con anverso y reverso) y pilotos a ras de la chapa
+    if (O.vuelve) for (const p of P) if (/^(body|glass)$/.test(p.nm)) p.t = p.t.map((t) => { const c = [0, 1, 2].map((i) => (t[0].p[i] + t[1].p[i] + t[2].p[i]) / 3), n = [0, 1, 2].map((i) => t[0].n[i] + t[1].n[i] + t[2].n[i]); return n[0] * c[0] + n[1] * (c[1] - .7) + n[2] * c[2] * .45 < 0 ? [t[0], t[2], t[1]].map((v) => ({ ...nuevo(v), n: v.n.map((x) => -x) })) : t; });
+    if (O.empuja) for (const v of new Set(verts(P.filter((p) => p.n === 'taillight')))) v.p[2] -= .014;
+  }
   if (O) {
     if (O.encoge) { const W = verts(P.filter(esRueda)), a = caja(W.filter((v) => v.p[2] > 0))[0][2], b = caja(W.filter((v) => v.p[2] < 0))[1][2]; for (const v of new Set(verts(P))) { const f = Math.min(1, Math.max(0, (v.p[2] - b) / (a - b))); v.p[2] -= O.encoge * (f - .5); } } // batalla más corta: se recoge entre ejes
     if (O.aletas) { const W = P.filter(esRueda), z = [1, -1].map((q) => { const [a, b] = caja(verts(W).filter((v) => v.p[2] * q > 0)); return (a[2] + b[2]) / 2; }), an = (hi[0] - lo[0]) / 2; for (const v of new Set(verts(P))) { const e = Math.min(...z.map((c) => Math.abs(v.p[2] - c))), k = Math.exp(-((e / .48) ** 2)) * Math.min(1, Math.max(0, (Math.abs(v.p[0]) / an - .55) / .3)) * Math.min(1, Math.max(0, 1.15 - v.p[1])); v.p[0] += Math.sign(v.p[0]) * O.aletas * k; } }
@@ -140,7 +151,7 @@ for (const n of SOLO ? [SOLO] : (await readdir(DE)).filter((f) => f.endsWith('.g
   }
   const limpia = ({ U, I }) => { const m = new Map(), V = [], J = I.map((i) => { let j = m.get(i); if (j === undefined) { m.set(i, j = V.length); V.push(U[i]); } return j; }); return { U: V, I: J }; };
   const opaco = P.filter((p) => !(/glass/i.test(p.nm) && !/light|headl/i.test(p.nm + p.n) && !/rim/i.test(p.nm))), cristal = P.filter((p) => !opaco.includes(p)), fuera = P.filter((p) => !DENTRO.test(p.n) && !/interior|void|badge/i.test(p.nm) || esRueda(p) || /hueco|seats/i.test(p.n));
-  const total = monta(fuera), L = { cerca: limpia(simple(monta(opaco), 16000, .004)), cristal: limpia(monta(cristal)), medio: limpia(simple(total, 4200, O ? .08 : .02, O ? ['Permissive'] : [])), lejos: limpia(simple(total, 1100, .08, ['Permissive'])) };
+  const total = monta(fuera), L = { cerca: limpia(simple(monta(opaco), 16000, .004)), cristal: limpia(monta(cristal)), medio: limpia(simple(total, O?.medio ?? 4200, O ? .08 : .02, O ? ['Permissive'] : [])), lejos: limpia(simple(total, 1100, .08, ['Permissive'])) };
 
   async function escribe(que, lado, fin) {
     const d = new Document(), b = d.createBuffer(), esc = d.createScene(); d.createExtension(KHRMeshQuantization).setRequired(true); d.createExtension(EXTTextureWebP).setRequired(true); d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });

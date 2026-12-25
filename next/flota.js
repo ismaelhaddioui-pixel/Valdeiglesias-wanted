@@ -1,11 +1,11 @@
-// Los coches de la calle: 24 modelos (CC BY, ver CREDITOS.md) con ruedas que giran, volante, luces, interior y dos puertas.
+// Los coches de la calle: 27 modelos (CC BY, ver CREDITOS.md) con ruedas que giran, volante, luces, interior y dos puertas.
 // El juego fabrica y mueve sus coches como siempre; aquí se les cambia la carrocería, y se mueven sus piezas (subir y bajar está en robo.js).
-import { ACABADOS } from './taller.js';
+import { ACABADOS, DE_SERIE } from './taller.js';
 const T = window.THREE, DIR = 'next/coches/', ESC = 3.2, PI2 = Math.PI * 2;
 // cuántas veces sale cada uno en el tráfico: más utilitarios que caprichos, como en cualquier pueblo
-export const REPARTO = { hatch: { milano: 5, ace: 5, sigil: 3, compact: 2, lasley: 1, asti: 1, bav2: .5 }, civil: { kiri86: 4, kiri10: 4, riverside: 2, ace: 3, libeccio: 1, milano: 2, bav3: .9, gourami: .8, exter: .3, roadster: .3, saba: .12 }, suv: { urban: 5, conquer: 3, suvx: 3, eugene: 1.2, bokaroo: .8 }, van: { furgon: 2, lct: 2, lifted: .8 } };
+export const REPARTO = { hatch: { milano: 5, ace: 5, sigil: 3, compact: 2, lasley: 1, asti: 1, bav2: .5, padel: 1.4 }, civil: { kiri86: 4, kiri10: 4, riverside: 2, ace: 3, libeccio: 1, milano: 2, bav3: .9, gourami: .8, exter: .3, roadster: .3, saba: .12, pleya: .7, horiz: .35 }, suv: { urban: 5, conquer: 3, suvx: 3, eugene: 1.2, bokaroo: .8 }, van: { furgon: 2, lct: 2, lifted: .8 } };
 export const CHAPAS = ['#e6e6e1', '#e6e6e1', '#e6e6e1', '#a3a7ab', '#a3a7ab', '#6c7176', '#6c7176', '#1b1b1d', '#1b1b1d', '#8e1b17', '#8e1b17', '#1b3866', '#33538a', '#3a3d40', '#6f7c5c', '#c9b98f'];
-export const NOMBRE = { ace: 'Ace 1.6', bav2: 'Baviera S2', bav3: 'Baviera S3', bokaroo: 'Bokaroo 4x4', eugene: 'Eugene MK6', exter: 'Exterminator V8', gourami: 'Gourami L', lifted: 'Lifted 85', suvx: 'Baviera XT', asti: 'Asti Stradale', compact: 'Compact', conquer: 'Conquer 4x4', furgon: 'Furgón clásico', kiri10: 'Kiri GT', kiri86: 'Kiri 86', lasley: 'Lasley Sport', lct: 'LCT 3000', libeccio: 'Libeccio V6', milano: 'Milano 1.2', riverside: 'Riverside', roadster: 'Roadster 2.2', saba: 'Saba V12', sigil: 'Sigil 2.0', urban: 'Urban' };
+export const NOMBRE = { ace: 'Ace 1.6', bav2: 'Baviera S2', bav3: 'Baviera S3', bokaroo: 'Bokaroo 4x4', eugene: 'Eugene MK6', exter: 'Exterminator V8', gourami: 'Gourami L', lifted: 'Lifted 85', suvx: 'Baviera XT', asti: 'Asti Stradale', compact: 'Compact', conquer: 'Conquer 4x4', furgon: 'Furgón clásico', kiri10: 'Kiri GT', kiri86: 'Kiri 86', lasley: 'Lasley Sport', lct: 'LCT 3000', libeccio: 'Libeccio V6', milano: 'Milano 1.2', riverside: 'Riverside', roadster: 'Roadster 2.2', saba: 'Saba V12', sigil: 'Sigil 2.0', urban: 'Urban', padel: 'Pádel GTR', pleya: 'Pléyade STR', horiz: 'Horizonte R4' };
 const NOMBRES = [...new Set(Object.values(REPARTO).flatMap((x) => Object.keys(x)))];
 
 /** Modelo que toca para un tipo de coche y un número entre 0 y 1. */
@@ -21,6 +21,7 @@ void nxPieza(){ float k=_tipo, d=0.; if(k>127.5){ d=2.; k-=128.; } else if(k>63.
 `;
 
 export function creaFlota(g, op) {
+  const SERIE = { pleya: [1.12, -1.75, 1.08], horiz: [1.025, -1.8, .99] }; // coches con alerón de fábrica: desde qué altura y hacia atrás de dónde está, y la altura del maletero. Al montar otro, el suyo no se pinta
   const M = {}, vivos = new Map(), expo = new Map(), cola = [...NOMBRES], L = new T.Vector3(), tactil = op.recorta, cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
   const cie = { value: 1 }; let pidiendo = 0, lento = 0, yo = null, otros = [], amigos = {};
 
@@ -35,16 +36,17 @@ export function creaFlota(g, op) {
     // dónde va la matrícula: lo que más sobresale en el centro, por delante y por detrás
     const p = (e.geos.medio).attributes.position; e.placa = [.5, .42].map((y, k) => { let z = 0; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < .3 && Math.abs(p.getY(i) - y) < .16) z = k ? Math.max(z, p.getZ(i)) : Math.min(z, p.getZ(i)); return z + (k ? .012 : -.012); });
     // altura del maletero, para saber dónde se atornilla el alerón
-    let cola2 = 0; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z < -e.largo / 2 + .42 && z > -e.largo / 2 + .12 && Math.abs(p.getX(i)) < .5) cola2 = Math.max(cola2, p.getY(i)); } e.cola = cola2 || e.alto * .7; M[n] = e;
+    let cola2 = 0; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z < -e.largo / 2 + .42 && z > -e.largo / 2 + .12 && Math.abs(p.getX(i)) < .5) cola2 = Math.max(cola2, p.getY(i)); } e.cola = SERIE[n]?.[2] ?? (cola2 || e.alto * .7); e.serie = SERIE[n]; M[n] = e;
   }
   function pide() { while (pidiendo < 3 && cola.length) { const n = cola.shift(); pidiendo++; cargador.load(`${DIR}${n}${tactil ? '-m' : ''}.glb`, (x) => { pidiendo--; llega(n, x); }, undefined, (e) => { pidiendo--; console.warn('Next, coche no disponible', n, e); }); } }
 
   function material(e, color, vidrio) {
     const mc = g.matCar, comun = { map: e.mapa, vertexColors: true, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide }, simple = op.directo, m = simple ? new T.MeshLambertMaterial(comun) : new T.MeshStandardMaterial({ map: e.mapa, vertexColors: true, roughness: vidrio ? .06 : .7, metalness: 0, envMap: mc.envMap, envMapIntensity: mc.envMapIntensity, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide });
-    const u = m.userData.u = { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi };
+    const u = m.userData.u = { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi, nxAl: { value: 0 } };
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nnxPieza(); objectNormal=nxM*objectNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed-=nxC; if(nxR>.5) transformed.yz*=nxRu.x; transformed=nxM*transformed+nxC; if(nxR>.5){ transformed.x+=nxRu.y*sign(nxC.x); transformed.y+=nxC.y*(nxRu.x-1.); } else transformed.y+=nxRu.w; if(nxRt>.5) transformed=vec3(0.,.4,0.);');
+      if (e.serie) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float nxAl;').replace('#include <color_fragment>', `if(nxAl>.5&&nxP.y>${e.serie[0].toFixed(3)}&&nxP.z<${e.serie[1].toFixed(3)}) discard;\n#include <color_fragment>`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float nxT; varying float nxR; varying vec3 nxP; uniform vec3 nxPint; uniform vec3 nxLuz; uniform vec4 nxLl; uniform vec3 nxAc; uniform vec4 nxVi; uniform vec3 nxDi;
 float nxB(float a){ return clamp(a/max(fwidth(a),1e-4)+.5,0.,1.); }
 float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
@@ -64,7 +66,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     };
     if (simple) { const an = m.onBeforeCompile; m.onBeforeCompile = (sh) => { an(sh); // sin mapa de entorno: un cielo de dos tonos reflejado en chapa y cristal
       sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'if(nxT>.5){ vec3 V=normalize(vViewPosition),re=(vec4(reflect(-V,normal),0.)*viewMatrix).xyz; float f=1.-max(dot(normal,V),0.); outgoingLight+=mix(vec3(.12,.115,.1),vec3(.62,.7,.8),smoothstep(-.05,.45,re.y))*(.07+.55*f*f*f)*nxLuz.z*nxCi; }\n#include <opaque_fragment>').replace('#include <common>', '#include <common>\nuniform float nxCi;'); sh.uniforms.nxCi = cie; }; }
-    m.customProgramCacheKey = () => (simple ? 'L' : '') + 'nxCoche' + (vidrio ? 'V' : ''); window.STREET.mats.push(m); return m;
+    m.customProgramCacheKey = () => (simple ? 'L' : '') + 'nxCoche' + (vidrio ? 'V' : '') + (e.serie ?? ''); window.STREET.mats.push(m); return m;
   }
   // ---- piezas del taller ----
   const negro = new T.MeshStandardMaterial({ color: '#111216', roughness: .38, metalness: .25 }), caja = (G, w, h, d, x, y, z, m = negro, rx = 0) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; G.add(o); return o; };
@@ -75,7 +77,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     if (m.llanta) { co.set(m.llanta); u.nxLl.value.set(co.r, co.g, co.b, 1); } else u.nxLl.value.set(0, 0, 0, 0);
     const baja = [.12, 0, -.055, -.095][(m.alto ?? 0) + 1]; u.nxRu.value.set(1 + .06 * (m.talla || 0), .035 * (m.via || 0), .06 * (m.caida || 0), baja); F.tinte = [.5, .74, .94][m.cris || 0]; if (F.vid) F.vid.material.opacity = F.tinte;
     if (F.kit) { c.mesh.remove(F.kit); F.kit.traverse((o) => o.geometry?.dispose()); } const G = F.kit = new T.Group(), L = e.largo, W = e.ancho; G.position.y = baja; G.userData.nx = 1;
-    if (m.aler) { const y = e.cola, z = -L / 2 + .2, w = Math.min(W * .84, 1.6), chapa = new T.MeshStandardMaterial({ color: m.pint || F.look[1], roughness: .3, metalness: .2 });
+    F.mat.userData.u.nxAl.value = m.aler ? 1 : 0; if (m.aler) { const y = e.cola, z = -L / 2 + .2, w = Math.min(W * .84, 1.6), chapa = new T.MeshStandardMaterial({ color: m.pint || F.look[1], roughness: .3, metalness: .2 });
       if (m.aler === 1) caja(G, w, .035, .2, 0, y + .03, z + .02, chapa, .28); else { const h = [0, 0, .16, .3, .3][m.aler]; for (const x of [-1, 1]) caja(G, .035, h + .06, .16, x * w * .34, y + h / 2, z + .06); caja(G, w, .03, .28, 0, y + h + .03, z, m.aler === 2 ? chapa : negro, .16); if (m.aler > 2) for (const x of [-1, 1]) caja(G, .025, .2, .34, x * w / 2, y + h + .02, z); if (m.aler === 4) caja(G, w, .025, .14, 0, y + h + .15, z - .1, chapa, .42); } }
     if (m.kit) { const a = e.ejes[0], b = e.ejes[2], z0 = (a?.[2] ?? 1.2) - (a?.[3] ?? .3) - .08, z1 = (b?.[2] ?? -1.2) + (b?.[3] ?? .3) + .08; for (const x of [-1, 1]) caja(G, .1, .09, z0 - z1, x * W * .425, .2, (z0 + z1) / 2); if (m.kit > 1) { caja(G, W * .6, .025, .3, 0, .18, L / 2 - .16); caja(G, W * .78, .025, .3, 0, .18, L / 2 - .32); caja(G, W * .6, .1, .2, 0, .22, -L / 2 + .12); for (let i = -2; i < 3; i++) caja(G, .02, .13, .24, i * .16, .2, -L / 2 + .1); } }
     if (m.neon) { F.neonT ??= brillo(); const n = new T.Mesh(new T.PlaneGeometry(W + 1.5, L + 1.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: F.neonT, color: m.neon, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); n.position.y = .035 - baja; G.add(n); }
@@ -139,8 +141,8 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     for (const c of L2) { let o = otros.find((x) => x.c === c); if (!o) { o = otros.find((x) => !x.c); if (!o) { const i = otros.length; otros.push(o = { p: persona([['#3a4a63', '#e0ac83', '#26303f', '#2b1d14'], ['#7a2f2a', '#c68a5e', '#2c3e50', '#111111'], ['#c9c4b4', '#f1c9a5', '#3b3f45', '#8a6a4a', { mujer: true }]][i % 3]) }); } o.c = c; } sienta(o.p, c); }
   }
 
-  return {
-    M, monta, NOMBRE,
+  const api = {
+    M, monta, NOMBRE, vistela: (c) => { if (c && !c.nxF) viste(c); }, /** Quién conduce una malla suelta (los amigos de la sala). Lo pone salas.js. */ quien: null,
     /** Al cambiar de calidad cambian los materiales: se vuelven a vestir todos. */
     rehace() { for (const [c, F] of [...vivos]) { c.mesh.geometry = F.geo0; c.mesh.material = F.mat0; suelta(c); } expo.clear(); },
     /** Un coche suelto para mirarlo: escaparate, fotos y pruebas. */
@@ -160,11 +162,12 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
       if ((lento -= dt) <= 0) {
         lento = 1.2; const S = new Set(g.cars), meshes = new Set(g.cars.map((c) => c.mesh)); for (const c of [...vivos.keys()]) if (!S.has(c) && !expo.has(c.mesh)) suelta(c);
         // los del concesionario y el garaje no son coches del juego, solo mallas
-        const vistos = new Set(); for (const o of g.scene.children) if (o.isMesh && !meshes.has(o) && (expo.has(o) || o.geometry?.userData.cg || window.STREET.list.some((m) => m.geo === o.geometry))) { vistos.add(o); if (!expo.has(o)) { const c = { mesh: o, yaw: 0, hp: 100 }; viste(c); if (c.nxF) expo.set(o, c); } }
-        for (const [o, c] of expo) if (!vistos.has(o)) { suelta(c); expo.delete(o); }
+        const vistos = new Set(); for (const o of g.scene.children) if (o.isMesh && !meshes.has(o) && (expo.has(o) || o.geometry?.userData.cg || window.STREET.list.some((m) => m.geo === o.geometry))) { vistos.add(o); if (!expo.has(o)) { const c = { mesh: o, yaw: 0, hp: 100 }, q = api.quien?.(o); if (q?.modelo && M[q.modelo]) { c.nxQ = [q.modelo, q.mods.pint || '#a3a7ab']; c.mods = { nx: { ...DE_SERIE, ...q.mods } }; c.firma = q.id; } viste(c); if (c.nxF) expo.set(o, c); } }
+        if (api.quien) for (const [o, c] of expo) { const q = api.quien(o); if (q?.modelo && M[q.modelo] && q.id !== c.firma && c.nxF) { const F = c.nxF; o.geometry = F.geo0; o.material = F.mat0; suelta(c); expo.delete(o); } } for (const [o, c] of expo) if (!vistos.has(o)) { suelta(c); expo.delete(o); }
       }
       for (const c of expo.values()) if (c.nxF) anima(c, c.nxF, cam, dt, 0, false);
       dentro(cam);
     },
   };
+  return api;
 }

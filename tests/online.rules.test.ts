@@ -40,4 +40,30 @@ describe.skipIf(!process.env.FIREBASE_DATABASE_EMULATOR_HOST)('reglas del online
     await assertFails(remove(ref(db('luis'), 'online/pueblo/j/ana')));
     await assertSucceeds(remove(ref(db('luis'), 'online/pueblo/j/viejo')));
   });
+
+  const mia = (n: string, x = {}) => ({ n, c: 'pleya|#13409f', e: '', m: '', t: serverTimestamp(), ...x }), S = 'online/salas/ABC234';
+  it('una sala solo la ve quien está dentro', async () => {
+    await assertFails(get(ref(db('ana'), S)));
+    await assertSucceeds(set(ref(db('ana'), S + '/j/ana'), mia('ana')));
+    await assertSucceeds(get(ref(db('ana'), S)));
+    await assertFails(get(ref(db('luis'), S))); await assertFails(get(ref(db('luis'), 'online/salas')));
+    await assertFails(set(ref(db('luis'), 'online/salas/abc/j/luis'), mia('luis'))); // código mal formado
+  });
+  it('cada uno escribe su ficha, con su nombre y sin pasarse de tamaño', async () => {
+    await assertFails(set(ref(db('luis'), S + '/j/luis'), mia('ana')));
+    await assertFails(set(ref(db('luis'), S + '/j/ana'), mia('luis')));
+    await assertFails(set(ref(db('luis'), S + '/j/luis'), mia('luis', { m: 'x'.repeat(101) })));
+    await assertFails(set(ref(db('luis'), S + '/j/luis'), mia('luis', { otro: 1 })));
+    await assertSucceeds(set(ref(db('luis'), S + '/j/luis'), mia('luis')));
+    await assertFails(remove(ref(db('luis'), S + '/j/ana'))); // no se puede echar a nadie
+  });
+  it('el plan lo propone quien está en la sala, a su nombre y con una hora razonable', async () => {
+    const plan = (de: string, x = {}) => ({ de, k: 'carrera', q: 'casco', h: Date.now() + 20000, t: serverTimestamp(), ...x });
+    await assertFails(set(ref(db('eva'), S + '/plan'), plan('eva')));
+    await assertFails(set(ref(db('ana'), S + '/plan'), plan('luis')));
+    await assertFails(set(ref(db('ana'), S + '/plan'), plan('ana', { h: Date.now() + 9e6 })));
+    await assertFails(set(ref(db('ana'), S + '/plan'), plan('ana', { k: 'otra' })));
+    await assertSucceeds(set(ref(db('ana'), S + '/plan'), plan('ana')));
+    await assertFails(set(ref(db('luis'), S + '/plan'), plan('luis'))); // ni dos planes a la vez
+  });
 });

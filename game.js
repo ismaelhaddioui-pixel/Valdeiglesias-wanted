@@ -2773,6 +2773,7 @@ const CHAT = ['JAJAJAJA', '¡Saludos desde el pantano!', 'qué pasa {n}!!', 'est
 function openPhone() { if (document.pointerLockElement) document.exitPointerLock(); $('phone').classList.add('on'); document.body.classList.add('phoneon'); phoneApp('home'); }
 function closePhone() { $('phone').classList.remove('on', 'live'); document.body.classList.remove('phoneon'); phone.live = null; }
 function phoneApp(a) {
+  if (window.__next?.movil?.va(a)) return; // aplicaciones nuevas del móvil
   phone.app = a; phone.live = a === 'live' ? phone.live : null; $('phone').classList.toggle('live', a === 'live');
   for (const id of ['phHome', 'phZamb', 'phLive', 'phJaki', 'phCurro', 'phCole', 'phRadio']) $(id).style.display = 'none';
   $({ home: 'phHome', zamb: 'phZamb', live: 'phLive', jaki: 'phJaki', curro: 'phCurro', cole: 'phCole', radio: 'phRadio' }[a]).style.display = 'flex';
@@ -4159,6 +4160,9 @@ const CARSHOP = [
   { id: 'bokaroo', n: 'Bokaroo 4x4', price: 8900, color: '#c9a227', v: 'civil', nx: 'bokaroo', acc: 13, max: 36, soloNx: 1 },
   { id: 'eugene', n: 'Eugene MK6', price: 11500, color: '#4b5b3a', v: 'civil', nx: 'eugene', acc: 13.5, max: 38, soloNx: 1 },
   { id: 'lifted', n: 'Lifted 85', price: 14000, color: '#a33b1f', v: 'civil', nx: 'lifted', acc: 14, max: 40, soloNx: 1 },
+  { id: 'padel', n: 'Pádel GTR', price: 13500, color: '#b8140f', v: 'civil', nx: 'padel', acc: 15, max: 47, soloNx: 1 },
+  { id: 'pleya', n: 'Pléyade STR', price: 22500, color: '#13409f', v: 'civil', nx: 'pleya', acc: 17.5, max: 50, soloNx: 1 },
+  { id: 'horiz', n: 'Horizonte R4', price: 39000, color: '#1469d6', v: 'civil', nx: 'horiz', acc: 18.2, max: 57, soloNx: 1 },
   { id: 'saba', n: 'Saba V12', price: 48000, color: '#ff4a12', v: 'civil', nx: 'saba', acc: 19, max: 61, soloNx: 1 },
 ];
 const propMk = {}, ownedCars = {};
@@ -6590,6 +6594,7 @@ function drawRadar() {
   if (jaki && player.car !== jaki) B(jaki.x, jaki.z, '#3cff6a', 6);
   for (const c of cars) if (c.police) B(c.x, c.z, (performance.now() / 250 | 0) % 2 ? '#2b6bff' : '#ff3030', 5);
   for (const b of brawlers) if (b.st !== 'down') B(b.x, b.z, '#ff3030', 3);
+  for (const p of window.__next?.salas?.puntos ?? []) B(p.x, p.z, '#35d0ff', 6); // los amigos de tu sala
   rg.restore();
   rg.save(); rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
   rg.fillStyle = '#fff'; rg.strokeStyle = '#000'; rg.lineWidth = 2; rg.beginPath(); rg.moveTo(0, -12); rg.lineTo(8, 9); rg.lineTo(0, 4); rg.lineTo(-8, 9); rg.closePath(); rg.fill(); rg.stroke();
@@ -7303,7 +7308,7 @@ function betterTextures() {
 let CLOUD = null, cloudT = 0, cloudDirty = false, cloudBusy = false;
 function applySave(sv) {
   S.money = sv.money || 0; S.done = sv.done || {}; if (sv.hq !== undefined) S.hq = sv.hq;
-  for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party', 'valde', 'petTrophy', 'samuInv', 'bets', 'okupa', 'okupaDay']) if (sv[k] !== undefined) S[k] = sv[k];
+  for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party', 'valde', 'petTrophy', 'samuInv', 'bets', 'okupa', 'okupaDay', 'nx']) if (sv[k] !== undefined) S[k] = sv[k];
   try { localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { }
   updMoney(); updWeapHUD();
 }
@@ -7322,13 +7327,14 @@ async function cloudPush() {
   cloudBusy = false;
 }
 function hookSave() {
-  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); sv.ts = Date.now(); sv.valde = S.valde; sv.petTrophy = S.petTrophy; sv.samuInv = S.samuInv; sv.bets = S.bets; sv.okupa = S.okupa; sv.okupaDay = S.okupaDay; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } cloudDirty = true; };
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); sv.ts = Date.now(); sv.valde = S.valde; sv.petTrophy = S.petTrophy; sv.samuInv = S.samuInv; sv.bets = S.bets; sv.okupa = S.okupa; sv.okupaDay = S.okupaDay; if (S.nx) sv.nx = S.nx; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } cloudDirty = true; };
   addEventListener('visibilitychange', () => { if (document.hidden) { save(); cloudPush(); } });
   cloudInit();
 }
 
 // ---------- arranque y bucle ----------
 function buildBlock17() {
+  try { const n = JSON.parse(localStorage.getItem('valdeiglesias') || '{}').nx; if (n) S.nx = n; } catch (e) { } // nivel, casas y móvil de Next
   hookCombat(); hookExplosions(); hookDeath(); wireInv17(); buildRealPlaces(); buildDealerHouses(); buildIgli(); buildLasVegas(); buildVegasInterior(); buildHaciendaInterior(); buildQuevedo(); buildSports2(); betterTextures(); hookSave();
   wrapDoorHours();
   if (window.__game) Object.assign(window.__game, { exitRoom: () => exitRoom(), openWheel, damageCar, quevedoToday, applySave, SPORT, get CLOUD() { return CLOUD; } });
@@ -10029,7 +10035,7 @@ function buildBlock31() {
   document.addEventListener('visibilitychange', () => { if (!ONL.on) return; if (document.hidden) onlBye(); else { ONL.full = true; onlSend(true); } });
   // al cerrar sesión se sale del online
   const oOut = accLogout; accLogout = (...a) => { if (ONL.on) onlSet(false); return oOut(...a); };
-  if (window.__game) Object.assign(window.__game, { ONL, onlSet });
+  if (window.__game) Object.assign(window.__game, { ONL, onlSet, sleepTo, get emisoras() { return RADIOS37; }, get miMusica() { return myTracks; }, nube: { get uid() { return ACC.uid; }, get user() { return ACC.user; }, get rt() { return ACC.rt; }, accToken, onlURL, openAcc, caduca: () => { ACC.exp = 0; } } }); // lo que usa Next para las salas y las casas
   onlStatus();
   if (localStorage.getItem('vw_online') === '1' && ACC.rt) onlSet(true);
 }
