@@ -57,3 +57,23 @@ Orden: primero se cierra la tanda A, después la B. Marcar `[x]` solo con la pru
 - [ ] Cochazos aparcados allí (tipo Lamborghini, Ferrari, clase G), que se pueden robar
 - [ ] Taller ilegal de tuneo: suena más, pero la policía te reconoce por el coche tuneado
 - [ ] Equipos de sonido con graves para el coche
+
+## Tanda E (mensaje del 25-12-2026, a mitad de la tanda D)
+
+- [ ] Chat de voz para jugar con los amigos.
+- [ ] Misiones en grupo divertidas: ir juntos en el mismo coche, uno conduce y otro dispara, ir a una zona, recoger algo.
+- [ ] Una grúa con la que construir edificios y personalizarlos; comprar en zonas y especular.
+- [ ] Provocar un incendio, controlarlo y comprar el terreno para hacerse una casa; los vecinos te odian y te pegan.
+- [ ] Zonas de tiroteo y airsoft para competir por equipos.
+- [ ] En grupo: derrapes con puntos, campo a través, cazar y pescar.
+- [ ] Personajes femeninos y poder elegir y cambiar de personaje.
+- [ ] Mapa mejor y más fácil de seleccionar.
+
+## Tanda F (segundo mensaje del 25-12-2026, a mitad de la tanda D)
+
+- [ ] Canto el Guarro: una lanzadera que te dispara como un cohete humano hacia donde quieras.
+- [ ] La estación de la NASA de Robledo de Chavela, pasado Pelayos, con sus antenas parabólicas y un transbordador o cohete tipo Soyuz que despega.
+- [ ] Varios tipos de avioneta, además del helicóptero y el caza.
+- [ ] Diálogos con personajes ilustrados o caricaturizados.
+- [ ] Repartos entre sitios y trabajos para las bandas, con humor siempre.
+- [ ] Comprobar que por las calles se conduce bien en todas partes.
