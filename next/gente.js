@@ -50,6 +50,12 @@ export function creaGente(g, op, img) {
   }
   // devuelve el cuerpo de siempre: el juego lo vuelve a montar solo
   function desviste(gr) { const sk = gr.userData.sk; gr.remove(sk.root); sk.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); sk.root = null; sk.on = false; sk.clips = null; hechos.delete(gr); }
+  // de lejos no se distinguen pestañas ni gafas, y más allá ni la persona: cada pieza que se quita es una orden de dibujo menos
+  function lejania(gr, cam) {
+    const sk = gr.userData.sk; if (!sk.root || gr === g.player.g || g.cine) { if (sk.nxL) { sk.nxL = 0; sk.root?.traverse((o) => { if (o.isSkinnedMesh) { o.layers.mask = 1; o.castShadow = true; } }); } return; }
+    const e = gr.matrixWorld.elements, d = Math.hypot(e[12] - cam.position.x, e[14] - cam.position.z) / (op.vista ?? 1), lim = { bajo: 85, medio: 130, alto: 210 }[op.nivel], n = d > lim ? 3 : d > 32 ? 2 : d > 13 ? 1 : 0; if (n === sk.nxL && sk.nxR === sk.root) return; sk.nxL = n; sk.nxR = sk.root;
+    sk.root.traverse((o) => { if (o.isSkinnedMesh) { o.layers.mask = n === 3 || (n && /opacity|glasses|lash/i.test(o.name)) ? 0 : 1; o.castShadow = n < 2; } });
+  }
   const quiere = (gr) => op.vecinos && (op.heroe || gr !== g.player.g);
   function viste(gr) {
     const ud = gr.userData, sk = ud.sk, n = gr === g.player.g || ud.heroe ? HEROE : elige(ud), m = modelo(n); if (!m) return;
@@ -66,7 +72,7 @@ export function creaGente(g, op, img) {
       if (!clips || (t -= dt) > 0) return; t = .15;
       let n = 0;
       // cada persona cuelga de la escena (o de un coche); se viste solo a las que están cerca y de pocas en pocas
-      const mira = (o) => { if (n > 3) return; const sk = o.userData.sk; if (sk) { const suyo = !!sk.root && hechos.get(o) === sk.root; if (suyo && !quiere(o)) desviste(o); else if (sk.on && !suyo && o.userData.look && quiere(o)) { viste(o); n++; } return; } if (o.isGroup || o.userData.conGente) for (const c of o.children) mira(c); };
+      const mira = (o) => { const sk = o.userData.sk; if (sk) { lejania(o, cam); if (n > 3) return; const suyo = !!sk.root && hechos.get(o) === sk.root; if (suyo && !quiere(o)) desviste(o); else if (sk.on && !suyo && o.userData.look && quiere(o)) { viste(o); n++; } return; } if (o.isGroup || o.userData.conGente) for (const c of o.children) mira(c); };
       for (const o of g.scene.children) if (o.visible && (o.isGroup || o.children.length)) mira(o);
     },
   };

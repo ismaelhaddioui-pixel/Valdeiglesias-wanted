@@ -21,7 +21,12 @@ Misiones, partida guardada y controles son los de siempre. **O** abre los ajuste
 | `tejados.js`, `foto.js` | Tejado a dos aguas con alero, hastial y chimenea en las casas del Catastro que en la ortofoto son de teja |
 | `detalle.js` | Bordillos, farolas de forja, bancos, papeleras, macetas, bolardos, bajantes, cables, contadores y antenas, solo cerca de la cámara |
 | `tijera.js` | Reparte las mallas enormes en cuadros y pinta solo los que se ven |
-| `ritmo.js` | En el móvil, resolución que sube o baja sola |
+| `poda.js` | Deja de dibujar lo que ocuparía menos de unos píxeles (de 1.786 mallas a la vista, unas 950) |
+| `ritmo.js` | Resolución y distancia de dibujado que bajan o suben solas, en móvil y en ordenador |
+| `suelo.js` | Altura del suelo que se ve, para que nadie tenga los pies enterrados |
+| `ajuar.js`, `vida.js` | Terrazas en la puerta de los bares, banderines, ropa tendida, geranios, motos; clientes, corrillos, gente al teléfono, palomas, golondrinas y hojas |
+| `sonido.js` | Ambiente según hora y sitio, campanadas, pasos, motor con seis marchas, coches que pasan y música suave al andar |
+| `hud.js` | Iconos translúcidos en los botones y datos que solo salen cuando cambian |
 | `interfaz.css` | Portada y avisos en pantallas pequeñas |
 
 Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/gente/*.glb` `scripts/next-texturas.py` y `scripts/next-horizonte.py`.
@@ -45,6 +50,14 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Rehacer recursos:** `node scripts/next-coches.mjs <carpeta de glb>` y `node scripts/next-clips.mjs <ual1.glb> <ual2.glb>`.
 - **Datos históricos:** <https://www.visitmadrid.es/en/where-to-go/towns-of-madrid/san-martin-valdeiglesias> · <https://www.comunidad.madrid/patrimonio-cultural/monasterio-santa-maria-real-valdeiglesias>
 - **Sin hacer:** policía, camiones y motos siguen con su modelo de siempre; los conductores solo se ven dentro del coche en ordenador; las carreras no se han jugado enteras con mando o teclado, solo recorridas por una prueba automática.
+
+## Fluidez, conducción, sonido, calle e interfaz (25-12, segunda tanda)
+- **Fluidez.** Órdenes de dibujo por fotograma (plaza, Corredera, casco): móvil 457–818 → 315–443; ordenador en medio 622–927, frente a 948–1.448 en alto antes. JS por fotograma en móvil conduciendo 5,9 → 3,7 ms. En ordenador se empieza en «medio». Sin tarjeta gráfica real aquí: los FPS de un equipo concreto siguen por medir.
+- **Cámara lenta.** Con menos de 20 FPS el juego iba más despacio que el reloj; ahora reparte el tiempo que falta.
+- **Conducción** (`conduce` en `fisica.js`): giro limitado por agarre, sin inercia de hielo, derrape solo con el freno de mano. Medido: deportivo 0-100 en 4,1 s, turismo 0-50 en 4,1 s, frenada 100-0 en 22 m. Se apaga en Ajustes › Conducción de Next.
+- **Sonido.** Tres interruptores en los ajustes: ambiente y motores, música al pasear, radio al subir al coche. Si apagas la radio, no vuelve sola. Todo obedece al botón Sonido.
+- **Calle.** 39 terrazas, 497 sillas y 47 corrillos colocados junto a locales que ya estaban en el juego. Se ocupan según la hora y la lluvia. El sitio exacto de cada mesa y los banderines son inventados.
+- **Interfaz.** Vida y hambre bajo el minimapa; dinero, calle, arma y reputación salen al cambiar. En ordenador la fila de botones aparece al mover el ratón suelto.
 
 ## El móvil
 - Nivel «bajo»: un solo pase de imagen, texturas `-m` de 512 y nada de `backdrop-filter`.

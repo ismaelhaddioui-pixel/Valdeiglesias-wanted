@@ -1,6 +1,6 @@
 // Coches con peso: la carrocería se inclina sobre la suspensión, el coche arrastra inercia y la chapa se abolla.
 // No cambia las cuentas del juego: antes de pintar se inclina la malla y después se deja como estaba.
-import { muelle, limita, inercia } from './fisica.js';
+import { muelle, limita } from './fisica.js';
 
 const T = window.THREE;
 
@@ -40,17 +40,12 @@ export function creaCoches(g, op) {
         // el juego lo ha puesto en otro sitio: la suspensión empieza de cero
         if (Math.hypot(car.x - e.x, car.z - e.z) > 4) { e.r.x = e.r.v = e.p.x = e.p.v = e.h.x = e.h.v = e.al = e.af = e.vy = 0; e.vx = car.vx; e.vz = car.vz; e.y = m.position.y; }
         e.x = car.x; e.z = car.z;
-        const mio = g.player.car === car;
         const dvx = car.vx - e.vx, dvz = car.vz - e.vz, dv = Math.hypot(dvx, dvz), f0 = Math.sin(car.yaw), f1 = Math.cos(car.yaw);
         const lejos = Math.hypot(car.x - cam.position.x, car.z - cam.position.z) > 90;
         // golpe: la velocidad cambia mucho más de lo que puede frenar un coche
         if (op.abolladuras && !lejos && dv > 5 + 30 * dt && dv < 60 && car.hp < e.hp) abolla(car, e, (dvx * f1 - dvz * f0) / -dv, (dvx * f0 + dvz * f1) / -dv, dv);
         if (e.geo && ((car.hp >= 100 && e.hp < 100) || m.geometry !== e.geo)) { if (m.geometry === e.geo) m.geometry = e.orig; e.geo.dispose(); e.geo = null; } // taller, o el juego le ha cambiado el modelo
         e.hp = car.hp;
-        if (mio && op.peso && !car.bike && !car.isTruck && !g.S.inside) {
-          const v = inercia({ x: e.vx, z: e.vz }, { x: car.vx, z: car.vz }, car.yaw, (g.S.rain ? 4.2 : 7.5) * (window.__next?.taller?.agarre(car) ?? 1), dt);
-          if (v) { car.vx = v.x; car.vz = v.z; }
-        }
         const ax = limita((car.vx - e.vx) / dt, -22, 22), az = limita((car.vz - e.vz) / dt, -22, 22); e.vx = car.vx; e.vz = car.vz;
         if (!op.peso || lejos || car.bike || !m.visible) continue;
         const s = 1 - Math.exp(-12 * dt); e.al += (-ax * f1 + az * f0 - e.al) * s; e.af += (ax * f0 + az * f1 - e.af) * s;

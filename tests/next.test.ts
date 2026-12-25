@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error módulo de JavaScript sin tipos: lo usa el navegador tal cual
-import { P, creaCuerpo, inercia, muelle, mueveCuerpo } from '../next/fisica.js';
+import { P, conduce, creaCuerpo, inercia, muelle, mueveCuerpo } from '../next/fisica.js';
 
 // @ts-expect-error módulo de JavaScript sin tipos
-import { creaRitmo, ESCALAS } from '../next/ritmo.js';
+import { creaRitmo, ESCALAS, VISTAS } from '../next/ritmo.js';
 
 const DE_PIE = [[0, 0.95, 0], [0, 1.35, 0], [0, 1.65, 0], [0.25, 1.15, 0], [0.27, 0.9, 0], [-0.25, 1.15, 0], [-0.27, 0.9, 0], [0.1, 0.5, 0], [0.1, 0.08, 0], [-0.1, 0.5, 0], [-0.1, 0.08, 0], [0.19, 1.42, 0], [-0.19, 1.42, 0], [0.1, 0.92, 0], [-0.1, 0.92, 0]];
 const largo = (p: number[][], a: number, b: number) => Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1], p[a][2] - p[b][2]);
@@ -35,6 +35,24 @@ describe('física de Next', () => {
   });
 });
 
+describe('conducción de Next', () => {
+  const coche = (v = 0) => ({ x: 0, z: 0, vx: 0, vz: v, yaw: 0, steer: 0, slope: 0, fw: v }), base = { gas: 0, giro: 0, mano: false, acc: 9, max: 42, agarre: 1, peso: 1 };
+  const corre = (c: ReturnType<typeof coche>, m: Partial<typeof base>, t: number, dt = 1 / 60) => { for (let i = 0; i < t / dt - 1e-6; i++) conduce(c, { ...base, ...m }, dt); return c; };
+  const lado = (c: ReturnType<typeof coche>) => Math.abs(-c.vx * Math.cos(c.yaw) + c.vz * Math.sin(c.yaw));
+  it('un turismo llega a 100 km/h en un tiempo creíble y uno preparado antes', () => {
+    const t = (acc: number, max: number) => { const c = coche(); let s = 0; while (c.fw < 27.8 && s < 30) { conduce(c, { ...base, gas: 1, acc, max }, 1 / 60); s += 1 / 60; } return s; };
+    expect(t(9, 42)).toBeGreaterThan(5); expect(t(9, 42)).toBeLessThan(10); expect(t(24, 80)).toBeLessThan(4);
+  });
+  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(.95); expect(c.yaw).toBeLessThan(1.5); });
+  it('a más velocidad la curva se abre, sin trompo ni hielo', () => {
+    const lento = corre(coche(8), { giro: 1, gas: .3 }, 1), rapido = corre(coche(30), { giro: 1, gas: .3 }, 1); expect(rapido.yaw).toBeLessThan(lento.yaw * .55); expect(lado(rapido)).toBeLessThan(2.5);
+    corre(rapido, { gas: .3 }, .6); expect(lado(rapido)).toBeLessThan(.25); expect(Math.abs((rapido as { gir?: number }).gir ?? 0)).toBeLessThan(.05); // al soltar el volante sale recto
+  });
+  it('el freno de mano hace derrapar y luego se recupera', () => { const c = corre(coche(18), { giro: 1, mano: true }, .7); expect(lado(c)).toBeGreaterThan(3); corre(c, { gas: .5 }, 1.6); expect(lado(c)).toBeLessThan(.6); });
+  it('frena de 100 km/h en menos de 35 m y no se va hacia atrás solo', () => { const c = corre(coche(27.8), { gas: -1 }, 1.7); expect(c.z).toBeLessThan(35); const p = corre(coche(3), {}, 20); expect(p.fw).toBe(0); });
+  it('girar nunca da velocidad', () => { const c = corre(coche(25), { giro: 1 }, 2); expect(Math.hypot(c.vx, c.vz)).toBeLessThan(25); });
+});
+
 describe('recursos de Next', () => {
   const lista = JSON.parse(readFileSync('next/gente/lista.json', 'utf8')) as Record<string, string>, colores = JSON.parse(readFileSync('next/gente/colores.json', 'utf8')) as Record<string, string[]>;
   it('cada vecino tiene modelo, texturas y colores', () => {
@@ -57,12 +75,13 @@ describe('recursos de Next', () => {
 
 describe('Next en el móvil', () => {
   const corre = (r: { mide: (ms: number) => boolean }, ms: () => number, seg: number) => { for (let t = 0; t < seg * 1000; t += ms()) r.mide(ms()); };
-  it('sube la resolución si va sobrado', () => { const r = creaRitmo(2, 4); corre(r, () => 16.6, 30); expect(r.i).toBe(4); });
-  it('baja si no llega y se queda donde va bien', () => {
-    const r = creaRitmo(2, 4); corre(r, () => 14 + ESCALAS[r.i] ** 2 * 14, 60); expect(r.i).toBeLessThan(2); expect(r.fijo).toBe(false);
+  it('sube la resolución si va sobrado', () => { const r = creaRitmo(4, 6); corre(r, () => 16.6, 60); expect(r.i).toBe(6); });
+  it('baja la resolución si no llega y se queda donde va bien', () => {
+    const r = creaRitmo(4, 6); corre(r, () => 9 + ESCALAS[r.i] ** 2 * 14, 60); expect(r.i).toBeLessThan(4); expect(r.vista).toBe(0); expect(r.fijo).toBe(false);
   });
-  it('si bajar no arregla nada, vuelve a la de partida y no la toca más', () => { const r = creaRitmo(2, 4); corre(r, () => 33.3, 40); expect(r.i).toBe(2); expect(r.fijo).toBe(true); });
-  it('ignora los parones sueltos', () => { const r = creaRitmo(2, 4); for (let i = 0; i < 50; i++) r.mide(900); expect(r.i).toBe(2); });
+  it('si el límite es cuánto se dibuja, devuelve la nitidez y acorta la vista', () => { const r = creaRitmo(4, 6); corre(r, () => 8 + VISTAS[r.vista] * 18, 60); expect(r.vista).toBeGreaterThan(0); expect(r.i).toBeGreaterThanOrEqual(3); });
+  it('si nada lo arregla, se queda nítido y no toca más', () => { const r = creaRitmo(4, 6); corre(r, () => 33.3, 60); expect(r.i).toBe(4); expect(r.fijo).toBe(true); });
+  it('ignora los parones sueltos', () => { const r = creaRitmo(4, 6); for (let i = 0; i < 50; i++) r.mide(900); expect(r.i).toBe(4); });
 
   it('repartir una malla en cuadros no pierde ni repite triángulos', async () => {
     (globalThis as { window?: unknown }).window ??= globalThis;
@@ -129,5 +148,42 @@ describe('coches, taller, peleas y carreras de Next', async () => {
     for (let i = 1; i < r.length; i++) expect(Math.hypot(r[i].x - r[i - 1].x, r[i].z - r[i - 1].z)).toBeLessThan(4.01);
     expect(Math.hypot(r.at(-1).x - 200, r.at(-1).z - 200)).toBeLessThan(5); expect(v[2]).toBeGreaterThan(30); expect(v[curva]).toBeLessThan(15);
     for (let i = 1; i <= curva; i++) expect(v[i - 1] ** 2 - v[i] ** 2).toBeLessThan(2 * 7.1 * 4); expect(CIRCUITOS).toHaveLength(3);
+  });
+});
+
+// @ts-expect-error módulo de JavaScript sin tipos
+import { seVe } from '../next/poda.js';
+// @ts-expect-error módulo de JavaScript sin tipos
+import { MARCHAS, caja } from '../next/sonido.js';
+// @ts-expect-error módulo de JavaScript sin tipos
+import { creaSuelo } from '../next/suelo.js';
+// @ts-expect-error módulo de JavaScript sin tipos
+import { dibujo } from '../next/hud.js';
+
+describe('rendimiento, sonido y calle', () => {
+  it('lo pequeño se deja de dibujar a lo lejos y no parpadea en el límite', () => {
+    expect(seVe(10, 1, 85, true)).toBe(true); expect(seVe(400, 1, 85, true)).toBe(false); expect(seVe(400, 30, 85, true)).toBe(true);
+    let d = 1; while (seVe(d, 1, 85, true)) d += .5; expect(seVe(d - 1, 1, 85, false)).toBe(false); // una vez oculto hay que acercarse más para que vuelva
+  });
+  it('la caja sube todas las marchas acelerando, las baja al frenar y nunca se pasa de vueltas', () => {
+    const e: { m?: number } = {}, max = 50; let cambios = 0, antes = 0, r = 0;
+    for (let v = 0; v < max; v += .05) { r = caja(e, v, max, 1, 1 / 60); expect(r).toBeLessThan(6700); expect(r).toBeGreaterThan(800); if (e.m !== antes) { cambios++; antes = e.m!; } }
+    expect(e.m).toBe(MARCHAS.length - 1); expect(cambios).toBe(MARCHAS.length - 1);
+    for (let i = 0; i < 300; i++) r = caja(e, 0, max, 0, 1 / 60); expect(e.m).toBe(0); expect(r).toBeLessThan(1000);
+  });
+  it('a velocidad constante la caja no duda entre dos marchas', () => {
+    for (let v = 1; v < 50; v += 1.7) { const e: { m?: number } = {}; for (let i = 0; i < 400; i++) caja(e, v, 50, .6, 1 / 60); const m = e.m; for (let i = 0; i < 200; i++) { caja(e, v, 50, .6, 1 / 60); expect(e.m).toBe(m); } }
+  });
+  it('el suelo dibujado se lee de los triángulos, y fuera de la calle no levanta nada', () => {
+    const G = { attributes: { position: { array: new Float32Array([0, 1.3, 0, 20, 1.3, 0, 0, 1.3, 20]) } } }, f = creaSuelo([{ geometry: G }, null], () => 1, 0, 0);
+    expect(f(4, 4)).toBeCloseTo(.3, 4); expect(f(15, 15)).toBe(0); expect(f(-300, 8)).toBe(0); expect(f.triangulos).toBe(1);
+  });
+  it('cada botón tiene su dibujo y lo desconocido no se queda vacío', () => {
+    expect(dibujo('SALTAR')).toBe('salta'); expect(dibujo(' frenomano ')).toBe('mano'); expect(dibujo('COLUMPIO')).toBe('usa'); expect(dibujo('')).toBe('usa');
+  });
+  it('los sonidos que se piden existen y pesan poco', () => {
+    const src = readFileSync('next/sonido.js', 'utf8'), n = [...src.matchAll(/(?:CORTOS|AMBIENTE) = \[([^\]]+)\]/g)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((q) => q[1]));
+    expect(n.length).toBeGreaterThan(20); let kb = 0; for (const k of n) { const f = `next/sonido/${k}.mp3`; expect(existsSync(f), f).toBe(true); kb += readFileSync(f).length / 1024; } expect(kb).toBeLessThan(2000);
+    for (const k of ['paseo1', 'paseo2']) expect(existsSync(`next/sonido/${k}.mp3`)).toBe(true);
   });
 });

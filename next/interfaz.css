@@ -99,3 +99,60 @@ body.pelea #hud,body.pelea #ctl,body.pelea #menu{display:none!important}
 body.touch #nxCa{bottom:auto;top:22%}#nxCu{position:fixed;z-index:6;left:0;right:0;top:30%;text-align:center;font:400 clamp(80px,18vw,170px)/1 Anton,Impact,sans-serif;color:#ff5a2b;text-shadow:0 4px 18px #000a;pointer-events:none}
 #nxPe.sin .t{top:34%}
 @media (hover:hover) and (pointer:fine){#nxPe .bo{grid-template-columns:repeat(4,78px)}#nxPe .bo button{min-height:48px;font-size:17px}}
+
+/* ---------- la partida, limpia: iconos translúcidos y datos solo cuando hacen falta (next/hud.js) ---------- */
+body.nxh{--i:none;--so:drop-shadow(0 1px 2px rgba(0,0,0,.75))}
+body.nxh .nxi{font-size:0!important}body.nxh .nxi>*{display:none}
+body.nxh .nxi::before{content:"";display:block;width:46%;height:46%;min-width:22px;min-height:22px;margin:auto;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+body.nxh .cb,body.nxh .pd,body.nxh #dpad button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.13)!important;border:1.5px solid rgba(255,255,255,.42)!important;color:#fff!important;box-shadow:0 0 14px rgba(0,0,0,.22)!important;filter:none!important;text-shadow:0 1px 3px #000c;transition:background .1s,opacity .2s,transform .1s}
+body.nxh .cb:active,body.nxh .cb.on,body.nxh .pd:active,body.nxh .pd.on,body.nxh #dpad button:active{background:rgba(255,255,255,.5)!important;transform:scale(.95)}
+body.nxh .cb.dim{opacity:0;pointer-events:none}
+body.nxh #bAct.rot{font:700 12px/1 "Barlow Condensed",sans-serif!important;flex-direction:column;gap:3px;letter-spacing:.01em}body.nxh #bAct.rot::before{width:20px;height:20px;min-height:20px;flex:none;margin:0}
+body.nxh #bNitro{display:none!important;background:linear-gradient(0deg,rgba(70,160,255,.62) var(--q,100%),rgba(255,255,255,.13) var(--q,100%))!important}body.nxh.incar.nitro #bNitro{display:flex!important}
+body.nxh .pd{border-radius:18px!important;width:74px!important;height:78px!important}body.nxh #bGas{height:112px!important}body.nxh .pd.nxi::before{width:34px;height:34px}
+body.nxh #knob{border:1.5px solid rgba(255,255,255,.4)!important;background:rgba(255,255,255,.08)!important}body.nxh #knob i{background:rgba(255,255,255,.55)!important}
+
+body.nxh #radarw{opacity:.94}
+body.nxh #radar{border:0!important;border-radius:9px!important;box-shadow:0 2px 10px rgba(0,0,0,.4)!important;opacity:.88}
+#nxV{display:flex;gap:4px;margin-top:5px;width:252px}#nxV #hp,#nxV #hun48{box-sizing:border-box;flex:1 1 0;width:auto!important;min-width:0;height:6px!important;margin:0!important;border:0!important;border-radius:3px!important;background:rgba(0,0,0,.5)!important;overflow:hidden}#nxV #hp{flex-grow:1.6}
+#nxV #hp i{background:#7fd08a!important}body.floja #nxV #hp i{background:#ff5b4a!important}
+body.nxh #street,body.nxh #place{opacity:0;transition:opacity .5s}body.ve-calle #street,body.ve-calle #place{opacity:1}
+body.nxh #mis:not(:empty){background:none!important;padding:0!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
+body.nxh #mis .t,body.nxh #mis .st{max-height:40px;overflow:hidden;transition:max-height .4s,opacity .4s;color:#ffd9a0!important}body.nxh:not(.ve-mision) #mis .t,body.nxh:not(.ve-mision) #mis .st{max-height:0;opacity:0;margin:0!important}
+body.nxh #gang,body.nxh #weap,body.nxh:not(.busca) #stars{display:none!important}body.nxh.ve-fama #gang{display:block!important}body.nxh.ve-arma #weap{display:flex!important}
+body.nxh #money{opacity:0;transition:opacity .4s}body.nxh.ve-dinero #money{opacity:1}
+body.nxh #clock{background:none!important;border:0!important;padding:0!important;text-shadow:0 1px 3px #000}body.nxh #clock .ico{display:none}
+body.nxh #weap{background:none!important;border:0!important;padding:0!important;filter:var(--so)}body.nxh #weap span{display:none}body.nxh #weap .ico{width:30px;height:30px}
+body.nxh #cons{background:none!important;border:0!important}
+body.nxh.menuopen #top>*,body.nxh.phoneon #top>*{opacity:1!important}
+body.nxh #hint,body.nxh #prompt{background:rgba(12,11,16,.5)!important;border:0!important;border-radius:8px!important;box-shadow:none!important;padding:5px 14px!important}
+body.nxh #speed{filter:var(--so)}
+#fuel36{left:auto!important;right:18px!important;bottom:12px!important;background:none!important;padding:0!important;width:120px;min-width:0!important;font-size:0!important;filter:var(--so)}#fuel36>div{margin:0!important}body:not(.reserva) #fuel36>div>div{background:#e9e4da!important}
+body.menuopen #btns,body.menuopen #pedals,body.menuopen #dpad,body.cine #fuel36,body.menuopen #fuel36,body.taller #fuel36,body.pelea #fuel36,body.phoneon #fuel36{visibility:hidden}
+
+/* ordenador: la fila de botones son iconos y solo sale al mover el ratón suelto */
+body.nxh:not(.touch) #menu{gap:4px;opacity:0;pointer-events:none;transition:opacity .3s}body.nxh:not(.touch).raton #menu,body.nxh:not(.touch) #menu:focus-within,body.nxh:not(.touch) #menu:hover{opacity:1;pointer-events:auto}
+body.nxh #menu .mMain{background:rgba(12,11,16,.42)!important;border:0!important;box-shadow:none!important;border-radius:10px!important}body.nxh:not(.touch) #menu .mMain:is(:hover,:focus-visible){background:#fff!important;color:#17151c!important}
+body.nxh:not(.touch) #speed{bottom:26px}
+
+/* móvil */
+body.nxh.touch #radarw{top:max(12px,env(safe-area-inset-top))!important;left:max(12px,env(safe-area-inset-left))!important;flex-direction:column!important}
+body.nxh.touch #radar{order:1}body.nxh.touch #nxV{order:2;width:112px}body.nxh.touch #street{order:3;margin-top:5px!important}body.nxh.touch #place{order:4;margin:1px 0 0!important}
+body.nxh.touch #menu{left:auto!important;right:max(8px,env(safe-area-inset-right))!important;top:max(8px,env(safe-area-inset-top))!important}
+body.nxh.touch #menu #mTog{width:44px;height:44px;margin-left:auto;background:none!important;border:0!important;filter:var(--so);color:#fff!important}
+body.nxh.touch.menuopen #menu #mTog{justify-self:end}
+body.nxh.touch #top{right:calc(max(12px,env(safe-area-inset-right)) + 48px)!important;top:max(14px,env(safe-area-inset-top))!important;gap:3px}
+body.nxh.touch #money{font-size:21px!important;order:2}body.nxh.touch #clock{font-size:15px!important;order:1;line-height:1.6;opacity:.9}body.nxh.touch #stars{order:3}body.nxh.touch #weap{order:4}
+body.nxh.touch #mis:not(:empty){left:calc(max(12px,env(safe-area-inset-left)) + 126px)!important;top:max(14px,env(safe-area-inset-top))!important;max-width:min(38vw,300px)!important}
+body.nxh.touch #speed{font-size:30px!important;top:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);bottom:max(16px,calc(env(safe-area-inset-bottom) + 10px))!important}body.nxh.touch #speed small{font-size:12px!important;margin-left:4px}
+body.nxh.touch #fuel36{left:50%!important;right:auto!important;transform:translateX(-50%);width:84px;bottom:max(9px,calc(env(safe-area-inset-bottom) + 4px))!important}
+body.nxh.touch #btns{grid-template-columns:repeat(2,64px);gap:12px}body.nxh.touch:not(.incar) #btns .cb{width:64px;height:64px}
+body.nxh.touch.incar:not(.drvjoy) #btns{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 124px)!important;grid-template-columns:repeat(4,46px)!important;gap:9px!important}body.nxh.touch.incar:not(.drvjoy) #btns .cb{width:46px!important;height:46px!important}
+@media (orientation:portrait){
+  body.nxh.touch #mis:not(:empty){left:max(12px,env(safe-area-inset-left))!important;top:calc(max(12px,env(safe-area-inset-top)) + 128px)!important;max-width:66vw!important}
+  body.nxh.touch.incar #speed{bottom:calc(env(safe-area-inset-bottom) + 206px)!important}body.nxh.touch #fuel36{bottom:calc(env(safe-area-inset-bottom) + 198px)!important}
+}
+@media (prefers-reduced-motion:reduce){body.nxh .cb,body.nxh .pd,body.nxh #mis .t,body.nxh #mis .st{transition:none}}
+body.nxh.touch.menuopen #top,body.nxh.touch.menuopen #mis{visibility:hidden}
+body.nxh #radioTxt{background:rgba(12,11,16,.5)!important;border:0!important;box-shadow:none!important}
+@media (orientation:landscape){body.nxh.touch #radioTxt{top:max(14px,env(safe-area-inset-top))!important;bottom:auto!important;max-width:32vw!important;font-size:14px!important}body.nxh.touch.incar #mis:not(:empty){max-width:26vw!important}}

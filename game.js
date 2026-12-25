@@ -731,7 +731,7 @@ function buildWorld(data) {
       for (let l = -s.w / 2 + .6; l < s.w / 2 - .4; l += 1) strip(GL, s, .25, .35, C_LINE, t0, t0 + 2, 2, l);
     }
   }
-  addMesh(GW, matWalk, false); addMesh(GA, matGround, false); addMesh(GP, matSetts, false); addMesh(GL, matPaint, false);
+  scene.userData.suelo = [addMesh(GW, matWalk, false), addMesh(GA, matGround, false), addMesh(GP, matSetts, false)]; addMesh(GL, matPaint, false);
 
   // --- zonas especiales ---
   const GG = new GB(), GZ = new GB(), GSa = new GB(); GZ.us = 1.8; GG.us = 3;
@@ -748,7 +748,7 @@ function buildWorld(data) {
   const plazaReal = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
   patch(GZ, plazaReal.x, plazaReal.z, 24, .34, WHITE, 24);
   zones.push({ x: plazaReal.x, z: plazaReal.z, r: 21 });
-  addMesh(GG, matGrass, false); addMesh(GZ, matSetts, false); addMesh(GSa, matPaint, false);
+  scene.userData.suelo.push(addMesh(GG, matGrass, false), addMesh(GZ, matSetts, false), ...TERR); addMesh(GSa, matPaint, false);
 
   // --- monumentos ---
   buildLandmarks(); buildBolaPark(); buildLake(); buildSports(); buildChurchExtras(); buildParks2();
@@ -3214,12 +3214,14 @@ function toggleMap() {
 }
 
 // ============ población ============
+// Next llena más la calle con la misma gente: se quedan cerca en vez de repartirse por 200 metros, y nadie aparece delante de la cámara
+function puntoCerca(a, b, coche) { let r = null; for (let i = 0; i < 5; i++) { r = spawnPoint(a, b, coche); if (!r) return r; const x = r.s.ax + r.s.dx * r.t - player.x, z = r.s.az + r.s.dz * r.t - player.z, d = Math.hypot(x, z); if (d > 85 || (x * Math.sin(camS.yaw) + z * Math.cos(camS.yaw)) / d < .35) return r; } return r; }
 function populate() {
-  if (S.inside) return;
+  if (S.inside) return; const nx = window.__next, lej = nx ? 230 : 330;
   const civ = cars.filter(c => !c.police && !c.keep && c.mode !== 'parked' && c !== player.car);
-  for (const c of civ) if (Math.hypot(c.x - player.x, c.z - player.z) > 330) removeCar(c);
+  for (const c of civ) if (Math.hypot(c.x - player.x, c.z - player.z) > lej) removeCar(c);
   if (civ.length < (TOUCH ? 12 : window.__next ? 26 : 18)) {
-    const r = spawnPoint(130, 300); if (r) { const c = makeCar('civil'); startOnEdge(c, r.s, Math.random() < .5, 0); c.t = Math.min(r.t, r.s.len - .1); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
+    const r = nx ? spawnPoint(95, 210) : spawnPoint(130, 300); if (r) { const c = makeCar('civil'); startOnEdge(c, r.s, Math.random() < .5, 0); c.t = Math.min(r.t, r.s.len - .1); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
   }
   const pol = cars.filter(c => c.police && c !== player.car && c.mode !== 'parked');
   for (const c of pol) if (Math.hypot(c.x - player.x, c.z - player.z) > (S.wanted ? 420 : 330)) removeCar(c);
@@ -3228,9 +3230,9 @@ function populate() {
     const r = spawnPoint(S.wanted ? 120 : 150, S.wanted ? 200 : 300);
     if (r) { const c = makeCar(Math.random() < .5 ? 'gc' : 'pl'); startOnEdge(c, r.s, Math.random() < .5, Math.min(r.t, r.s.len - .1)); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
   }
-  const maxP = (TOUCH ? 20 : 32) + (window.__next ? (TOUCH ? 2 : 12) : 0);
-  for (const p of peds) if (p.st !== 'down' && Math.hypot(p.x - player.x, p.z - player.z) > 200) { const r = spawnPoint(70, 170, false); if (r) pedOnSeg(p, r); }
-  if (peds.length < maxP) { const r = spawnPoint(window.__next ? 25 : 15, window.__next ? 95 : 150, false); if (r) { const p = newPed(); pedOnSeg(p, r); peds.push(p); } }
+  const maxP = (TOUCH ? 20 : 32) + (nx ? (TOUCH ? 4 : 14) : 0), lp = nx ? (TOUCH ? 90 : 125) : 200;
+  for (const p of peds) if (p.st !== 'down' && Math.hypot(p.x - player.x, p.z - player.z) > lp) { const r = nx ? puntoCerca(28, lp - 8, false) : spawnPoint(70, 170, false); if (r) pedOnSeg(p, r); }
+  if (peds.length < maxP) { const r = nx ? puntoCerca(20, 85, false) : spawnPoint(15, 150, false); if (r) { const p = newPed(); pedOnSeg(p, r); peds.push(p); } }
   for (const c of cars) c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) < 420;
   const vd = S.hq ? 1100 : 700;
   for (const im of TRONCOS) im.visible = Math.hypot(im.boundingSphere.center.x - player.x, im.boundingSphere.center.z - player.z) < im.boundingSphere.radius + 350; // de lejos un tronco no llega a un píxel
@@ -3339,7 +3341,7 @@ function update(dt) {
   const pc = player.car, frozen = S.over > 0 || !!player.ocupado;
   if (pc) {
     const ox0 = pc.x, oz0 = pc.z;
-    carPhys(pc, frozen ? 0 : inp.y, frozen ? 0 : -inp.x, inp.hand || frozen, dt);
+    (window.__next?.conduce || carPhys)(pc, frozen ? 0 : inp.y, frozen ? 0 : -inp.x, inp.hand || frozen, dt);
     if (hgt(pc.x, pc.z) < LAKE.y - .6) { pc.x = ox0; pc.z = oz0; pc.vx *= -.2; pc.vz *= -.2; }
     const hit = collideCar(pc);
     if (hit > 7) { pc.hp -= (hit - 7) * 2.2; sfxHit(); camShake = Math.min(1, hit / 25); }
@@ -3498,7 +3500,7 @@ function updCamera(dt) {
     const idle = now - camS.lastLook;
     const idl0 = TOUCH ? 650 : 1500;
     if (idle > idl0 && (spd > 2.5 || camS.revT > 1.6)) {
-      const ramp = clamp((idle - idl0) / 600, 0, 1), rate = (1.2 + clamp(spd / 18, 0, 1) * 1.8) * ramp;
+      const ramp = clamp((idle - idl0) / 600, 0, 1), rate = (window.__next ? 2 + clamp(spd / 16, 0, 1) * 2.6 : 1.2 + clamp(spd / 18, 0, 1) * 1.8) * ramp;
       camS.yaw += wrapA(baseYaw - camS.yaw) * (1 - Math.exp(-rate * dt));
       camS.pitch = lerp(camS.pitch, .24, 1 - Math.exp(-1.4 * ramp * dt));
     }
@@ -5880,7 +5882,7 @@ function updSound(dt) {
   const set = (n, v, r) => { const l = L[n]; if (!l) return; l.g.gain.setTargetAtTime(v * on, now, .12); if (r) l.s.playbackRate.setTargetAtTime(r, now, .08); };
   const pc = player.car;
   if (pc && !S.inside) { const sp = Math.abs(pc.fw || Math.hypot(pc.vx, pc.vz)); set('engine', (.32 + Math.min(.25, sp / 90) + (inp.y > 0 ? .06 : 0)) * (pc.bike === 'scooter' ? .25 : 1), (.55 + Math.min(1.7, sp / 22) + (inp.y > 0 ? .08 : 0)) * (pc.bike ? (pc.bike === 'scooter' ? 2.4 : 1.5) : 1));
-    const lat = Math.abs(pc.vx * Math.cos(pc.yaw) - pc.vz * Math.sin(pc.yaw)); set('skid', lat > 5 ? Math.min(.45, (lat - 5) / 9) : 0, .9 + Math.min(.3, lat / 60)); }
+    const lat = Math.abs(pc.vx * Math.cos(pc.yaw) - pc.vz * Math.sin(pc.yaw)); const lu = window.__next ? 2.6 : 5; set('skid', lat > lu ? Math.min(.45, (lat - lu) / 9) : 0, .9 + Math.min(.3, lat / 60)); }
   else { set('engine', 0); set('skid', 0); }
   let near = 1e9; if (S.wanted > 0) for (const c of cars) if (c.police && c.mode !== 'parked') near = Math.min(near, Math.hypot(c.x - player.x, c.z - player.z));
   { const on = !S.inside && near < 150; if (on) sirRun += dt; else sirRun = Math.max(0, sirRun - dt * 2); const duty = sirRun % 26 < 9; // 9 s sonando, 17 s callada
@@ -5942,13 +5944,14 @@ function updBlock11(dt) {
 // =====================================================================
 if (!S.drive) S.drive = 'pedales';
 const ped = { gas: 0, brk: 0 }, tilt = { ok: false, raw: 0, c: 0, v: 0 };
-function steerCurve(x) { const a = Math.abs(x); if (a < .1) return 0; return Math.sign(x) * Math.min(1, Math.pow((a - .1) / .9, 1.35)); }
-function baseFov() { const a = innerWidth / innerHeight; return a >= 1 ? 60 : Math.min(100, 2 * Math.atan(Math.tan(30 * Math.PI / 180) / a) * 180 / Math.PI); }
+function steerCurve(x) { const a = Math.abs(x); if (window.__next) return a < .05 ? 0 : Math.sign(x) * Math.min(1, Math.pow((a - .05) / .85, 1.15)); if (a < .1) return 0; return Math.sign(x) * Math.min(1, Math.pow((a - .1) / .9, 1.35)); }
+let fovA = innerWidth / innerHeight; addEventListener('resize', () => { fovA = innerWidth / innerHeight; }); // leerlo en cada fotograma obligaba a recalcular la página
+function baseFov() { const a = window.__next ? fovA : innerWidth / innerHeight; return a >= 1 ? 60 : Math.min(100, 2 * Math.atan(Math.tan(30 * Math.PI / 180) / a) * 180 / Math.PI); }
 function touchX() {
   const pc = player.car;
   if (pc && TOUCH) {
     let v = S.drive === 'inclinar' && tilt.ok ? tilt.v : steerCurve(joy.x) + dp.x;
-    const sp = Math.abs(pc.fw || 0); v *= lerp(1, .72, clamp(sp / 35, 0, 1)); // a más velocidad, volante más suave
+    const sp = Math.abs(pc.fw || 0); if (!window.__next) v *= lerp(1, .72, clamp(sp / 35, 0, 1)); // a más velocidad, volante más suave
     return clamp(v, -1, 1);
   }
   return joy.x + dp.x;
@@ -14482,6 +14485,8 @@ function loop(t) {
   const dt = Math.min(.05, raw / 1000 || .016); last = t;
   const t0 = performance.now();
   const paused = running && isPaused();
+  // con pocos fotogramas el juego se iba a cámara lenta: con Next el tiempo que falta se reparte en más pasos
+  if (window.__next && running && !paused) for (let q = Math.min(.1, raw / 1000 - dt); q > .004; q -= .05) { const h = Math.min(.05, q); updFx(h); update(h * fxS.time * (slowT > 0 ? .35 : 1) * (typeof hitStop !== 'undefined' && hitStop > 0 ? .08 : 1)); }
   if (running && !paused) { updFx(dt); update(dt * fxS.time * (slowT > 0 ? .35 : 1) * (typeof hitStop !== 'undefined' && hitStop > 0 ? .08 : 1)); }
   else if (paused) updBlock14(dt);
   const t1 = performance.now();
@@ -14552,5 +14557,5 @@ if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) 
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { beep, removeCar, findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

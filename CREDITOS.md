@@ -121,4 +121,8 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
   - Urban '10: https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d
 - **Golpes, gestos y movimientos nuevos** (`next/gente/clips.glb`): Universal Animation Library 1 y 2 (versión Standard) de Quaternius, CC0. https://opengameart.org/content/universal-animation-library y https://opengameart.org/content/universal-animation-library-2
   Cambiados: pasados al esqueleto del juego (`scripts/next-clips.mjs`). Las dos patadas están montadas a mano para este juego.
+- **Ambiente y efectos** (`next/sonido/`): grabaciones de Joseph SARDIN, BigSoundBank.com, licencia CC0 (https://bigsoundbank.com/licenses.html). Cambiadas: recortadas, niveladas y hechas bucle.
+  Páginas: `https://bigsoundbank.com/sound-sNNNN.html` con 1347 (gente), 3542 (terraza), 3572 (golondrinas), 0097 (campo), 1020 (grillos), 3002 (chicharras), 0659 (viento), 1081 (fuente), 0370 (niños), 0830 (campana), 0916 y 2352 (perros), 0840 (aleteo), 0283 (gallo), 0533 (moto), 0514, 1253 y 0510 (pasos), 0966 y 0534 (motores al ralentí) y 3099 (rodadura).
+  La cola de la campana está alargada con sus propios tonos. El motor en carga (`motor.mp3`, `motor2.mp3`) está calculado para este juego, no es una grabación.
+- **Música al pasear** (`next/sonido/paseo1.mp3` y `paseo2.mp3`): «Sunset Plains» de MrAmogus (https://opengameart.org/content/sunset-plains) y «Love Song» instrumental de iftx1722 (https://opengameart.org/content/love-song-instrumental), las dos CC0. Recortadas y a menor volumen.
 - Ni el código, ni los modelos, ni las texturas de GTA IV, de sus mods o de Fortnite: solo se han leído artículos y documentación pública para saber qué efectos merecían la pena.

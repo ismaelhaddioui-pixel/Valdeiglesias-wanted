@@ -1,20 +1,33 @@
-// Resolución que se ajusta sola en el móvil: sube si va sobrado, baja si no llega, y no baja en balde
-// cuando el límite no son los gráficos (ahorro de batería o pantalla a 30).
-export const ESCALAS = [.8, .9, 1, 1.25, 1.5];
-export function creaRitmo(inicio = 2, tope = ESCALAS.length - 1) {
-  let i = Math.min(inicio, tope), suma = 0, n = 0, bien = 0, techo = tope, enfriar = 0, antes = 0, enVano = 0, fijo = false, saltar = 0;
+// Que vaya fluido en cualquier equipo. Primero se ajusta la resolución; si bajarla no arregla nada es que el límite está en
+// cuántas cosas hay a la vista, así que se devuelve la nitidez y se acorta lo que se dibuja a lo lejos.
+export const ESCALAS = [.6, .7, .8, .9, 1, 1.25, 1.5, 1.75], VISTAS = [1, .75, .55, .4];
+export function creaRitmo(inicio = 4, tope = ESCALAS.length - 1) {
+  let i = Math.min(inicio, tope), j = 0, suma = 0, n = 0, bien = 0, techo = tope, enfriar = 0, antes = null, saltar = 0, fijo = false;
+  const cambia = (m) => { antes = m; bien = 0; saltar = 350; return true; };
   return {
-    get i() { return i; }, get fijo() { return fijo; },
-    /** Recibe lo que ha tardado un fotograma (ms). Devuelve true si ha cambiado de escalón. */
+    get i() { return i; }, get vista() { return j; }, get fijo() { return fijo; },
+    /** Ya no queda nada que recortar aquí y sigue sin llegar: toca bajar de calidad. */
+    get agotado() { return i === 0 && j === VISTAS.length - 1; },
+    reinicia() { i = Math.min(inicio, tope); j = 0; techo = tope; suma = n = bien = enfriar = 0; antes = null; fijo = false; saltar = 1500; },
+    /** Recibe lo que ha tardado un fotograma (ms). Devuelve true si ha cambiado algo. */
     mide(ms) {
-      if (fijo || ms > 250 || ms <= 0) return false;
+      if (fijo || ms > 400 || ms <= 0) return false;
       if (saltar > 0) { saltar -= ms; return false; } // tras un cambio, el primer instante no cuenta
-      suma += ms; n++; if (suma < 2200) return false;
+      suma += ms; n++; if (suma < 1100) return false;
       const m = suma / n; suma = n = 0; if (enfriar > 0 && --enfriar === 0) techo = tope;
-      if (antes) { enVano = m > antes * .93 ? enVano + 1 : 0; antes = 0; if (enVano >= 2) { i = Math.min(inicio, tope); fijo = true; return true; } }
-      if (m > 23.5 && i > 0) { antes = m; techo = i - 1; enfriar = 25; i--; bien = 0; saltar = 500; return true; }
+      const A = antes; antes = null;
+      if (A && A.que === 'res' && m > A.m * .95) { // menos píxeles y sigue igual: no es la resolución
+        if (j < VISTAS.length - 1) { i = A.i; j++; return cambia({ que: 'vista', m, i }); }
+        i = A.i; fijo = m > 21; return true; // ni una cosa ni la otra (ahorro de batería, pantalla a 30): se queda nítido y quieto
+      }
+      if (m > 20.5) {
+        if (i > 0) { const de = i; i = Math.max(0, i - (m > 34 ? 2 : 1)); techo = Math.max(i, de - 1); enfriar = 30; return cambia({ que: 'res', m, i: de }); }
+        if (j < VISTAS.length - 1) { j++; return cambia({ que: 'vista', m, i }); }
+        return false;
+      }
       bien = m < 17.8 ? bien + 1 : 0;
-      if (bien >= 2 && i < techo) { i++; bien = 0; saltar = 500; return true; }
+      if (bien >= 4 && i < techo) { i++; bien = 0; saltar = 350; return true; }
+      if (bien >= 12 && i === techo && j > 0 && enfriar === 0) { j--; enfriar = 30; bien = 0; saltar = 350; return true; }
       return false;
     },
   };

@@ -126,6 +126,11 @@ const verde = (o) => { if (!o.instanceColor) return o.material.color.g > o.mater
 function azar() { let s = 20261225; const d = Uint8Array.from({ length: 4096 }, () => (s = (s * 16807) % 2147483647) & 255); return Object.assign(new T.DataTexture(d, 64, 64, T.RedFormat), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, needsUpdate: true }); }
 function medio(im, v) { const c = document.createElement('canvas'), n = c.width = c.height = 32, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data, l = (k) => { k /= 255; return k < .04045 ? k / 12.92 : ((k + .055) / 1.055) ** 2.4; }; v.set(0, 0, 0); for (let i = 0; i < d.length; i += 4) { v.x += l(d[i]); v.y += l(d[i + 1]); v.z += l(d[i + 2]); } v.multiplyScalar(4 / d.length); }
 
+// en el móvil, las mismas texturas con la mitad de lecturas: sin relieve donde no se nota ni manchas dobles
+const LIGERO = [['ob = orto(vNx.xz, 2.5) ;', 'ob = o;'], ['ob = orto(vNx.xz, 2.5);', 'ob = o;'], ['relieve = nxM(tMn, q0, X, Y, nxN, KREL)', 'relieve = nxN'], [/nxW = normalize\(mix\(nxM\(tMn2, b.*?nxW = normalize\(mix\(nxN, nxW, k\)\);/s, ''], ['nxW = nxM(tMn, a, X, Y, nxN, .8);', ''], ['nxW = nxM(tMn, a, X, Y, nxN, .7);', ''],
+  ["gr = nxR(vec2(nxR(vNx.xz * .9) * 3. + vNx.x, vNx.z) * 1.4)", 'gr = 0.'], ['float ch = nxR(vec2(H * 2.6, y * .22)) * .6 + nxR(vec2(H * 7., y * .5)) * .4', 'float ch = nxR(vec2(H * 2.6, y * .22))'], ['nxR(vNx.xz * 1.3) * .5 + nxR(vNx.xz * .31) * .5', 'nxR(vNx.xz * .5)'], ['nxR(q * .23) * .55 + nxR(q * .9) * .3 + nxR(q * 4.) * .15', 'nxR(q * .5)'], ['nxR(vec2(h * 1.7, vNx.y * .12)) * .6 + nxR(vec2(h * 5., vNx.y * .3)) * .4', 'nxR(vec2(h * 1.7, vNx.y * .12))']];
+const aligera = (s) => LIGERO.reduce((a, [de, por]) => a.replace(de, por), s);
+
 export function creaPueblo(g, op) {
   const tactil = document.body.classList.contains('touch'), ca = new T.TextureLoader(), sk = g.scene.userData.sky.material.uniforms;
   const media = {}, u = { tAz: { value: azar() }, tCerca: { value: null }, tLejos: { value: null }, kOrto: { value: 0 }, kLejos: { value: 120 }, cieloA: { value: sk.mid.value }, cieloB: { value: sk.top.value } }; let hecho = false, listas = 0, pedidas = 2;
@@ -138,7 +143,7 @@ export function creaPueblo(g, op) {
     m.onBeforeCompile = (sh, r) => {
       antes.call(m, sh, r); Object.assign(sh.uniforms, mio);
       sh.vertexShader = 'varying vec3 vNx;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 nxP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nnxP = instanceMatrix * nxP;\n#endif\nvNx = (modelMatrix * nxP).xyz;');
-      let s = D + sh.fragmentShader.replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + COMUN).replace('#include <color_fragment>', '#include <color_fragment>\n' + TROZO[tipo].replace('IGX', f(g.POI.iglesia.x)).replace('IGZ', f(g.POI.iglesia.z)).replace('OLDX', f((g.POI.castillo.x + g.POI.iglesia.x) / 2)).replace('OLDZ', f((g.POI.castillo.z + g.POI.iglesia.z) / 2)));
+      let s = D + sh.fragmentShader.replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + COMUN).replace('#include <color_fragment>', '#include <color_fragment>\n' + (tactil ? aligera(TROZO[tipo]) : TROZO[tipo]).replace('IGX', f(g.POI.iglesia.x)).replace('IGZ', f(g.POI.iglesia.z)).replace('OLDX', f((g.POI.castillo.x + g.POI.iglesia.x) / 2)).replace('OLDZ', f((g.POI.castillo.z + g.POI.iglesia.z) / 2)));
       if (relieve) s = s.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (nxOn) normal = normalize((viewMatrix * vec4(nxW, 0.)).xyz);').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, nxG, nxV);\n#include <opaque_fragment>');
       sh.fragmentShader = s;
     };

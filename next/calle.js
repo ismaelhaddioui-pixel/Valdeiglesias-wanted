@@ -54,9 +54,9 @@ export function creaCalle(g, op) {
     const N = S.list.length, i = cg[1] === 'van' ? N - 2 : cg[1] === 'suv' ? N - 1 : Math.floor(Math.abs(Math.sin(parseInt(cg[0].slice(1), 16) + (cg[1] === 'hatch' ? 3 : 0))) * 97) % Math.max(1, N - 3), s = S.list[i]; if (!s) return;
     c.mesh.geometry = s.geo; c.mesh.material = pinta(s, i, cg[0]);
   }
-  // el juego pone a la gente a 8 cm del terreno, pero dibuja la calzada a 30 y la acera a 22: se les veían los pies hundidos
+  // el juego pone a la gente a 8 cm del terreno, pero dibuja la calle entre 20 y 35 más arriba (next/suelo.js): se les veían los pies hundidos
   function pisa(v) {
-    const x = v.position.x, z = v.position.z, d = v.userData, k = Math.round(x * 4) * 1e5 + Math.round(z * 4); if (d.nxK !== k) { d.nxK = k; d.nxA = g.roadHitEx(x, z, 0) ? .305 : g.roadHitEx(x, z, 1.8) ? .225 : 0; }
+    const x = v.position.x, z = v.position.z, d = v.userData, k = Math.round(x * 4) * 1e5 + Math.round(z * 4); if (d.nxK !== k) { d.nxK = k; d.nxA = g.firme ? g.firme(x, z) : 0; }
     const y = v.position.y, h = g.hgt(x, z); if (!d.nxA || y < h - .05 || y > h + d.nxA) return; alza.set(v, y); v.position.y = h + d.nxA; v.updateMatrixWorld?.(true);
   }
   return {
