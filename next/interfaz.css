@@ -149,7 +149,7 @@ body.nxh.touch #fuel36{left:50%!important;right:auto!important;transform:transla
 body.nxh.touch #btns{grid-template-columns:repeat(2,64px);gap:12px}body.nxh.touch:not(.incar) #btns .cb{width:64px;height:64px}
 body.nxh.touch.incar:not(.drvjoy) #btns{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 124px)!important;grid-template-columns:repeat(4,46px)!important;gap:9px!important}body.nxh.touch.incar:not(.drvjoy) #btns .cb{width:46px!important;height:46px!important}
 @media (orientation:portrait){
-  body.nxh.touch #mis:not(:empty){left:max(12px,env(safe-area-inset-left))!important;top:calc(max(12px,env(safe-area-inset-top)) + 128px)!important;max-width:66vw!important}
+  body.nxh.touch #mis:not(:empty){left:max(12px,env(safe-area-inset-left))!important;top:calc(max(12px,env(safe-area-inset-top)) + 166px)!important;max-width:66vw!important}
   body.nxh.touch.incar #speed{bottom:calc(env(safe-area-inset-bottom) + 206px)!important}body.nxh.touch #fuel36{bottom:calc(env(safe-area-inset-bottom) + 198px)!important}
 }
 @media (prefers-reduced-motion:reduce){body.nxh .cb,body.nxh .pd,body.nxh #mis .t,body.nxh #mis .st{transition:none}}
