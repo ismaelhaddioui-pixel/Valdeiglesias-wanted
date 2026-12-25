@@ -94,8 +94,8 @@ export function creaTaller(g, op, flota) {
     camara(cam) {
       // el coche se centra en el hueco que deja el panel, sea a un lado o abajo
       const R = C.querySelector('.pa').getBoundingClientRect(), alto = R.width > innerWidth * .9, q = alto ? R.height / innerHeight : R.width / innerWidth; if (alto) { cam.fov = 66; cam.updateProjectionMatrix(); }
-      const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect, d = Math.min(9.4, Math.max(4.2, alto ? 2.6 / th : 3.4 / (th * (1 - q)), 1.5 / (tv * (alto ? 1 - q : 1))) * zoom), h = .55;
-      cam.position.set(X + Math.sin(giro) * Math.cos(alza) * d, Math.min(Y + 5.6, Y + h + Math.sin(alza) * d), Z + Math.cos(giro) * Math.cos(alza) * d); V.set(X, Y + h, Z); cam.lookAt(V); if (alto) cam.rotateX(-Math.atan(q * tv)); else cam.rotateY(-Math.atan(q * th)); // se gira, no se desplaza: así no atraviesa el suelo ni las paredes
+      const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect, d = Math.min(10.5, Math.max(4.2, alto ? 2.6 / th : 3.9 / (th * (1 - q)), 1.5 / (tv * (alto ? 1 - q : 1))) * zoom), h = .55;
+      cam.position.set(X + Math.sin(giro) * Math.cos(alza) * d, Math.min(Y + 5.6, Y + h + Math.sin(alza) * d), Z + Math.cos(giro) * Math.cos(alza) * d); V.set(X, Y + h, Z); cam.lookAt(V); if (alto) cam.rotateX(-Math.atan(q * tv)); else cam.rotateY(-Math.atan(q * th * .86)); // se gira, no se desplaza: así no atraviesa el suelo ni las paredes
       cam.updateMatrixWorld();
     },
   });
