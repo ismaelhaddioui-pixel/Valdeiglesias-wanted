@@ -7,7 +7,7 @@ import { creaRitmo } from '../next/ritmo.js';
 // @ts-expect-error módulo de JavaScript sin tipos
 import { creaPuente, ruta } from '../next/robo.js';
 // @ts-expect-error módulo de JavaScript sin tipos
-import { bucleMotor, MOTORES } from '../next/motor.js';
+import { bucleMotor, MOTORES, paraMovil } from '../next/motor.js';
 // @ts-expect-error módulo de JavaScript sin tipos
 import { enCuna } from '../next/bosque.js';
 // @ts-expect-error módulo de JavaScript sin tipos
@@ -52,6 +52,11 @@ describe('motores', () => {
     const b = bucleMotor(t, 3000, 1, 32000, 14, () => .5) as Float32Array; let pico = 0, e = 0, salto = 0; for (let i = 0; i < b.length; i++) { pico = Math.max(pico, Math.abs(b[i])); e += b[i] * b[i]; if (i) salto = Math.max(salto, Math.abs(b[i] - b[i - 1])); }
     expect(b.length).toBeGreaterThan(4000); expect(pico).toBeLessThanOrEqual(1); expect(Math.sqrt(e / b.length)).toBeGreaterThan(.05); expect(Math.abs(b[0] - b[b.length - 1])).toBeLessThanOrEqual(salto * 1.5 + 1e-6);
   });
+});
+
+describe('motores en el altavoz del móvil', () => {
+  const medios = (b: Float32Array) => { let m = 0, p = 0, q = 0, a = b[0], c = 0; const k = Math.exp(-2 * Math.PI * 400 / 32000); for (const x of b) { p = k * (p + x - a); a = x; q = k * (q + p - c); c = p; m += q * q; } return Math.sqrt(m / b.length); };
+  it.each(Object.keys(MOTORES))('%s: gana medios sin saturar', (t) => { const b = bucleMotor(t, 1100, .15, 32000, 14, () => .5), v = paraMovil(b); expect(medios(v)).toBeGreaterThan(.1); expect(medios(v)).toBeGreaterThan(medios(b)); let n = 0; for (const x of v) if (Math.abs(x) > .97) n++; expect(n / v.length).toBeLessThan(.005); });
 });
 
 describe('monte', () => {

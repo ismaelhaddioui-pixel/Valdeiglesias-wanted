@@ -38,10 +38,10 @@ export function creaTijera(g, op) {
         const n = (G.index ? G.index.count : G.attributes.position.count) / 3; if (o.parent === g.scene && n < 5000 && o.material.isMeshLambertMaterial && o.material.map) { G.boundingSphere || G.computeBoundingSphere(); if (G.boundingSphere.radius > 60 && G.boundingSphere.radius < 220) lejos.push(o); } if (n < 5000 || o.isSkinnedMesh || o.children.length || !(o.material.isMeshLambertMaterial || o.material.isMeshBasicMaterial)) return;
         G.boundingSphere || G.computeBoundingSphere(); const r = G.boundingSphere.radius; if (r > 90) L.push([o, r < 220]);
       });
-      for (const [o, fino] of L) corta(o, fino ? (op.directo ? 120 : op.nivel === 'bajo' ? 64 : 80) : 240, fino);
+      for (const [o, fino] of L) corta(o, fino ? (op.directo ? 44 : op.nivel === 'bajo' ? 64 : 80) : 240, fino);
     },
     antes(cam) {
-      if (!hecho) return; const x = cam.position.x, z = cam.position.z, min = op.directo, bajo = min || op.nivel === 'bajo', k = op.vista ?? 1, lim = (min ? 45 : bajo ? 95 : op.nivel === 'medio' ? 170 : 320) * k;
+      if (!hecho) return; const x = cam.position.x, z = cam.position.z, min = op.directo, bajo = min || op.nivel === 'bajo', k = op.vista ?? 1, lim = (min ? 34 : bajo ? 95 : op.nivel === 'medio' ? 170 : 320) * k;
       // a pie de calle, lo que hay a más de unas manzanas lo tapan las casas; desde un alto se ve todo el pueblo
       const alto = cam.position.y > g.hgt(g.POI.iglesia.x, g.POI.iglesia.z) + 16, lf = (min ? 190 : bajo ? 300 : op.nivel === 'medio' ? 480 : 1e9) * k * (alto ? 3 : 1);
       const nv = op.nivel + op.vista + alto; if (Math.hypot(x - ux, z - uz) > 3 || nv !== uv || ++ta > 20) { ux = x; uz = z; uv = nv; ta = 0;

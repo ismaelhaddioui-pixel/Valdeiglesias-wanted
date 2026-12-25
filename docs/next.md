@@ -59,6 +59,15 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Calle.** 39 terrazas, 497 sillas y 47 corrillos colocados junto a locales que ya estaban en el juego. Se ocupan según la hora y la lluvia. El sitio exacto de cada mesa y los banderines son inventados.
 - **Interfaz.** Vida y hambre bajo el minimapa; dinero, calle, arma y reputación salen al cambiar. En ordenador la fila de botones aparece al mover el ratón suelto.
 
+## Monte, robo, quedadas y calidad por equipo (25-12, tercera tanda)
+
+- **Calidad por equipo:** `equipo.js` mira la gráfica y elige Mínima, Baja o Media. Mínima pinta directo a pantalla, sin efectos y a 30 fijos. Es la idea de los «Device Profiles» de Unreal.
+- **Menos que pintar:** `bosque.js` (árboles y rocas por cuña de cámara), `visibles.js` (lista corta de la escena) y `tijera.js` (trozos de 44 m en Mínima).
+- **Robo:** `robo.js` lleva las fases (va, rompe, abre, entra, puente, monta) y la interfaz. La ruta y el puente son funciones puras con pruebas.
+- **Motores:** `motor.js` calcula cada explosión del seis, V8, V12, diésel, mono y tetracilíndrico. No hay grabaciones de marcas.
+- **Monte:** `campo.js` lee `caminos.json` (OpenStreetMap, `scripts/next-caminos.py`), hace un plano de distancias para el sombreado y para el agarre, y pone matorral y polvo. `parche.js` es el suelo fino bajo el jugador.
+- **Quedadas:** `lugares.js` pone los sitios, sienta a la gente y lleva la cámara. `jinete.js` coloca las manos en el manillar.
+
 ## El móvil
 - Nivel «bajo»: un solo pase de imagen, texturas `-m` de 512 y nada de `backdrop-filter`.
 - Medido a 766×360, misma escena, antes y después: descarga hasta poder jugar 20,4 → 18,1 MB; texturas 294 → 224 MB; triángulos 547.000 → 257.000.

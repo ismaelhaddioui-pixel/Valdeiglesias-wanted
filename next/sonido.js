@@ -2,7 +2,7 @@
 // el suelo, coches que pasan de un lado a otro y un motor con marchas. Grabaciones CC0 (ver CREDITOS.md); el motor en carga
 // está calculado para este proyecto. Todo sale por el mismo volumen que el resto del juego (botón Sonido).
 import { limita } from './fisica.js';
-import { MOTORES, bucleMotor, motorDe } from './motor.js';
+import { MOTORES, bucleMotor, motorDe, paraMovil } from './motor.js';
 const DIR = 'next/sonido/';
 const CORTOS = ['pasos', 'motor', 'motor2', 'ralenti', 'ralenti2', 'rodar', 'campana', 'perro1', 'perro2', 'perro3', 'aleteo', 'moto', 'gallo'], AMBIENTE = ['golondrinas', 'gente', 'campo', 'viento', 'grillos', 'chicharras', 'terraza', 'fuente', 'ninos'];
 export const MARCHAS = [.17, .31, .47, .65, .84, 1.08];
@@ -24,7 +24,7 @@ export function creaSonido(g, op) {
     s.buffer = b; s.loop = true; s.loopStart = i / b.sampleRate; s.loopEnd = j / b.sampleRate; v.gain.value = 0; let f = null; if (filtro) { f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtro; f.Q.value = .6; s.connect(f); f.connect(v); } else s.connect(v);
     if (p) { v.connect(p); p.connect(bus); } else v.connect(bus); s.start(0, s.loopStart + Math.random() * (s.loopEnd - s.loopStart)); return L[k] = { s, v, p, f, g: 0 };
   }
-  const pon = (k, n, vol, tasa, lado, corte) => { if (vol < .002 && !L[k]) return; const l = bucle(k, n, lado !== undefined, corte); if (!l) return; const t = A.currentTime; if (Math.abs(l.g - vol) > .001) { l.g = vol; l.v.gain.setTargetAtTime(vol, t, .09); } if (tasa && l.g > .001) l.s.playbackRate.setTargetAtTime(tasa, t, .04); if (l.p && lado !== undefined) l.p.pan.setTargetAtTime(lado, t, .06); if (l.f && corte) l.f.frequency.setTargetAtTime(corte, t, .05); };
+  const pon = (k, n, vol, tasa, lado, corte) => { if (!Number.isFinite(vol + (tasa ?? 0) + (lado ?? 0))) return; if (vol < .002 && !L[k]) return; const l = bucle(k, n, lado !== undefined, corte); if (!l) return; const t = A.currentTime; if (Math.abs(l.g - vol) > .001) { l.g = vol; l.v.gain.setTargetAtTime(vol, t, .09); } if (tasa && l.g > .001) l.s.playbackRate.setTargetAtTime(tasa, t, .04); if (l.p && lado !== undefined) l.p.pan.setTargetAtTime(lado, t, .06); if (l.f && corte) l.f.frequency.setTargetAtTime(corte, t, .05); };
   const dir = (x, z) => { const e = cam.matrixWorld.elements, dx = x - e[12], dz = z - e[14], d = Math.hypot(dx, dz) || 1; return limita((dx * e[0] + dz * e[2]) / d * .85, -.85, .85) * Math.min(1, d / 4); };
   function toca(n, vol, tasa = 1, x, z, de = 0, dura) {
     if (!A || !B[n] || vol < .004) return; const s = A.createBufferSource(), v = A.createGain(), p = x === undefined ? null : pan(); s.buffer = B[n]; s.playbackRate.value = tasa; v.gain.value = vol; s.connect(v); if (p) { p.pan.value = dir(x, z); v.connect(p); p.connect(bus); } else v.connect(bus); if (dura) s.start(0, de, dura); else s.start(0, de); s.onended = () => { v.disconnect(); p?.disconnect(); };
@@ -35,7 +35,7 @@ export function creaSonido(g, op) {
     const s = A.createBufferSource(), f = A.createBiquadFilter(), v = A.createGain(), t = A.currentTime; s.buffer = hum; s.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(de, t); f.frequency.exponentialRampToValueAtTime(a, t + dur); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f); f.connect(v); v.connect(bus); s.start(); s.stop(t + dur); s.onended = () => v.disconnect();
   }
   /** Calcula una vez los dos bucles de un motor: al ralentí y a plena carga. */
-  function prepara(t) { const a = 'm-' + t; if (!B[a]) for (const [n, rpm, c] of [[a, 1100, .15], [a + '-c', 3400, 1]]) { const d = bucleMotor(t, rpm, c), b = B[n] = A.createBuffer(1, d.length, 32000); b.copyToChannel ? b.copyToChannel(d, 0) : b.getChannelData(0).set(d); } return VOZ[t] ??= [a, 1100, a + '-c', 3400, 1]; }
+  function prepara(t) { const a = 'm-' + t; if (!B[a]) for (const [n, rpm, c] of [[a, 1100, .15], [a + '-c', 3400, 1]]) { const o = bucleMotor(t, rpm, c), d = op.recorta ? paraMovil(o) : o, b = B[n] = A.createBuffer(1, d.length, 32000); b.copyToChannel ? b.copyToChannel(d, 0) : b.getChannelData(0).set(d); } return VOZ[t] ??= [a, 1100, a + '-c', 3400, 1]; }
   const tono1 = (f, v, en, dur, tipo = 'sine') => { const o = A.createOscillator(), q = A.createGain(), t = A.currentTime + en; o.type = tipo; o.frequency.value = f; q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(v, t + .004); q.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(q); q.connect(bus); o.start(t); o.stop(t + dur + .02); };
   function empieza() {
     A = g.AC; if (!A) return; bus = A.createGain(); bus.gain.value = 2.3; const co = A.createDynamicsCompressor(); co.threshold.value = -14; co.ratio.value = 6; co.attack.value = .004; co.release.value = .18; bus.connect(co); co.connect(g.master); // que se oiga en el altavoz de un móvil sin saturar

@@ -27,3 +27,13 @@ export function bucleMotor(tipo, rpm, carga, hz = 32000, ciclos = 14, azar = Mat
   const s = m.sat * (.45 + .55 * carga); let r2 = 0; for (let i = 0; i < n; i++) { x[i] = Math.tanh((x[i] - med) / r * s * .5); r2 += x[i] ** 2; } r2 = Math.sqrt(r2 / n); for (let i = 0; i < n; i++) x[i] = Math.max(-1, Math.min(1, x[i] * .24 / r2));
   return x;
 }
+/**
+ * Para altavoz de móvil, que casi no da nada por debajo de 300 Hz: se aprieta la onda para sacarle armónicos y se levantan los
+ * medios. El oído reconstruye el grave a partir de ellos. Sigue siendo un bucle perfecto: los filtros dan dos vueltas.
+ */
+export function paraMovil(x, hz = 32000) {
+  const n = x.length, y = new Float32Array(n), a = Math.exp(-2 * Math.PI * 380 / hz), b = 1 - Math.exp(-2 * Math.PI * 3800 / hz); let p = 0, q = 0, ant = 0, l = 0;
+  for (let k = 0; k < n * 2; k++) { const i = k % n, s = Math.tanh(x[i] * 7) + .9 * Math.abs(Math.tanh(x[i] * 5)); p = a * (p + s - ant); ant = s; q = a * (q + p - l); l = p; y[i] = q; } // dos pasos altos a 380 Hz
+  let z = 0; for (let i = 0; i < n; i++) z += (y[i] - z) * b; for (let i = 0; i < n; i++) y[i] = z += (y[i] - z) * b; // y fuera el siseo
+  let r = 0; for (let i = 0; i < n; i++) r += y[i] ** 2; r = Math.sqrt(r / n) || 1; for (let i = 0; i < n; i++) y[i] = Math.tanh(x[i] * .5 + y[i] * .3 / r); return y;
+}
