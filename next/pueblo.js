@@ -7,7 +7,7 @@ const T = window.THREE;
 export const LEJOS = [-1800, -1800, 3600];
 const f = (n) => n.toFixed(4);
 const COMUN = `
-uniform sampler2D tCerca, tLejos, tMc, tMn, tMc2, tMn2; uniform sampler2D tAz; uniform vec3 mMc, mMc2; uniform float kOrto, kLejos; uniform vec3 cieloA, cieloB; varying vec3 vNx;
+uniform sampler2D tCerca, tLejos, tMc, tMn, tMc2, tMn2; uniform sampler2D tAz; uniform vec3 mMc, mMc2; uniform sampler2D tPis; uniform float kOrto, kLejos, kPis; uniform vec3 cieloA, cieloB; varying vec3 vNx;
 vec3 orto(vec2 p, float lod){ vec2 a = (p - vec2(${f(CERCA[0])}, ${f(CERCA[1])})) / ${f(CERCA[2])}, b = (p - vec2(${f(LEJOS[0])}, ${f(LEJOS[1])})) / ${f(LEJOS[2])};
   vec2 e = min(a, 1. - a); float k = smoothstep(0., .02, min(e.x, e.y)); vec3 l = texture2D(tLejos, clamp(b, 0., 1.), max(lod - 2., 0.)).rgb; return k > 0. ? mix(l, texture2D(tCerca, a, lod).rgb, k) : l; }
 // la foto está tomada a pleno sol: se le quita esa luz (la pone el juego) y se le devuelve el color que lava la altura
@@ -93,7 +93,7 @@ const TROZO = {
   // campo, patios y solares: la foto manda en el color; de cerca, hierba o arena escaneadas según lo verde que sea
   suelo: suelo(`vec3 o = orto(vNx.xz, 0.), c = nxT(o, .74, 1.25), ob = orto(vNx.xz, 2.5) ; float urb = smoothstep(820., 560., length(vNx.xz - vec2(OLDX, OLDZ))), tej = smoothstep(1.22, 1.5, ob.r / max(ob.b, .01)) * urb, lo = nxL(c), som = smoothstep(.1, .02, nxL(ob)) * urb; c = mix(c, vec3(.2, .185, .16) * (.75 + .5 * nxR(vNx.xz * .37)) , max(tej, som * .8)); ob = mix(ob, vec3(.25, .235, .205), max(tej, som * .8)); float ve = smoothstep(-.02, .05, (ob.g - max(ob.r, ob.b)) / (nxL(ob) + .03) + .02 + (nxR(vNx.xz * 2.) - .5) * .06);
     vec2 a = q / 2., b = q / 2.6; vec3 h = texture2D(tMc, a).rgb, r = texture2D(tMc2, b).rgb; vec3 hr = h / max(mMc, vec3(.02)), rr = r / max(mMc2, vec3(.02)); float k = smoothstep(85., 10., dist);
-    vec3 de = mix(rr, hr, ve); c = mix(c, nxT(ob, .74, 1.3), k * .55); c *= mix(vec3(1.), clamp(de, .3, 2.2) * (.82 + .36 * nxR(vNx.xz * .8)), k); diffuseColor.rgb = c;
+    vec3 de = mix(rr, hr, ve); c = mix(c, nxT(ob, .74, 1.3), k * .55); c *= mix(vec3(1.), clamp(de, .3, 2.2) * (.82 + .36 * nxR(vNx.xz * .8)), k); { float mo = 1. - urb, dm = dist; c = mix(c, vec3(.105, .1, .055) * (.75 + .5 * nxR(vNx.xz * .21)), smoothstep(.075, .012, nxL(c)) * .75 * mo); vec3 g2 = texture2D(tMc2, vNx.xz / 19.).rgb / max(mMc2, vec3(.02)); float ma = nxR(vNx.xz * .13) * .6 + nxR(vNx.xz * .47) * .4; c *= mix(1., clamp(nxL(g2) / .9, .55, 1.6) * (.72 + .56 * ma), mo * smoothstep(12., 45., dm) * smoothstep(900., 250., dm)); } float pd = kPis > .5 && max(abs(vNx.x), abs(vNx.z)) < 1799. ? (texture2D(tPis, (vNx.xz + 1800.) / 3600.).r * 255. - 128.) / 16. : 9., pk = smoothstep(.7, -.35, pd + (nxR(vNx.xz * 1.7) - .5) * .7); if (pk > 0.) { vec3 pt = rr; float hu = smoothstep(.5, .15, abs(pd + .95)); c = mix(c, vec3(.34, .275, .195) * clamp(pt, .45, 1.8) * (.8 + .35 * nxR(vNx.xz * .6)) * (1. - .16 * hu), pk * (pd < -1.45 ? .72 : .9)); } diffuseColor.rgb = c;
     nxW = normalize(mix(nxM(tMn2, b, X, Y, nxN, 1.1), nxM(tMn, a, X, Y, nxN, 1.3), ve)); nxW = normalize(mix(nxN, nxW, k));`),
   // calles: material escaneado y la foto le da el tono (parches, zonas claras, manchas)
   adoquin: suelo(`vec3 o = orto(vNx.xz, 3.); vec2 a = q / 2.; vec3 m = texture2D(tMc, a).rgb; float g = nxR(vNx.xz * .5); diffuseColor.rgb = nxT(m, .62, .75) * vColor.rgb * mix(.8, 1.12, g) * clamp(nxL(o) / .17, .75, 1.3); nxW = nxM(tMn, a, X, Y, nxN, 1.5);`),
@@ -129,25 +129,38 @@ function medio(im, v) { const c = document.createElement('canvas'), n = c.width 
 // en el móvil, las mismas texturas con la mitad de lecturas: sin relieve donde no se nota ni manchas dobles
 const LIGERO = [['ob = orto(vNx.xz, 2.5) ;', 'ob = o;'], ['ob = orto(vNx.xz, 2.5);', 'ob = o;'], ['relieve = nxM(tMn, q0, X, Y, nxN, KREL)', 'relieve = nxN'], [/nxW = normalize\(mix\(nxM\(tMn2, b.*?nxW = normalize\(mix\(nxN, nxW, k\)\);/s, ''], ['nxW = nxM(tMn, a, X, Y, nxN, .8);', ''], ['nxW = nxM(tMn, a, X, Y, nxN, .7);', ''],
   ["gr = nxR(vec2(nxR(vNx.xz * .9) * 3. + vNx.x, vNx.z) * 1.4)", 'gr = 0.'], ['float ch = nxR(vec2(H * 2.6, y * .22)) * .6 + nxR(vec2(H * 7., y * .5)) * .4', 'float ch = nxR(vec2(H * 2.6, y * .22))'], ['nxR(vNx.xz * 1.3) * .5 + nxR(vNx.xz * .31) * .5', 'nxR(vNx.xz * .5)'], ['nxR(q * .23) * .55 + nxR(q * .9) * .3 + nxR(q * 4.) * .15', 'nxR(q * .5)'], ['nxR(vec2(h * 1.7, vNx.y * .12)) * .6 + nxR(vec2(h * 5., vNx.y * .3)) * .4', 'nxR(vec2(h * 1.7, vNx.y * .12))']];
+// equipo justo: se quedan la foto aérea y los materiales escaneados, sin habitaciones tras las ventanas, relieve ni recortes de hoja
+const PARED = `if (kOrto > .5) { float sa = nxR(vec2(vNx.x + vNx.z, vNx.y) * .45); diffuseColor.rgb *= .84 + .24 * sa; }`;
+const TROZO_MIN = {
+  arriba: PARED, bajo: PARED, tienda: PARED,
+  suelo: `if (kOrto > .5) { vec3 o = orto(vNx.xz, 0.), c = nxT(o, .74, 1.25); float k = smoothstep(60., 8., distance(cameraPosition, vNx)), ve = smoothstep(-.02, .05, (o.g - max(o.r, o.b)) / (nxL(o) + .03)), urb = smoothstep(820., 560., length(vNx.xz - vec2(OLDX, OLDZ))), tej = smoothstep(1.22, 1.5, o.r / max(o.b, .01)) * urb; c = mix(c, vec3(.2, .185, .16), max(tej, smoothstep(.11, .02, nxL(o)) * urb * .85)); vec3 d = mix(texture2D(tMc2, vNx.xz / 2.6).rgb / max(mMc2, vec3(.02)), texture2D(tMc, vNx.xz / 2.).rgb / max(mMc, vec3(.02)), ve); c *= mix(vec3(1.), clamp(d, .3, 2.2), k); { float mo = 1. - urb, dm = distance(cameraPosition, vNx); c = mix(c, vec3(.105, .1, .055) * (.75 + .5 * nxR(vNx.xz * .21)), smoothstep(.075, .012, nxL(c)) * .75 * mo); vec3 g2 = texture2D(tMc2, vNx.xz / 19.).rgb / max(mMc2, vec3(.02)); float ma = nxR(vNx.xz * .13) * .6 + nxR(vNx.xz * .47) * .4; c *= mix(1., clamp(nxL(g2) / .9, .55, 1.6) * (.72 + .56 * ma), mo * smoothstep(12., 45., dm) * smoothstep(900., 250., dm)); } float pd = kPis > .5 && max(abs(vNx.x), abs(vNx.z)) < 1799. ? (texture2D(tPis, (vNx.xz + 1800.) / 3600.).r * 255. - 128.) / 16. : 9., pk = smoothstep(.7, -.35, pd + (nxR(vNx.xz * 1.7) - .5) * .7); if (pk > 0.) { vec3 pt = texture2D(tMc2, vNx.xz / 2.6).rgb / max(mMc2, vec3(.02)); float hu = smoothstep(.5, .15, abs(pd + .95)); c = mix(c, vec3(.34, .275, .195) * clamp(pt, .45, 1.8) * (.8 + .35 * nxR(vNx.xz * .6)) * (1. - .16 * hu), pk * (pd < -1.45 ? .72 : .9)); } diffuseColor.rgb = c; }`,
+  adoquin: `if (kOrto > .5) diffuseColor.rgb = nxT(texture2D(tMc, vec2(vNx.x, -vNx.z) / 2.).rgb, .62, .75) * vColor.rgb * (.82 + .3 * nxR(vNx.xz * .5));`,
+  asfalto: `if (kOrto > .5) diffuseColor.rgb = vec3(.098, .1, .104) * vColor.rgb * nxL(texture2D(tMc, vNx.xz / 2.6).rgb) / max(nxL(mMc), .02) * (.78 + .45 * nxR(vNx.xz * .5));`,
+  losa: `if (kOrto > .5) { vec2 j = vec2(vNx.x, -vNx.z) / vec2(.6, .4); j.x += step(1., mod(j.y, 2.)) * .5; vec2 e = min(fract(j), 1. - fract(j)); float w = fwidth(vNx.x) + fwidth(vNx.z); diffuseColor.rgb = mix(vec3(.33, .315, .29), vec3(.4, .375, .335), nxH(floor(j))) * vColor.rgb * clamp(nxL(texture2D(tMc, vNx.xz / 2.6).rgb) / max(nxL(mMc), .02), .6, 1.4) * (1. - .4 * step(min(e.x, e.y), .03) * smoothstep(.06, .01, w)); }`,
+  teja: `if (kOrto > .5) { vec3 n = nxCara(), o = orto(vNx.xz, 1.5); bool pl = n.y > .985; vec3 X = pl ? vec3(1, 0, 0) : normalize(vec3(n.z, 0., -n.x)); vec3 m = texture2D(tMc, vec2(dot(vNx, X), dot(vNx, cross(n, X))) / 2.5).rgb; diffuseColor.rgb = pl && o.r < o.b * 1.3 ? nxT(o, .72, 1.1) : mix(nxT(o, .74, 1.15) * m / max(mMc, vec3(.02)), nxT(m, .7, .62), .4); }`,
+  copa: `if (kOrto > .5) { float n = nxR(vec2(vNx.x + vNx.z * .6, vNx.y + vNx.z * .8) * 2.6); diffuseColor.rgb = nxT(diffuseColor.rgb, .3 + 1.1 * n, .72); }`,
+  piedra: `{ vec2 d = abs(vNx.xz - vec2(IGX, IGZ)); vec3 c = diffuseColor.rgb; if (d.x < 28. && d.y < 10. && c.r > c.b * 2.2) diffuseColor.rgb = mix(c, vec3(.09, .1, .12), kOrto); diffuseColor.rgb *= mix(1., .8 + .3 * nxR((vNx.xz + vNx.y) * .6), kOrto); }`,
+  silleria: `if (kOrto > .5) { vec3 n = nxCara(); bool pl = n.y > .7; vec3 X = pl ? vec3(1, 0, 0) : normalize(vec3(n.z, 0., -n.x)); diffuseColor.rgb = nxT(texture2D(tMc, vec2(dot(vNx, X), pl ? -vNx.z : vNx.y) / 2.2).rgb, 2., .6) * vColor.rgb; }`,
+};
 const aligera = (s) => LIGERO.reduce((a, [de, por]) => a.replace(de, por), s);
 
 export function creaPueblo(g, op) {
-  const tactil = document.body.classList.contains('touch'), ca = new T.TextureLoader(), sk = g.scene.userData.sky.material.uniforms;
+  const tactil = op.recorta, puestos = new Set(), ca = new T.TextureLoader(), sk = g.scene.userData.sky.material.uniforms;
   const media = {}, u = { tAz: { value: azar() }, tCerca: { value: null }, tLejos: { value: null }, kOrto: { value: 0 }, kLejos: { value: 120 }, cieloA: { value: sk.mid.value }, cieloB: { value: sk.top.value } }; let hecho = false, listas = 0, pedidas = 2;
   for (const [k, n] of [['tCerca', 'cerca'], ['tLejos', 'lejos']]) u[k].value = Object.assign(ca.load(`next/pueblo/${n}${tactil ? '-m' : ''}.webp`, () => { listas++; }, undefined, () => console.warn('Next: falta la ortofoto', n)), { flipY: false, colorSpace: T.SRGBColorSpace, anisotropy: 8 });
   const tx = {}, escaneo = (n, s) => (media[n] ??= new T.Vector3(.2, .2, .2), tx[n + s] ??= (pedidas++, Object.assign(ca.load(`next/materiales/${n}-${s}${tactil ? '-m' : ''}.webp`, (t) => { listas++; if (s === 'c') medio(t.image, media[n]); }), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: tactil ? 2 : 8, colorSpace: s === 'c' ? T.SRGBColorSpace : T.NoColorSpace })));
   function pon(m, tipo, nombres = MAT[tipo], defs = null) {
-    const antes = m.onBeforeCompile, clave = m.customProgramCacheKey(), mio = { ...u }; const relieve = !['copa', 'piedra'].includes(tipo);
+    const antes = m.onBeforeCompile, clave = m.customProgramCacheKey(), mio = { ...u }; puestos.add(m); const conRelieve = !['copa', 'piedra'].includes(tipo);
     (nombres || []).forEach((n, i) => { escaneo(n, 'c'); mio['mMc' + (i ? '2' : '')] = { value: media[n] }; mio['tMc' + (i ? '2' : '')] = { value: escaneo(n, 'c') }; mio['tMn' + (i ? '2' : '')] = { value: escaneo(n, 'n') }; });
     const D = defs ? Object.entries({ ...defs, NH: HUECOS[tipo].lista.length, SOLOBAJO: String(tipo !== 'arriba') }).map(([k, v]) => `#define ${k} ${v}\n`).join('') : '';
     m.onBeforeCompile = (sh, r) => {
-      antes.call(m, sh, r); Object.assign(sh.uniforms, mio);
-      sh.vertexShader = 'varying vec3 vNx;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 nxP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nnxP = instanceMatrix * nxP;\n#endif\nvNx = (modelMatrix * nxP).xyz;');
-      let s = D + sh.fragmentShader.replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + COMUN).replace('#include <color_fragment>', '#include <color_fragment>\n' + (tactil ? aligera(TROZO[tipo]) : TROZO[tipo]).replace('IGX', f(g.POI.iglesia.x)).replace('IGZ', f(g.POI.iglesia.z)).replace('OLDX', f((g.POI.castillo.x + g.POI.iglesia.x) / 2)).replace('OLDZ', f((g.POI.castillo.z + g.POI.iglesia.z) / 2)));
+      const min = op.directo, relieve = conRelieve && !min; antes.call(m, sh, r); Object.assign(sh.uniforms, mio);
+      sh.vertexShader = 'varying vec3 vNx; uniform vec3 kPar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (tipo === 'suelo' ? '#ifdef USE_COLOR\nif (color.r > .01 && max(abs(position.x - kPar.x), abs(position.z - kPar.y)) < kPar.z) transformed.y -= 4.;\n#endif\n' : '') + 'vec4 nxP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nnxP = instanceMatrix * nxP;\n#endif\nvNx = (modelMatrix * nxP).xyz;');
+      let s = D + sh.fragmentShader.replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + COMUN).replace('#include <color_fragment>', '#include <color_fragment>\n' + (min ? TROZO_MIN[tipo] : tactil ? aligera(TROZO[tipo]) : TROZO[tipo]).replace('IGX', f(g.POI.iglesia.x)).replace('IGZ', f(g.POI.iglesia.z)).replace('OLDX', f((g.POI.castillo.x + g.POI.iglesia.x) / 2)).replace('OLDZ', f((g.POI.castillo.z + g.POI.iglesia.z) / 2)));
       if (relieve) s = s.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (nxOn) normal = normalize((viewMatrix * vec4(nxW, 0.)).xyz);').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, nxG, nxV);\n#include <opaque_fragment>');
       sh.fragmentShader = s;
     };
-    m.customProgramCacheKey = () => clave + '|next-' + tipo + (nombres || ''); m.needsUpdate = true;
+    m.customProgramCacheKey = () => clave + '|next-' + tipo + (nombres || '') + (op.directo ? '-min' : ''); m.needsUpdate = true;
   }
   return {
     u, tipos: {}, mTeja: null, get listo() { return hecho && listas === pedidas; },
@@ -169,6 +182,7 @@ export function creaPueblo(g, op) {
       }
       this.mTeja = [...m.teja][0]; return true;
     },
+    rehace() { for (const m of puestos) m.needsUpdate = true; },
     liso() { const m = new T.MeshLambertMaterial({ vertexColors: true }); pon(m, 'piedra'); return m; },
     antes() { if (!hecho) this.busca(); u.kLejos.value = op.nivel === 'bajo' ? 26 : op.nivel === 'medio' ? 80 : 120; // hasta dónde tienen fondo las ventanas
       u.kOrto.value = op.pueblo && listas === pedidas ? 1 : 0; },

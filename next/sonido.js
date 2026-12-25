@@ -2,6 +2,7 @@
 // el suelo, coches que pasan de un lado a otro y un motor con marchas. Grabaciones CC0 (ver CREDITOS.md); el motor en carga
 // está calculado para este proyecto. Todo sale por el mismo volumen que el resto del juego (botón Sonido).
 import { limita } from './fisica.js';
+import { MOTORES, bucleMotor, motorDe } from './motor.js';
 const DIR = 'next/sonido/';
 const CORTOS = ['pasos', 'motor', 'motor2', 'ralenti', 'ralenti2', 'rodar', 'campana', 'perro1', 'perro2', 'perro3', 'aleteo', 'moto', 'gallo'], AMBIENTE = ['golondrinas', 'gente', 'campo', 'viento', 'grillos', 'chicharras', 'terraza', 'fuente', 'ninos'];
 export const MARCHAS = [.17, .31, .47, .65, .84, 1.08];
@@ -14,7 +15,7 @@ export function caja(e, v, max, gas, dt) {
 }
 
 export function creaSonido(g, op) {
-  const B = {}, L = {}, musica = new Audio(); musica.preload = 'none'; let A = null, bus = null, fase = 0, cam = null, ultPaso = 0, hora = -1, tocan = 0, tTan = 0, tPerro = 18, tMoto = 30, tMus = 8, cual = 0, gas0 = 0, ctxCoche = {}, coche = null, apagada = false, vm = 0, hum = null, trafico = [], tT = 0;
+  const B = {}, L = {}, VOZ = {}, musica = new Audio(); musica.preload = 'none'; let A = null, bus = null, fase = 0, cam = null, ultPaso = 0, hora = -1, tocan = 0, tTan = 0, tPerro = 18, tMoto = 30, tMus = 8, cual = 0, gas0 = 0, ctxCoche = {}, coche = null, apagada = false, vm = 0, hum = null, petardos = 0, trafico = [], tT = 0;
   const lee = (n) => fetch(DIR + n + '.mp3').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => A.decodeAudioData(b, ok, ko))).then((b) => { B[n] = b; }).catch((e) => console.warn('Next, sonido no disponible', n, e.message));
   const pan = () => (A.createStereoPanner ? A.createStereoPanner() : null);
   /** Bucle sin el silencio que añade el mp3 al principio y al final. */
@@ -33,6 +34,9 @@ export function creaSonido(g, op) {
     if (!A) return; if (!hum) { hum = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = hum.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const s = A.createBufferSource(), f = A.createBiquadFilter(), v = A.createGain(), t = A.currentTime; s.buffer = hum; s.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(de, t); f.frequency.exponentialRampToValueAtTime(a, t + dur); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f); f.connect(v); v.connect(bus); s.start(); s.stop(t + dur); s.onended = () => v.disconnect();
   }
+  /** Calcula una vez los dos bucles de un motor: al ralentí y a plena carga. */
+  function prepara(t) { const a = 'm-' + t; if (!B[a]) for (const [n, rpm, c] of [[a, 1100, .15], [a + '-c', 3400, 1]]) { const d = bucleMotor(t, rpm, c), b = B[n] = A.createBuffer(1, d.length, 32000); b.copyToChannel ? b.copyToChannel(d, 0) : b.getChannelData(0).set(d); } return VOZ[t] ??= [a, 1100, a + '-c', 3400, 1]; }
+  const tono1 = (f, v, en, dur, tipo = 'sine') => { const o = A.createOscillator(), q = A.createGain(), t = A.currentTime + en; o.type = tipo; o.frequency.value = f; q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(v, t + .004); q.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(q); q.connect(bus); o.start(t); o.stop(t + dur + .02); };
   function empieza() {
     A = g.AC; if (!A) return; bus = A.createGain(); bus.gain.value = 2.3; const co = A.createDynamicsCompressor(); co.threshold.value = -14; co.ratio.value = 6; co.attack.value = .004; co.release.value = .18; bus.connect(co); co.connect(g.master); // que se oiga en el altavoz de un móvil sin saturar
     Promise.all(CORTOS.map(lee)).then(() => { fase = 2; const e = g.SND.loops.engine; if (e) e.g.disconnect(); return AMBIENTE.reduce((p, n) => p.then(() => lee(n)), Promise.resolve()); });
@@ -42,6 +46,10 @@ export function creaSonido(g, op) {
   return {
     get n() { return { cargados: Object.keys(B).length, bucles: Object.fromEntries(Object.entries(L).map(([k, l]) => [k, +l.g.toFixed(3)])), rpm: Math.round(ctxCoche.r || 0), marcha: (ctxCoche.m ?? 0) + 1, hora, musica: !musica.paused }; },
     en,
+    // --- lo del robo ---
+    cristal(x, z) { const d = Math.hypot(x - g.player.x, z - g.player.z), v = op.sonido === false ? 0 : Math.max(0, 1 - d / 60); if (!A || !v) return; soplo(.09, .5 * v, 900, 300, .5); soplo(.5, .5 * v, 5200, 7600, 3); for (let i = 0; i < 9; i++) tono1(2600 + Math.random() * 4200, .05 * v, .05 + Math.random() * .4, .16); },
+    chispa(v) { if (A && op.sonido !== false) soplo(.06, v, 5200, 3000, 1.4); },
+    arranque() { if (!A || op.sonido === false) return; for (let i = 0; i < 5; i++) tono1(92 + (i % 2) * 14, .16, i * .075, .08, 'sawtooth'); },
     antes(dt, camara, noche, vida, taller) {
       cam = camara; const p = g.player, S = g.S, pc = p.car, dentro = !!S.inside, cine = !!g.cine; if (!fase) { if (!g.AC || !g.SND.ok) return; fase = 1; empieza(); } if (fase < 2) return;
       if (dt <= 0) { for (const k in L) pon(k, k, 0); musica.volume = 0; return; }
@@ -64,13 +72,16 @@ export function creaSonido(g, op) {
       const w = p.g.userData.walk; if (!pc && w && w.amp > .05 && son && !(p.dz > .2)) { const k = Math.floor(w.ph / Math.PI); if (k !== ultPaso) { ultPaso = k; const v = Math.hypot(p.vx || 0, p.vz || 0), corre = g.inp.run, s = dentro ? 0 : suelo(p.x, p.z); toca('pasos', (corre ? .34 : .2) * (s ? .8 : 1) * (v > 5 ? 1.1 : 1), .92 + Math.random() * .16, undefined, undefined, (s * 5 + Math.floor(Math.random() * 5)) * .3 + .02, .28); } }
       // --- tu coche ---
       if (pc && !dentro) {
-        if (coche !== pc) { coche = pc; ctxCoche = {}; toca(pc.nxF || !pc.bike ? 'ralenti' : 'moto', .001); }
-        const v = Math.abs(pc.fw || 0), gas = g.inp.y > 0 ? g.inp.y : 0, r = caja(ctxCoche, v, Math.max(16, pc.max || 30), gas, dt), fino = pc.nxF ? (pc.acc > 14 || /saba|toro|corsa|gt/i.test(pc.nxF.n)) : false, turbo = taller?.nx?.(pc)?.turbo > 0, carga = (.32 + .68 * gas) * (ctxCoche.corte > 0 ? .35 : 1), sc = pc.bike ? .55 : pc.isTruck ? 1.1 : 1, tono = pc.isTruck ? .62 : pc.bike ? 1.55 : 1, vivo = pc.hp > 0 ? son : 0, q = limita((r - 1100) / 1500, 0, 1);
-        pon('mR', fino ? 'ralenti2' : 'ralenti', .3 * (1 - q * .85) * sc * vivo, r / 950 * tono); pon('mC', fino ? 'motor2' : 'motor', (.06 + .3 * q) * carga * sc * vivo * (fino ? 1.15 : 1), r / (fino ? 2900 : 3300) * tono, undefined, 420 + r * .32 + gas * (fino ? 3600 : 1900));
-        pon('rodar', 'rodar', .55 * limita(v / 32, 0, 1) ** 1.4 * son, .75 + v / 55); if (ctxCoche.sube) { ctxCoche.sube = false; if (turbo && gas > .3) soplo(.22, .16 * son, 5200, 1800); }
+        if (coche !== pc) { coche = pc; ctxCoche = { voz: null }; }
+        const mt = motorDe(pc), fino = pc.nxF ? (pc.acc > 14 || /saba|gt/i.test(pc.nxF.n)) : false, voz = mt ? prepara(mt) : fino ? ['ralenti2', 950, 'motor2', 2900, 1.15] : ['ralenti', 950, 'motor', 3300, 1];
+        if (ctxCoche.voz !== voz[0]) { ctxCoche.voz = voz[0]; for (const k of ['mR', 'mC']) if (L[k]) { L[k].v.gain.setTargetAtTime(0, A.currentTime, .05); L[k].s.stop(A.currentTime + .4); delete L[k]; } } // otro coche, otro motor
+        const v = Math.abs(pc.fw || 0), gas = g.inp.y > 0 ? g.inp.y : 0, r = caja(ctxCoche, v, Math.max(16, pc.max || 30), gas, dt), turbo = mt === 'seis' || taller?.nx?.(pc)?.turbo > 0, carga = (.32 + .68 * gas) * (ctxCoche.corte > 0 ? .35 : 1), sc = (mt ? MOTORES[mt].vol : pc.bike ? .55 : 1) * voz[4], tono = mt ? (pc.isTruck ? .75 : pc.bike ? 1.35 : 1) : pc.bike ? 1.55 : 1, vivo = pc.hp > 0 ? son : 0, q = limita((r - 1100) / 1500, 0, 1);
+        pon('mR', voz[0], (mt ? .34 : .3) * (1 - q * .85) * sc * vivo, r / voz[1] * tono); pon('mC', voz[2], (.06 + .3 * q) * carga * sc * vivo, r / voz[3] * tono, undefined, (mt ? 700 : 420) + r * (mt ? .5 : .32) + gas * (mt ? 4200 : fino ? 3600 : 1900));
+        if (mt && MOTORES[mt].petardea && gas0 > .6 && gas < .1 && r > 3600) petardos = 2 + Math.random() * 3 | 0; if (petardos > 0 && Math.random() < dt * 13) { petardos--; soplo(.05, .55 * vivo, 420, 120, .6); }
+        const tie = window.__next?.campo?.suelo.brinca ?? 0; pon('rodar', 'rodar', (tie ? .3 + .5 * tie : .55) * limita(v / (tie ? 14 : 32), 0, 1) ** 1.4 * son, (tie ? .5 : .75) + v / 55); if (tie && v > 5 && Math.random() < dt * v * .35 * tie) soplo(.04, .2 * son * Math.random(), 900 + Math.random() * 1600, 500, 1.2); // piedras contra los bajos
+         if (ctxCoche.sube) { ctxCoche.sube = false; if (turbo && gas > .3) soplo(.22, .16 * son, 5200, 1800); }
         if (turbo && gas0 > .5 && gas < .1 && r > 3200) soplo(.34, .22 * son, 6200, 1400); gas0 = gas; const ni = taller?.chorro ?? 0; if (ni > .2 && Math.random() < dt * 14) soplo(.16, .2 * ni * son, 2600, 3400, .5);
       } else { coche = null; for (const k of ['mR', 'mC', 'rodar']) if (L[k]?.g) pon(k, k, 0); }
-      for (const [k, n] of [['mR', 'ralenti'], ['mC', 'motor']]) { const l = L[k], m = pc && pc.nxF && (pc.acc > 14 || /saba|toro|corsa|gt/i.test(pc.nxF.n)) ? n + '2' : n; if (l && l.s.buffer !== B[m] && pc) { l.v.gain.setTargetAtTime(0, A.currentTime, .05); l.s.stop(A.currentTime + .4); delete L[k]; } } // otro coche, otro motor
       // --- los tres coches más cercanos que se mueven ---
       if (M) trafico = dentro ? [] : g.cars.filter((c) => c !== pc && c.mode !== 'parked' && !c.burnt).map((c) => [Math.hypot(c.x - p.x, c.z - p.z), c]).filter((q) => q[0] < 48).sort((a, b) => a[0] - b[0]).slice(0, 3);
       for (let i = 0; i < 3; i++) { const q = trafico[i], k = 't' + i; if (!q) { if (L[k]?.g) pon(k, 'ralenti', 0); continue; } const c = q[1], d = Math.hypot(c.x - p.x, c.z - p.z), v = Math.hypot(c.vx, c.vz), ac = (c.vx * (p.x - c.x) + c.vz * (p.z - c.z)) / (d || 1); pon(k, 'ralenti', .5 * Math.max(0, 1 - d / 48) ** 1.8 * (.6 + v / 25) * (pc ? .5 : 1) * son, (1.05 + v * .075) * (1 + limita(ac, -30, 30) / 200) * (c.isTruck ? .6 : c.bike ? 1.7 : 1), dir(c.x, c.z)); }

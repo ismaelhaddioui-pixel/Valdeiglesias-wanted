@@ -6,8 +6,8 @@ const de = (L) => L[Math.floor(Math.random() * L.length)];
 const SENTADO = ['SentadoHabla', 'SentadoHabla', 'Sentado'], CORRO = ['Hablar', 'Hablar', 'Si', 'Brazos', 'No', 'Idle'];
 
 export function creaVida(g, op, detalle, sonido) {
-  const tactil = document.body.classList.contains('touch'), libres = [], puestos = new Map(), parados = new Map(), O = new T.Object3D(); let t = 0, aves = null, alas = null, gol = null, golA = null, hoj = null, bandada = null, tb = 0, tp = 6, ruido = 0;
-  const cupo = () => Math.round((op.nivel === 'bajo' ? 7 : op.nivel === 'medio' ? 14 : 22) * (.4 + .6 * (op.vista ?? 1)));
+  const tactil = op.recorta, libres = [], puestos = new Map(), parados = new Map(), O = new T.Object3D(); let t = 0, aves = null, alas = null, gol = null, golA = null, hoj = null, bandada = null, tb = 0, tp = 6, ruido = 0;
+  const cupo = () => Math.round((op.directo ? 4 : op.nivel === 'bajo' ? 7 : op.nivel === 'medio' ? 14 : 22) * (.4 + .6 * (op.vista ?? 1)));
   const persona = () => libres.pop() ?? { g: g.personMesh(de(ROPA), de(PIEL), de(PANT), de(PELO)) };
   function sienta(s) { const p = persona(); p.s = s; p.g.visible = true; p.g.position.set(s.x, s.y, s.z); p.g.rotation.set(0, s.yaw, 0); if (!p.g.parent) g.scene.add(p.g); p.g.userData.seatHip = .54; p.g.userData.pose = 'Sit'; const n = de(SENTADO); p.g.userData.accion = n === 'Sentado' ? null : { n, bucle: true, v: .8 + Math.random() * .4, t: Math.random() * 2 }; puestos.set(s, [p]); }
   function reune(c) { const L = []; for (let i = 0; i < c.n; i++) { const p = persona(), a = c.a + i * 6.283 / c.n; p.s = c; p.i = i; p.g.visible = true; { const x = c.x + Math.sin(a) * .55, z = c.z + Math.cos(a) * .55; p.g.position.set(x, g.hgt(x, z) + g.firme(x, z), z); }; p.g.rotation.set(0, a + Math.PI, 0); if (!p.g.parent) g.scene.add(p.g); p.g.userData.pose = null; p.g.userData.accion = { n: de(CORRO), bucle: true, v: .8 + Math.random() * .4, t: Math.random() * 2 }; p.cambia = 3 + Math.random() * 5; L.push(p); } puestos.set(c, L); }

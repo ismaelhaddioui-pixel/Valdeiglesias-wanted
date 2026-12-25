@@ -124,8 +124,8 @@ describe('coches, taller, peleas y carreras de Next', async () => {
 
   it('cada coche del reparto tiene su modelo para ordenador y para móvil, y está en los créditos', () => {
     const n = new Set(Object.values(REPARTO as Record<string, Record<string, number>>).flatMap((x) => Object.keys(x))), cred = readFileSync('CREDITOS.md', 'utf8');
-    expect(n.size).toBe(16); for (const k of n) for (const f of ['', '-m']) expect(existsSync(`next/coches/${k}${f}.glb`), k + f).toBe(true);
-    expect(cred.match(/sketchfab\.com\/3d-models\/[0-9a-f]{32}/g)).toHaveLength(16);
+    expect(n.size).toBe(24); for (const k of n) for (const f of ['', '-m']) expect(existsSync(`next/coches/${k}${f}.glb`), k + f).toBe(true);
+    expect(cred.match(/sketchfab\.com\/3d-models\/[0-9a-f]{32}/g)).toHaveLength(23); // las dos Baviera S salen del mismo modelo
   });
   it('el reparto da siempre un modelo del tipo pedido', () => {
     for (const t of Object.keys(REPARTO)) for (const a of [0, .3, .77, 1, 5]) expect(Object.keys(REPARTO[t])).toContain(elige(t, a));

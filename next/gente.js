@@ -13,7 +13,7 @@ export function parecido(L, C) {
 const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 
 export function creaGente(g, op, img) {
-  const M = {}, pend = new Set(), tex = {}, hechos = new WeakMap(); let lista = null, colores = null, clips = null, hueso0 = null, t = 0, tactil = document.body.classList.contains('touch');
+  const M = {}, pend = new Set(), tex = {}, hechos = new WeakMap(); let lista = null, colores = null, clips = null, hueso0 = null, t = 0, tactil = op.recorta;
   const cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder), carga = new T.TextureLoader();
   const pide = async (f) => { const r = await fetch(DIR + f); if (!r.ok) throw new Error(f + ': ' + r.status); return r.json(); };
   Promise.all([pide('lista.json'), pide('colores.json'), cargador.loadAsync('gente/hombre-sudadera.glb'), cargador.loadAsync(DIR + 'clips.glb')]).then(([l, c, glb, mas]) => {
@@ -53,7 +53,7 @@ export function creaGente(g, op, img) {
   // de lejos no se distinguen pestañas ni gafas, y más allá ni la persona: cada pieza que se quita es una orden de dibujo menos
   function lejania(gr, cam) {
     const sk = gr.userData.sk; if (!sk.root || gr === g.player.g || g.cine) { if (sk.nxL) { sk.nxL = 0; sk.root?.traverse((o) => { if (o.isSkinnedMesh) { o.layers.mask = 1; o.castShadow = true; } }); } return; }
-    const e = gr.matrixWorld.elements, d = Math.hypot(e[12] - cam.position.x, e[14] - cam.position.z) / (op.vista ?? 1), lim = { bajo: 85, medio: 130, alto: 210 }[op.nivel], n = d > lim ? 3 : d > 32 ? 2 : d > 13 ? 1 : 0; if (n === sk.nxL && sk.nxR === sk.root) return; sk.nxL = n; sk.nxR = sk.root;
+    const e = gr.matrixWorld.elements, d = Math.hypot(e[12] - cam.position.x, e[14] - cam.position.z) / (op.vista ?? 1), lim = { minimo: 42, bajo: 85, medio: 130, alto: 210 }[op.nivel], n = d > lim ? 3 : d > 32 ? 2 : d > (op.directo ? 5 : 13) ? 1 : 0; if (n === sk.nxL && sk.nxR === sk.root) return; sk.nxL = n; sk.nxR = sk.root;
     sk.root.traverse((o) => { if (o.isSkinnedMesh) { o.layers.mask = n === 3 || (n && /opacity|glasses|lash/i.test(o.name)) ? 0 : 1; o.castShadow = n < 2; } });
   }
   const quiere = (gr) => op.vecinos && (op.heroe || gr !== g.player.g);

@@ -34,7 +34,7 @@ export function creaHierba(g, op) {
   }
   return { get n() { return malla?.count || 0; },
     antes(dt, cam) {
-      const max = op.hierba ? N[op.nivel] : 0; if (!max || !px || g.S.inside || !g.blds) { if (malla) malla.visible = false; return; }
+      const max = op.hierba ? N[op.nivel] ?? 0 : 0; if (!max || !px || g.S.inside || !g.blds) { if (malla) malla.visible = false; return; }
       if (!malla) empieza(); u.tie.value += dt; u.yo.value.set(g.player.x, 0, g.player.z); const x = cam.position.x, z = cam.position.z; malla.visible = cam.position.y - g.hgt(x, z) < 25;
       if (!malla.visible || Math.hypot(x - cx, z - cz) < 3) return;
       let falta = 0, n = 0; const r = Math.ceil(R / PASO), i0 = Math.floor(x / PASO), j0 = Math.floor(z / PASO), t0 = performance.now(), den = max / N.alto;

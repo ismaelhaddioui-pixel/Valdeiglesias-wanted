@@ -54,6 +54,6 @@ export function creaTejados(g, op, pueblo) {
       if (hecho) return true; if (!F || !pueblo.mTeja || !g.blds) return false; L ??= g.blds.filter((b) => b.real); const t0 = performance.now(); while (i < L.length) { casa(L[i++]); if (performance.now() - t0 > ms) return false; }
       mPared = pueblo.liso(); for (const q of celdas.values()) { if (q.teja.p.length) q.ms.push(malla(q.teja, pueblo.mTeja, true)); if (q.pared.p.length) q.ms.push(malla(q.pared, mPared, true)); q.teja = q.pared = null; } g.scene.add(grupo); L = null; return hecho = true;
     },
-    antes(cam) { if (!hecho && !this.prepara(5)) return; grupo.visible = op.pueblo && !g.S.inside; if (!grupo.visible) return; const lim = op.nivel === 'bajo' ? 330 : op.nivel === 'medio' ? 700 : 1400; for (const q of celdas.values()) { const v = Math.hypot(q.x - cam.position.x, q.z - cam.position.z) < lim; for (const m of q.ms) m.visible = v; } },
+    antes(cam) { if (!hecho && !this.prepara(5)) return; grupo.visible = op.pueblo && !g.S.inside; if (!grupo.visible) return; const lim = op.directo ? 220 : op.nivel === 'bajo' ? 330 : op.nivel === 'medio' ? 700 : 1400; for (const q of celdas.values()) { const v = Math.hypot(q.x - cam.position.x, q.z - cam.position.z) < lim; for (const m of q.ms) m.visible = v; } },
     despues() { grupo.visible = false; } };
 }

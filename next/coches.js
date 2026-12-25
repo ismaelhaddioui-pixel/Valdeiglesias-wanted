@@ -51,6 +51,7 @@ export function creaCoches(g, op) {
         const s = 1 - Math.exp(-12 * dt); e.al += (-ax * f1 + az * f0 - e.al) * s; e.af += (ax * f0 + az * f1 - e.af) * s;
         const vy = limita((m.position.y - e.y) / dt, -8, 8), ay = limita(vy - e.vy, -3, 3); e.vy = vy; e.y = m.position.y;
         const k = car.isTruck ? .6 : 1;
+        const br = car === g.player.car ? (window.__next?.campo?.suelo.brinca ?? 0) * Math.min(1, Math.hypot(car.vx, car.vz) / 9) : 0; if (br) { e.bt = (e.bt ?? 0) + Math.hypot(car.vx, car.vz) * dt; e.h.v += (Math.sin(e.bt * 1.9) + Math.sin(e.bt * 4.7 + 1)) * br * 2.6 * dt; e.r.v += Math.sin(e.bt * 1.3 + 2) * br * 1.5 * dt; e.p.v += Math.sin(e.bt * 2.3) * br * 1.1 * dt; } // baches
         e.h.v -= ay * .22; muelle(e.h, 0, 11, .3, dt); e.h.x = limita(e.h.x, -.09, .09);
         const roll = muelle(e.r, limita(-e.al * .0115 * k, -.12, .12), 9, .34, dt), pitch = muelle(e.p, limita(-e.af * .0058 * k, -.08, .08), 10, .32, dt);
         if (Math.abs(roll) + Math.abs(pitch) + Math.abs(e.h.x) < 2e-4) continue;

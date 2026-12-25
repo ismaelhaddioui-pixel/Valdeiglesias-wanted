@@ -1678,7 +1678,7 @@ function skinPose(g, dt) {
     if (ac.t >= du && !ac.queda) g.userData.accion = null; return;
   }
   if (pose && (A[pose] || pose === 'Scooter')) { // postura pedida por el juego: conducir, en moto, en patinete, sentado...
-    if (pose === 'Scooter') { set('Idle', 1); k.mixer.update(0); k.root.position.y = 0; armsTo(k, -.95, .5); return; }
+    if (pose === 'Scooter') { set('Idle', 1); k.mixer.update(0); k.root.position.y = 0; if (!nx) armsTo(k, -.95, .5); return; }
     if (pose === 'Death') { k.t = Math.min((k.t || 0) + dt, A.Death.getClip().duration - .01); set('Death', k.t); } else loop(pose, pose === 'Drive' ? .4 : 1);
     k.mixer.update(0); if (pose === 'Sit' || pose === 'SitTalk') skinHips(k, g.userData.seatHip || .88); else if (pose === 'Drive' && g.userData.seatHip !== undefined) skinHips(k, g.userData.seatHip); else k.root.position.y = 0;
     return;
@@ -3291,14 +3291,14 @@ function enterExit() {
     if (Math.hypot(c.vx, c.vz) > 6) { hint('Frena para salir'); return; }
     const r0 = -Math.cos(c.yaw), r1 = Math.sin(c.yaw);
     player.x = c.x - r0 * 2; player.z = c.z - r1 * 2; player.yaw = c.yaw;
-    collideCircle(player, .45, 0); window.__next?.flota?.sale(c);
+    collideCircle(player, .45, 0); window.__next?.robo?.sale(c);
     c.mode = 'parked'; c.driver = false; c.vx *= .3; c.vz *= .3; player.car = null; player.g.visible = true;
     document.body.classList.remove('incar'); $('bAct').textContent = 'ENTRAR'; return;
   }
   let best = null, bd = 3.3;
   for (const c of cars) { if (c.noSteal) continue; for (const [cx, cz] of carCircles(c)) { const d = Math.hypot(cx - player.x, cz - player.z); if (d < bd) { bd = d; best = c; } } }
   if (!best) { hint('No hay ningún coche cerca'); return; }
-  if (window.__next?.flota?.sube(best, robado => montar(best, robado))) return; // con Next: abre la puerta, saca a quien vaya y se sienta
+  if (window.__next?.robo?.sube(best, robado => montar(best, robado))) return; // con Next: abre la puerta, saca a quien vaya y se sienta
   montar(best);
 }
 function montar(best, robado) {
@@ -4151,6 +4151,14 @@ const CARSHOP = [
   { id: 'kiri86', n: 'Kiri 86 de los ochenta', price: 5200, color: '#d9d9d2', v: 'civil', nx: 'kiri86', acc: 11.5, max: 38, soloNx: 1 },
   { id: 'sigil', n: 'Sigil 2.0 Turbo', price: 9800, color: '#1469d6', v: 'civil', nx: 'sigil', acc: 13.5, max: 44, soloNx: 1 },
   { id: 'libeccio', n: 'Libeccio V6', price: 15500, color: '#8e1b17', v: 'civil', nx: 'libeccio', acc: 15, max: 49, soloNx: 1 },
+  { id: 'bav2', n: 'Baviera S2', price: 21000, color: '#1e4fd0', v: 'civil', nx: 'bav2', acc: 16.5, max: 51, soloNx: 1 },
+  { id: 'bav3', n: 'Baviera S3', price: 27000, color: '#1f8a4c', v: 'civil', nx: 'bav3', acc: 17, max: 54, soloNx: 1 },
+  { id: 'gourami', n: 'Gourami L', price: 36000, color: '#16181c', v: 'civil', nx: 'gourami', acc: 15.5, max: 53, soloNx: 1 },
+  { id: 'suvx', n: 'Baviera XT', price: 31000, color: '#3a3d40', v: 'civil', nx: 'suvx', acc: 15.5, max: 50, soloNx: 1 },
+  { id: 'exter', n: 'Exterminator V8', price: 24000, color: '#7a1420', v: 'civil', nx: 'exter', acc: 17.5, max: 52, soloNx: 1 },
+  { id: 'bokaroo', n: 'Bokaroo 4x4', price: 8900, color: '#c9a227', v: 'civil', nx: 'bokaroo', acc: 13, max: 36, soloNx: 1 },
+  { id: 'eugene', n: 'Eugene MK6', price: 11500, color: '#4b5b3a', v: 'civil', nx: 'eugene', acc: 13.5, max: 38, soloNx: 1 },
+  { id: 'lifted', n: 'Lifted 85', price: 14000, color: '#a33b1f', v: 'civil', nx: 'lifted', acc: 14, max: 40, soloNx: 1 },
   { id: 'saba', n: 'Saba V12', price: 48000, color: '#ff4a12', v: 'civil', nx: 'saba', acc: 19, max: 61, soloNx: 1 },
 ];
 const propMk = {}, ownedCars = {};
@@ -4450,7 +4458,7 @@ function hookFriends() {
   }
 }
 function renderCole() {
-  const L = $('coleL'); L.innerHTML = '';
+  const L = $('coleL'); L.innerHTML = ''; window.__next?.lugares?.lista(L);
   for (const a of allies) { const b = document.createElement('button'); b.className = 'sb'; b.textContent = 'Mandar a casa a ' + a.c.name; b.onclick = () => { dropAlly(a); renderCole(); }; L.append(b); }
   const known = FRIENDS.filter(id => fr(id) > 0 && chr(id)).sort((a, b) => fr(b) - fr(a));
   if (!known.length) { const d = document.createElement('div'); d.className = 'jrow'; d.textContent = 'Aún no tienes colegas. Habla con la gente e invítales a algo.'; L.append(d); }
@@ -11043,7 +11051,7 @@ function carNear() { let best = null, bd = 3.3; for (const c of cars) { if (c.no
 function hookCarSec() {
   const o = enterExit;
   enterExit = () => {
-    if (player.car || MG.on) return o(); const c = carNear();
+    if (player.car || MG.on || window.__next?.op.flota) return o(); const c = carNear(); // con Next, el cierre y el puente se hacen en la calle
     if (!c || c.mine || c.driver || c.secOk || c.bike || c.isTruck) return o();
     const lvl = c.police ? 3 : (c.max || 30) > 34 ? 2 : 1; secGame(lvl, ok => { if (ok) { c.secOk = true; o(); } else { carAlarm(c); } });
   };
@@ -14481,6 +14489,7 @@ function updBlock48(dt) { updCasino48(dt); updHunger48(dt); updPool48(dt); updPa
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
+  if (window.__next?.salta(t)) return; // equipos justos: 30 fotogramas fijos
   const raw = t - last; autoRes(raw);
   const dt = Math.min(.05, raw / 1000 || .016); last = t;
   const t0 = performance.now();
@@ -14557,5 +14566,5 @@ if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) 
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b) => collideCircle(o, r, b), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

@@ -2,7 +2,7 @@
 // píxeles, y en la calle hay unas mil así. Se apartan por tamaño aparente (radio entre distancia) y vuelven al acercarse.
 // Se usa la capa de dibujo, no `visible`, porque `visible` es del juego. De paso, los objetos menudos y lejanos no dan sombra.
 const T = globalThis.window?.THREE, C = T && new T.Vector3(); // sin navegador (pruebas) solo se usa seVe
-const CORTE = { bajo: 85, medio: 135, alto: 220 };
+const CORTE = { minimo: 55, bajo: 85, medio: 135, alto: 220 };
 
 /** ¿Se pinta? Con margen al volver, para que no parpadee en el límite. */
 export const seVe = (dist, radio, corte, estaba) => dist < radio * corte * (estaba ? 1.06 : 1) + 4;

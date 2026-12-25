@@ -119,6 +119,14 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
   - Saba V12 '95: https://sketchfab.com/3d-models/3ab977050c334c13b6abb5de078b4957
   - Sigil '07: https://sketchfab.com/3d-models/22abe5284d4c4b55920b8462eb24a8c1
   - Urban '10: https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d
+  - Bokaroo '67: https://sketchfab.com/3d-models/22015d1863d6455aa31cfd738b972c50
+  - Eugene MK6 '65: https://sketchfab.com/3d-models/22732575b0644cc9b65cf21857288189
+  - Exterminator '00: https://sketchfab.com/3d-models/857f048c4bbb40b4be4fb0b765a52116
+  - Lightbody Lifted '85: https://sketchfab.com/3d-models/67beae18c3d24be68f9c8f0ec382d8e3
+- De otros autores, también CC BY 4.0 y modificados (sin insignias, puertas separadas, menos caras y colores propios):
+  - «Gourami - Luxury Saloon», de ministephen (en el juego, Gourami L): https://sketchfab.com/3d-models/bf29aca039c447ab913608e3f6818875
+  - «SHC MC Free Promotion Car», de denniswoo1993 (en el juego, Baviera S2 y Baviera S3): https://sketchfab.com/3d-models/cfaabdec76a74b68a48ba5657b6d9aee
+  - «Lowpoly Generic SUV», de mk2design (en el juego, Baviera XT): https://sketchfab.com/3d-models/edc994ad28ed438cb365c0e0389ac177
 - **Golpes, gestos y movimientos nuevos** (`next/gente/clips.glb`): Universal Animation Library 1 y 2 (versión Standard) de Quaternius, CC0. https://opengameart.org/content/universal-animation-library y https://opengameart.org/content/universal-animation-library-2
   Cambiados: pasados al esqueleto del juego (`scripts/next-clips.mjs`). Las dos patadas están montadas a mano para este juego.
 - **Ambiente y efectos** (`next/sonido/`): grabaciones de Joseph SARDIN, BigSoundBank.com, licencia CC0 (https://bigsoundbank.com/licenses.html). Cambiadas: recortadas, niveladas y hechas bucle.
@@ -126,3 +134,10 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
   La cola de la campana está alargada con sus propios tonos. El motor en carga (`motor.mp3`, `motor2.mp3`) está calculado para este juego, no es una grabación.
 - **Música al pasear** (`next/sonido/paseo1.mp3` y `paseo2.mp3`): «Sunset Plains» de MrAmogus (https://opengameart.org/content/sunset-plains) y «Love Song» instrumental de iftx1722 (https://opengameart.org/content/love-song-instrumental), las dos CC0. Recortadas y a menor volumen.
 - Ni el código, ni los modelos, ni las texturas de GTA IV, de sus mods o de Fortnite: solo se han leído artículos y documentación pública para saber qué efectos merecían la pena.
+
+## Caminos de tierra y parajes (OpenStreetMap)
+
+- `next/caminos.json` y los sitios Canto el Guarro y Camino Lanchas Pino: © colaboradores de OpenStreetMap, licencia ODbL
+  (https://www.openstreetmap.org/copyright). Se genera con `scripts/next-caminos.py`.
+- La Rastraera (la lancha-tobogán de la calle Lanchas): dato del Ayuntamiento de San Martín de Valdeiglesias, sin copiar imágenes:
+  https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/1392f_lanchas.pdf
