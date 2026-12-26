@@ -94,3 +94,14 @@ Orden: primero se cierra la tanda A, después la B. Marcar `[x]` solo con la pru
 - [x] Bola gigante ladera abajo chocando con los pinos hasta San Martín.
 - [x] Que se pueda instalar en un iPhone.
 - [ ] Colgarlo en una dirección pública y probarlo en un iPhone de verdad.
+
+## Tanda I (26-12-2026, app 0.7)
+
+- [x] Conducción más lenta y con peso, daños menores y cámara más cerca.
+- [x] Casas más altas. El plano de las calles no se ha estirado: es el real.
+- [x] Encargos que te llaman desde la calle y por el móvil.
+- [x] Mansión con entrada y salida para coches, gótica, andalusí y griega, con neones.
+- [x] Motores y armas con grabaciones reales.
+- [x] Riscos que se escalan, secretos, y paracaídas o ala delta desde cualquier sitio alto.
+- [x] Deportivo japonés (Zaeta 3.0 Biturbo).
+- [ ] Oírlo y conducirlo en el Honor y el Pixel de verdad.

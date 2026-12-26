@@ -162,6 +162,18 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Mínima, durante la batalla**: hasta 121 órdenes y 163.000 triángulos en vertical, en las dos vistas medidas.
 - Las reglas nuevas (`b`, `g` y el plan `batalla`) también esperan a que Said las despliegue.
 
+## Conducción, sonido, palacio y campo (tanda I, app 0.7)
+
+- **Conducción** (`fisica.js`): aceleración y topes más bajos, la cámara más cerca y golpes menos dañinos. La policía (`carPhys` en `game.js`, detrás de `window.__next`) acelera como tú, y aprieta (`car.tiron`) solo cuando se queda atrás.
+- **Motores** (`motor.js`): ocho grabaciones reales a cuatro alturas de vueltas, que se funden según revoluciones y carga. `DE` dice qué motor lleva cada coche.
+- **Armas** (`disparos.js`, `arsenal.js`): chasquido, cuerpo y cola de grabaciones reales, disparados en el mismo fotograma que el fogonazo.
+- **Mansión** (`palacio.js`): estilo «Palacio de neón» por defecto. Carretera de puerta a puerta (`CARRIL`, `PUERTAS`) y torre desde la que saltar. Los otros estilos siguen en Reformas.
+- **Saltar** (`salto.js`): desde un borde o ladera se elige paracaídas o ala delta. En el aire: Espacio, paracaídas; E, ala delta; X, traje.
+- **Riscos y secretos** (`cumbres.js`): ocho riscos sobre cimas reales (los nombres son inventados), con cofre y dianas, y doce secretos que se buscan de oído.
+- **Encargos** (`guia.js`): quien ofrece trabajo está en la calle y te llama; y suena el móvil de vez en cuando.
+- **Neones** (`neones.js`): un marco de neón en cada comercio real (`ATTACH39.signs`). Todo el pueblo son dos órdenes de dibujo.
+- **Zaeta 3.0 Biturbo**: deportivo japonés de los noventa, con modelo de licencia libre y nombre propio.
+
 ## Límites conocidos
 - Las alturas y alzados de los monumentos son estimados: hacen falta fotos de las cuatro caras.
 - La ortofoto trae coches y sombras pintados en el suelo; de cerca (0,4 m por píxel) se ve borrosa.
