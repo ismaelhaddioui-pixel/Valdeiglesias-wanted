@@ -111,7 +111,7 @@ else {
   }
   // el juego apaga las sombras en todos los móviles: en los potentes se encienden, y en los justos se quedan las manchas bajo cada cosa
   function sombras() { if (!tactil) return; const si = op.nivel === 'medio' || op.nivel === 'alto'; if (r.shadowMap.enabled === si) return; r.shadowMap.enabled = g.sun.castShadow = si; g.scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); }
-  let sombra = 0, pend = false; // fotogramas desde la última vez que se repintó el mapa de sombras
+  let otraPR = false, sombra = 0, pend = false; // fotogramas desde la última vez que se repintó el mapa de sombras
   // el teléfono de la portada no pinta nada: se aprovecha para compilar y subir texturas sin prisa
   let caliente = 0, cola = null;
   function calienta(cam) {
@@ -123,6 +123,7 @@ else {
     if (!g.firme && !roto) preparaSuelo(g);
     // solo la vista principal del jugador: ni fotos del cielo, ni el directo del móvil, ni minijuegos
     if (roto || scene !== g.scene || r.getRenderTarget() || cam.near !== .3 || r.getScissorTest()) return img.pinta(scene, cam);
+    if (otraPR && portada.style.display === 'none') { otraPR = false; ponPR(escala()); }
     const t = performance.now(), ms = t - ult, dt = parado() ? 0 : Math.min(.05, ms / 1000); ult = t;
     const jugando = portada.style.display === 'none';
     if (!jugando) { if (luces.busca()) { pueblo.antes(); calienta(cam); } return; } // la portada tapa el juego: no se pinta detrás
@@ -138,7 +139,7 @@ else {
     } catch (e) { roto = true; r.setRenderTarget(null); r.autoClear = true; console.error('Next se ha desactivado: ' + (e?.stack || e)); img.pinta(scene, cam); }
     finally { coches.despues(); cielo.despues(); calle.despues(); tijera.despues(); tejados.despues(); detalle.despues(); if (roto) hierba.apaga(); cam.position.copy(pos); cam.quaternion.copy(giro); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } }
     if (!dt || !ritmo.mide(ms)) { if (dt && ritmo.agotado && ms < 400) lento = ms > 24 ? lento + ms : Math.max(0, lento - ms * 2); else lento = 0; }
-    else { op.vista = VISTAS[ritmo.vista]; if (op.nivel === 'bajo') op.msaa = ritmo.i > 1 ? 2 : 0; ponPR(escala()); }
+    else { op.vista = VISTAS[ritmo.vista]; if (op.nivel === 'bajo') op.msaa = ritmo.i > 1 ? 2 : 0; otraPR = true; } // cambiar de resolución borra el lienzo: se deja para antes del próximo dibujo, o se ve un destello negro
     // recortado todo lo demás y sigue sin llegar: baja un escalón de calidad y lo dice
     if (lento > 2500 && op.nivel !== (tactil ? 'minimo' : 'bajo') && !/calidad=/.test(location.search)) { lento = 0; const n = { alto: 'medio', medio: 'bajo', bajo: 'minimo' }[op.nivel]; panel.nivel(n); avisa('Next pasa a calidad ' + { medio: 'media', bajo: 'baja', minimo: 'mínima' }[n] + ' para ir fluido' + (tactil ? '' : ' (tecla O para cambiarla)')); }
   };
