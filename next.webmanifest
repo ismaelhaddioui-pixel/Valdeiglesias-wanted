@@ -1,0 +1,19 @@
+{
+  "id": "./next.html",
+  "name": "Valdeiglesias Wanted",
+  "short_name": "Valdeiglesias",
+  "description": "San Martín de Valdeiglesias en 3D: coches, amigos y bastante lío.",
+  "lang": "es",
+  "start_url": "./next.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
