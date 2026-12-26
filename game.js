@@ -2927,12 +2927,12 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyN' && player.car) setRadio((radioI + 1) % RADIO.length);
   if (e.code === 'Space' && !player.car) punchQ = true; // Q abre la rueda de armas
   if (e.code === 'KeyM') toggleMap();
-  if (e.code === 'KeyC') S.cam = (S.cam + 1) % 3;
+  if (e.code === 'KeyC') { if (window.__next?.vista) window.__next.vista.siguiente(); else S.cam = (S.cam + 1) % 3; }
   if (e.code === 'KeyI') { if ($('ovInv').classList.contains('on')) $('ovInv').classList.remove('on'); else openInv(); }
   if (e.code === 'KeyR') cycleWeap();
   if (e.code === 'KeyX' && !uiOpen()) cycleCons(1);
   if (e.code === 'KeyZ' && !uiOpen()) useCons();
-  if (e.code === 'KeyJ') { if ($('ovMis').classList.contains('on')) $('ovMis').classList.remove('on'); else { if (document.pointerLockElement) document.exitPointerLock(); renderMisList2(); $('ovMis').classList.add('on'); } }
+  if (e.code === 'KeyJ' && !window.__next?.pelea?.on) { if ($('ovMis').classList.contains('on')) $('ovMis').classList.remove('on'); else { if (document.pointerLockElement) document.exitPointerLock(); renderMisList2(); $('ovMis').classList.add('on'); } }
   if (e.code === 'KeyP') { if ($('phone').classList.contains('on')) closePhone(); else openPhone(); }
   if (/Digit[1-4]/.test(e.code)) equip(['puno', 'porra', 'taser', 'pistola'][+e.code.slice(5) - 1]);
   if (e.code === 'Escape') { for (const id of ['ovMap', 'ovMis', 'ovShop', 'ovInv']) $(id).classList.remove('on'); closeDlg(); closePhone(); }
@@ -2962,7 +2962,7 @@ hold('bAct', () => actQ = true); hold('bHorn', () => hornQ = true); hold('bPunch
 hold('bHand', () => tHand = true, () => tHand = false); hold('bRun', () => tRun = true, () => tRun = false);
 // mirar: arrastrar (táctil) o ratón con puntero bloqueado
 let drag = null;
-const look = (dx, dy, k) => { camS.yaw = wrapA(camS.yaw - dx * k); camS.pitch = clamp(camS.pitch + dy * k * .8, -.15, 1.1); camS.lastLook = performance.now(); };
+const look = (dx, dy, k) => { k *= window.__next?.vista?.sens ?? 1; camS.yaw = wrapA(camS.yaw - dx * k); camS.pitch = clamp(camS.pitch + dy * k * .8, -.15, 1.1); camS.lastLook = performance.now(); };
 canvas.addEventListener('pointerdown', e => {
   if (!TOUCH && running && document.pointerLockElement !== canvas) { try { const r = canvas.requestPointerLock(); r && r.catch && r.catch(() => { }); } catch (er) { } }
   if (!TOUCH && document.pointerLockElement === canvas) { if (e.button === 0 && !uiOpen()) punchQ = true; return; }
@@ -2978,7 +2978,7 @@ $('mPhone').onclick = () => openPhone(); $('phClose').onclick = closePhone;
 for (const b of document.querySelectorAll('[data-app]')) b.onclick = () => phoneApp(b.dataset.app);
 $('jakiCall').onclick = callJaki; $('liveBack').onclick = () => phoneApp('zamb');
 $('mMis').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); renderMisList2(); $('ovMis').classList.add('on'); }; $('mClose').onclick = () => $('ovMis').classList.remove('on');
-$('mCam').onclick = () => S.cam = (S.cam + 1) % 3;
+$('mCam').onclick = () => { if (window.__next?.vista) window.__next.vista.siguiente(); else S.cam = (S.cam + 1) % 3; };
 addEventListener('wheel', e => { if (!running || uiOpen() || cine || mg || e.target.closest('.ov,#phone,#dlg,#menu')) return; cycleWeapDir(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 $('consN').onclick = () => cycleCons(1); $('consK').onclick = () => useCons();
 $('bRadio').addEventListener('click', () => setRadio((radioI + 1) % RADIO.length));
@@ -3362,7 +3362,7 @@ function respawn(where, txt, sub) {
 function update(dt) {
   readInput();
   if (actQ) { actQ = false; if (S.over <= 0 && !uiOpen() && !player.ocupado) { const it = findInteract(); if (it) it.act(); else if (!S.inside && !S.onTower) enterExit(); } }
-  if (punchQ) { punchQ = false; if (!uiOpen()) { window.__next?.arsenal?.gatillo(); if (player.car && player.car.isTruck) sprayWater(); else playerPunch(); } }
+  if (punchQ) { punchQ = false; if (!uiOpen()) { if (player.car && player.car.isTruck) sprayWater(); else playerPunch(); } }
   if (feedT > 0) feedT -= dt; if (S.danceT > 0) S.danceT -= dt;
   player.punchCd -= dt; player.punchT -= dt;
   if (hornQ) { hornQ = false; playerHorn(); }
@@ -6873,25 +6873,26 @@ function shoot() {
   if (S.ammo < need) { hint('Sin balas', 1.2); player.punchCd = .3; window.__next?.sonido?.arma?.('seco', .5); return; }
   S.ammo -= need; updWeapHUD(); player.punchCd = W.cd || .28; player.punchT = .2;
   const yaw = camS.yaw; player.yaw = yaw; const aim = typeof AIM49 !== 'undefined' && AIM49.on, range = (W.range || 40) * (aim ? 1.25 : 1), cone = (W.cone || .25) * (aim ? .55 : 1), n = W.pellets || 1;
-  const targets = [];
+  const targets = [], nxR = window.__next?.vista?.rayo(W); // Next: si la cámara está apuntando, la bala va a donde está la cruz
   for (const o of [...brawlers, ...peds, ...charList()]) {
-    if (o.st === 'down' || (o.room || null) !== (S.inside || null)) continue;
+    if (o.st === 'down' || (o.room || null) !== (S.inside || null)) continue; if (nxR && (n < 2 || nxR.c)) break;
     const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d > range || d < .3) continue;
     const da = Math.abs(wrapA(Math.atan2(dx, dz) - yaw)); if (da > cone) continue; targets.push({ o, d, sc: da * 30 + d + (o.st === 'fight' || o.mission || o.gate || (o.cop && S.wanted > 0) ? 0 : 18) }); // primero quien te ataca
   }
-  targets.sort((a, b) => a.sc - b.sc); const hits = targets.slice(0, n > 1 ? 4 : 1);
-  const car = S.inside ? null : rayCar(yaw, range); const carFirst = car && (!hits.length || car.d < hits[0].d);
-  const y0 = player.y + 1.4;
+  targets.sort((a, b) => a.sc - b.sc); const hits = targets.slice(0, n > 1 ? 4 : 1); if (nxR?.o) { const i = hits.findIndex(h => h.o === nxR.o); if (i >= 0) hits.splice(i, 1); hits.unshift({ o: nxR.o, d: nxR.d, sc: 0, cab: nxR.cab }); }
+  const car = nxR ? (nxR.c ? { c: nxR.c, d: nxR.d } : null) : S.inside ? null : rayCar(yaw, range); const carFirst = car && (!hits.length || car.d < hits[0].d);
+  const y0 = player.y + 1.4, nxB = nxR && window.__next.vista.boca, nxF = nxR && nxR.fin;
   for (let i = 0; i < n; i++) {
     const a = yaw + (n > 1 ? mr(-cone, cone) * .7 : 0), tgt = !carFirst && hits[i % Math.max(1, hits.length)];
     const ex = tgt ? tgt.o.x : carFirst ? player.x + Math.sin(a) * car.d : player.x + Math.sin(a) * range, ez = tgt ? tgt.o.z : carFirst ? player.z + Math.cos(a) * car.d : player.z + Math.cos(a) * range;
+    if (nxR) { const q = window.__next.arsenal, b0 = nxB ? { x: nxB.x, y: nxB.y, z: nxB.z } : { x: player.x + Math.sin(yaw) * .7 - Math.cos(yaw) * .14, y: y0, z: player.z + Math.cos(yaw) * .7 + Math.sin(yaw) * .14 }, w = i ? .035 * Math.hypot(nxF.x - b0.x, nxF.z - b0.z) : 0; q.traza(b0, { x: nxF.x + mr(-w, w), y: nxF.y + mr(-w, w), z: nxF.z + mr(-w, w) }); continue; }
     const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(player.x + Math.sin(yaw) * .5, y0, player.z + Math.cos(yaw) * .5), new THREE.Vector3(ex, tgt ? (tgt.o.y0 ?? groundAt(ex, ez, 1e9)) + 1.2 : y0, ez)]);
     const ln = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfff2a0 })); scene.add(ln); tracers.push({ o: ln, t: .07 });
   }
-  sfxShot(S.eq); if (window.__next?.arsenal?.fuego) { const h0 = hits[0], q0 = !carFirst && h0; window.__next.arsenal.fuego(S.eq, q0 ? { x: h0.o.x, y: (h0.o.y0 ?? groundAt(h0.o.x, h0.o.z, 1e9)) + 1.2, z: h0.o.z, que: 'p' } : carFirst ? { x: player.x + Math.sin(yaw) * car.d, y: y0 - .4, z: player.z + Math.cos(yaw) * car.d, que: 'c' } : null); } else camShake = Math.max(camShake, n > 1 ? .45 : .25);
+  sfxShot(S.eq); if (window.__next?.arsenal?.fuego) { const h0 = hits[0], q0 = !carFirst && h0; window.__next.arsenal.fuego(S.eq, nxR ? (nxR.o ? { ...nxF, que: 'p' } : nxR.c ? { ...nxF, que: 'c' } : null) : q0 ? { x: h0.o.x, y: (h0.o.y0 ?? groundAt(h0.o.x, h0.o.z, 1e9)) + 1.2, z: h0.o.z, que: 'p' } : carFirst ? { x: player.x + Math.sin(yaw) * car.d, y: y0 - .4, z: player.z + Math.cos(yaw) * car.d, que: 'c' } : null, nxR); } else camShake = Math.max(camShake, n > 1 ? .45 : .25);
   if (carFirst) { damageCar(car.c, (W.dmg || 60) * (n > 1 ? 1.6 : .45)); if (!S.inside) crime(1); return; }
   for (const h of (n > 1 ? hits : hits.slice(0, 1))) {
-    const o = h.o, dmg = (W.dmg || 60) * (n > 1 ? Math.max(1, Math.round(n * (1 - h.d / range))) : 1);
+    const o = h.o, dmg = (W.dmg || 60) * (n > 1 ? Math.max(1, Math.round(n * (1 - h.d / range))) : 1) * (h.cab ? 2.4 : 1); if (h.cab && !h.o.isChar) window.__next.vista.cabeza();
     if (o.isChar) { o.knock = 6; hint(o.name + ': ¡Ay! ¿Pero qué haces?', 2); continue; }
     hitPerson(o, player.x, player.z, dmg); blood(o.x, o.z, o.y0 ?? hgt(o.x, o.z), o.st === 'down');
     if (o.cop) crime(2, 1);
@@ -7409,7 +7410,7 @@ function buildBlock18() {
   $('pResume').onclick = () => closePause(true);
   $('ovPause').addEventListener('click', e => { if (e.target.id === 'ovPause') closePause(true); });
   const STAY = { mCam: 'Cámara', mSnd: 0, mGfx: 0 }; // estos se cambian sin salir de la pausa
-  const syncPB = () => { for (const b of document.querySelectorAll('#ovPause [data-go]')) if (b.dataset.go in STAY) { const t = $(b.dataset.go); b.textContent = b.dataset.go === 'mCam' ? 'Cámara ' + (S.cam + 1) + '/3' : t ? t.firstChild.textContent : b.textContent; } };
+  const syncPB = () => { for (const b of document.querySelectorAll('#ovPause [data-go]')) if (b.dataset.go in STAY) { const t = $(b.dataset.go); b.textContent = b.dataset.go === 'mCam' ? (window.__next?.vista ? 'Cámara: ' + ({ 0: 'detrás', 1: 'lejos', 2: 'arriba', 3: '1.ª persona' })[S.cam] : 'Cámara ' + (S.cam + 1) + '/3') : t ? t.firstChild.textContent : b.textContent; } };
   for (const b of document.querySelectorAll('#ovPause [data-go]')) b.onclick = () => { const id = b.dataset.go, t = $(id); if (!(id in STAY)) closePause(false); if (t) t.click(); document.body.classList.remove('menuopen'); syncPB(); };
   const oOpen = openPause; openPause = () => { oOpen(); syncPB(); };
   document.addEventListener('pointerlockchange', () => {
@@ -14559,7 +14560,7 @@ function aimUI49() {
 }
 // a quién le daría ahora mismo (lo mismo que mira shoot(), pero sin disparar)
 function aimTarget49() {
-  const W = WEAP[S.eq]; if (!W || !W.gun) return null;
+  const W = WEAP[S.eq]; if (!W || !W.gun) return null; const nx = window.__next?.vista; if (nx?.activa) { const q = nx.rayo(W); return q.o || null; }
   const yaw = camS.yaw, range = (W.range || 40) * (AIM49.on ? 1.25 : 1), cone = (W.cone || .25) * (AIM49.on ? .55 : 1); let best = null, sc0 = 1e9;
   for (const L of [brawlers, peds]) for (const o of L) {
     if (o.st === 'down' || (o.room || null) !== (S.inside || null) || (o.g && !o.g.visible)) continue;
@@ -14570,16 +14571,16 @@ function aimTarget49() {
   return best;
 }
 function updAim49(dt) {
-  const W = WEAP[S.eq], gun = !!(W && W.gun) && !player.car && !uiOpen() && !isPaused() && !cine && S.over <= 0;
+  const W = WEAP[S.eq], gun = !!(W && W.gun || window.__next?.grupo?.mira) && !player.car && !uiOpen() && !isPaused() && !cine && S.over <= 0;
   if (!AIM49.el) return; AIM49.el.style.display = gun ? 'block' : 'none'; if (AIM49.btn) AIM49.btn.style.display = gun ? 'block' : 'none';
   if (!gun) { AIM49.mk.visible = false; if (!TOUCH) AIM49.on = false; return; }
   const mv = Math.min(1, Math.hypot(player.vx || 0, player.vz || 0) / 6);
   AIM49.spread = Math.max(0, AIM49.spread - dt * 3.5);
-  const s = 5 + mv * 6 + AIM49.spread * 14 + (W.cone || .25) * 12 - (AIM49.on ? 4 : 0);
+  const s = 5 + mv * 6 + AIM49.spread * 14 + (W?.cone || .25) * 12 - (AIM49.on ? 4 : 0);
   if (AIM49.s !== Math.round(s)) { AIM49.s = Math.round(s); for (const i of AIM49.el.children) { const k = i.dataset.k; if (k === 'l') i.style.left = (-s - 9) + 'px'; if (k === 'r') i.style.left = s + 'px'; if (k === 't') i.style.top = (-s - 9) + 'px'; if (k === 'b') i.style.top = s + 'px'; } }
   // la mirilla va donde apunta el arma (20 m por delante, a la altura del pecho), no encima de tu espalda
-  const yw = camS.yaw, V = AIM49.v || (AIM49.v = new THREE.Vector3()); V.set(player.x + Math.sin(yw) * 20, (player.y || 0) + 1.4, player.z + Math.cos(yw) * 20).project(camera);
-  if (V.z < 1) { AIM49.el.style.left = ((V.x + 1) / 2 * 100).toFixed(2) + '%'; AIM49.el.style.top = ((1 - V.y) / 2 * 100).toFixed(2) + '%'; }
+  const nxV = !!window.__next?.vista?.centro; if (nxV) { AIM49.el.style.left = AIM49.el.style.top = '50%'; } const yw = camS.yaw, V = AIM49.v || (AIM49.v = new THREE.Vector3()); V.set(player.x + Math.sin(yw) * 20, (player.y || 0) + 1.4, player.z + Math.cos(yw) * 20).project(camera);
+  if (V.z < 1 && !nxV) { AIM49.el.style.left = ((V.x + 1) / 2 * 100).toFixed(2) + '%'; AIM49.el.style.top = ((1 - V.y) / 2 * 100).toFixed(2) + '%'; }
   AIM49.t -= dt; if (AIM49.t <= 0) { AIM49.t = .1; AIM49.tgt = aimTarget49(); }
   const t = AIM49.tgt; AIM49.el.classList.toggle('on', !!t); AIM49.el.classList.toggle('apunta', AIM49.on);
   if (t) { AIM49.mk.visible = true; AIM49.mk.position.set(t.x, (t.y0 ?? groundAt(t.x, t.z, 1e9)) + .06, t.z); AIM49.mk.material.color.set(hostile49(t) ? 0xff3b3b : 0xffe066); } else AIM49.mk.visible = false;
@@ -14587,7 +14588,7 @@ function updAim49(dt) {
 function buildBlock49() {
   aimUI49();
   const oS = shoot; shoot = () => { const a = S.ammo; oS(); if (S.ammo < a) AIM49.spread = Math.min(1.4, AIM49.spread + .45); };
-  const oF = baseFov; baseFov = () => oF() * (AIM49.on && WEAP[S.eq] && WEAP[S.eq].gun && !player.car ? .78 : 1);
+  const oF = baseFov; baseFov = () => oF() * (AIM49.on && !window.__next?.vista && WEAP[S.eq] && WEAP[S.eq].gun && !player.car ? .78 : 1);
   if (window.__game) Object.assign(window.__game, { AIM49, aimTarget49 });
 }
 function updBlock49(dt) { updAim49(dt); }

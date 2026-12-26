@@ -45,6 +45,12 @@ export function creaFlota(g, op) {
   }
   function pide() { while (pidiendo < 3 && cola.length) { const n = cola.shift(); pidiendo++; cargador.load(`${DIR}${n}${tactil ? '-m' : ''}.glb`, (x) => { pidiendo--; llega(n, x); }, undefined, (e) => { pidiendo--; console.warn('Next, coche no disponible', n, e); }); } }
 
+  /** En el móvil los coches van sin interior: el tuyo lo pide al ponerte en primera persona. */
+  function interior(n) {
+    const e = M[n]; if (!e || e.geos.cerca || e.pide) return; e.pide = 1;
+    cargador.load(`${DIR}${n}.glb`, (x) => { const q = M[n]; llega(n, x); q.geos.cerca = M[n].geos.cerca; q.geos.cristal = M[n].geos.cristal; M[n].mapa?.dispose(); M[n] = q; }, undefined, () => { /* sin interior se conduce igual */ });
+  }
+
   function material(e, color, vidrio) {
     const mc = g.matCar, comun = { map: e.mapa, vertexColors: true, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide }, simple = op.directo, m = simple ? new T.MeshLambertMaterial(comun) : new T.MeshStandardMaterial({ map: e.mapa, vertexColors: true, roughness: vidrio ? .06 : .7, metalness: 0, envMap: mc.envMap, envMapIntensity: mc.envMapIntensity, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide });
     const u = m.userData.u = { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi, nxAl: { value: 0 } };
@@ -123,7 +129,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
 
   function anima(c, F, cam, dt, noche, bollo) {
     const me = c.mesh, u = F.mat.userData.u, d = me.visible ? L.copy(me.position).distanceTo(cam.position) : 1e9; if (d > 260) return;
-    const q = tactil ? (d < (op.directo ? 13 : 32) ? 'medio' : 'lejos') : op.nivel === 'alto' ? (d < (F.nivel === 'cerca' ? 30 : 26) ? 'cerca' : d < 75 ? 'medio' : 'lejos') : d < (c === g.player.car ? 34 : F.nivel === 'cerca' ? 15 : 13) ? 'cerca' : d < 45 ? 'medio' : 'lejos';
+    const dentro1 = c === g.player.car && window.__next?.vista?.primera; if (dentro1) interior(F.n); const q = dentro1 && F.e.geos.cerca ? 'cerca' : tactil ? (d < (op.directo ? 13 : 32) ? 'medio' : 'lejos') : op.nivel === 'alto' ? (d < (F.nivel === 'cerca' ? 30 : 26) ? 'cerca' : d < 75 ? 'medio' : 'lejos') : d < (c === g.player.car ? 34 : F.nivel === 'cerca' ? 15 : 13) ? 'cerca' : d < 45 ? 'medio' : 'lejos';
     if (!bollo && F.nivel !== q) { F.nivel = q; me.geometry = F.e.geos[q]; }
     const cerca = me.geometry === F.e.geos.cerca || (bollo && F.nivel === 'cerca');
     if (cerca && !F.vid) { F.vid = new T.Mesh(F.e.geos.cristal, material(F.e, F.look[1], true)); F.vid.material.userData.u.nxMov = u.nxMov; F.vid.material.userData.u.nxLuz = u.nxLuz; F.vid.material.userData.u.nxRu = u.nxRu; F.vid.material.userData.u.nxRo = u.nxRo; F.vid.material.opacity = F.tinte ?? .5; F.vid.renderOrder = 2; me.add(F.vid); }

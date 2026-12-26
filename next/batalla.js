@@ -105,7 +105,7 @@ export function creaBatalla(g, op, { arsenal, punteria: P }) {
   }
   function levanta(n) { if (J.vida !== 0) return; J.vida = 40; J.suelo = 0; p.g.userData.accion = { n: 'Levanta', t: 0, v: 1.8 }; g.banner('¡ARRIBA!', `${n} te ha levantado. Le debes una caña.`, 2.4); g.uiSnd('success'); }
   const api = {
-    get on() { return !!J; }, get J() { return J; }, zona, libre, choca, hiere, coge,
+    get on() { return !!J; }, get J() { return J; }, zona, libre, choca, tapa, hiere, coge,
     /** o: { plan, sem, juntos, gente(): [{id,n,yo,x,z,r,b}], yo: mi id, salir() } */
     empieza(o) {
       if (J) api.acaba(); if (p.car) g.enterExit(); g.setWanted(0); J = { ...o, yo: codigo(o.yo), t: 0, vida: 100, esc: 0, arma: 'pistola', q: 0, balas: ARMAS.pistola.c, rec: 0, cd: 0, bajas: 0, cofres: 0, ab: {}, F: {}, H: {}, visto: {}, pend: {}, ev: [], seq: 0, tF: 0, hp: 100, suelo: 0, B: [], punt: lim(.2 + (o.gana ?? 0) * .03, .2, .4) }; J.C = reparte(o.sem, NC, 30, 225).map((c, i) => ({ ...c, o: caja(o.sem, i) })); J.Z = zona(0, o.sem);

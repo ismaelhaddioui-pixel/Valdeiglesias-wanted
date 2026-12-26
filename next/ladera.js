@@ -98,7 +98,8 @@ export function creaLadera(g, op, { comarca, obrador: O, aereo, prog, mandos: H 
   return {
     traje() { malla(); return new T.Mesh(ala.geometry, ala.material); }, bola() { mallaBola(); return esf.clone(); },
     despega, desde, rueda, abre, para, bota, get on() { return !!L || !!B; }, get L() { return L; }, get B() { return B; }, get cae() { return cae; }, dispara: () => !!L || !!B,
-    camara(cam) {
+    camara(cam, vi) {
+      if (vi?.primera) { vi.oculta(p.g); vi.oculta(ala); return L ? vi.ojos(cam, L.x + Math.sin(L.yaw) * .7, L.y + .35, L.z + Math.cos(L.yaw) * .7, L.yaw, L.gam * .8 - .12, -L.al * .7, 74 + lim((L.v - 24) * .5, 0, 16)) : vi.ojos(cam, B.x, B.y + .5, B.z, B.yaw, -.1, 0, 74); }
       if (L) { const a = L.yaw, d = 5.6, c = Math.cos(L.gam * .8); cam.position.set(L.x - Math.sin(a) * d * c, L.y + 1.9 - Math.sin(L.gam * .8) * d, L.z - Math.cos(a) * d * c); cam.lookAt(L.x + Math.sin(a) * 9 * c, L.y + Math.sin(L.gam) * 7 + .6, L.z + Math.cos(a) * 9 * c); cam.rotateZ(-L.al * .28); cam.fov = 58 + lim((L.v - 24) * .7, 0, 24); }
       else { const v = Math.hypot(B.vx, B.vz), d = 7.2 + lim(v * .08, 0, 2.6), x = B.x - Math.sin(B.yaw) * d, z = B.z - Math.cos(B.yaw) * d; B.cy = B.cy === undefined ? B.y : B.cy + (B.y - B.cy) * .16; cam.position.set(x, Math.max(B.cy + 3.6, g.hgt(x, z) + 1.6), z); cam.lookAt(B.x + Math.sin(B.yaw) * 5, B.cy + .5, B.z + Math.cos(B.yaw) * 5); cam.fov = 60 + lim(v * .6, 0, 16); } cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     },
