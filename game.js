@@ -7470,6 +7470,9 @@ if (IOS && !STANDALONE) showInstall('<b>Juega a pantalla completa:</b> pulsa <b>
 // el usuario se convierte en un correo interno que nadie recibe. Cada jugador solo puede leer y
 // escribir su propio documento (reglas en nube/firestore.rules).
 const FB = { key: 'AIzaSyCHQ5uo2qTNKhIoUYRMSllrrD5hVrNvors', project: 'valdeiglesias-wanted', mail: '@jugadores.valdeiglesias-wanted.firebaseapp.com' };
+// va aquí arriba porque la cuenta lo usa nada más abrir el juego, antes de llegar al bloque del online
+// pruebas en local con los emuladores de Firebase: localStorage.vw_emu = '1' (solo en localhost)
+const ONL_EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('vw_emu') === '1';
 const ACC = { user: '', uid: '', rt: '', tok: '', exp: 0, last: 0 };
 try { Object.assign(ACC, JSON.parse(localStorage.getItem('vw_acc') || '{}')); } catch (e) { }
 const accSaveLocal = () => { try { localStorage.setItem('vw_acc', JSON.stringify({ user: ACC.user, uid: ACC.uid, rt: ACC.rt })); } catch (e) { } };
@@ -9903,8 +9906,6 @@ function updBlock29(dt) { ENV29.t -= dt; if (ENV29.t <= 0 && ENV29.pm && !S.insi
 // =====================================================================
 const ONL = { on: false, es: null, me: '', others: {}, busy: false, sent: '', sentT: 0, off: 0, retry: 0, full: true, ok: false, lastSend: 0, fetching: {} };
 const ONL_RTDB = 'https://valdeiglesias-wanted-default-rtdb.europe-west1.firebasedatabase.app';
-// pruebas en local con los emuladores de Firebase: localStorage.vw_emu = '1' (solo en localhost)
-const ONL_EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('vw_emu') === '1';
 function onlURL(path, q = '') {
   const tok = ACC.tok ? 'auth=' + encodeURIComponent(ACC.tok) : '';
   if (ONL_EMU) return `http://127.0.0.1:9000/${path}.json?ns=demo-valdeiglesias-wanted-default-rtdb&${tok}${q}`;
