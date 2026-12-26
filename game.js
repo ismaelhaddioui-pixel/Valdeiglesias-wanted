@@ -14601,7 +14601,8 @@ async function navLoad50() {
   NAV50.st = 'loading';
   try {
     const core = await import('./lib/recast-navigation-core-0.44.0.mjs'), wasm = await import('./lib/recast-navigation-wasm-0.44.0.js');
-    await core.init(wasm.default); NAV50.core = core; NAV50.gen = await import('./lib/recast-navigation-generators-0.44.0.mjs'); NAV50.st = 'ready';
+    const bin = await (await fetch('lib/recast-navigation-0.44.0.wasm')).arrayBuffer(); // así no depende de que el servidor mande el tipo application/wasm
+    await core.init(() => wasm.default({ wasmBinary: bin })); NAV50.core = core; NAV50.gen = await import('./lib/recast-navigation-generators-0.44.0.mjs'); NAV50.st = 'ready';
   } catch (e) { NAV50.st = 'fail'; console.warn('Recast no ha cargado:', e); }
 }
 function inAnyBld50(x, z) { let hit = false; bGrid.each(x - .6, z - .6, x + .6, z + .6, b => { if (hit || b.top === undefined) return; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c + dz * b.s) < b.hw + .35 && Math.abs(-dx * b.s + dz * b.c) < b.hd + .35) hit = true; }); return hit; }
@@ -14636,7 +14637,8 @@ const JOLT50 = { st: 'off', J: null, ji: null, bi: null, floor: null, list: [], 
 async function joltLoad50() {
   JOLT50.st = 'loading';
   try {
-    const J = await (await import('./lib/jolt-physics-1.1.2.js')).default();
+    const bin = await (await fetch('lib/jolt-physics-1.1.2.wasm')).arrayBuffer();
+    const J = await (await import('./lib/jolt-physics-1.1.2.js')).default({ wasmBinary: bin });
     const s = new J.JoltSettings(), L0 = 0, L1 = 1, of = new J.ObjectLayerPairFilterTable(2); of.EnableCollision(L0, L1); of.EnableCollision(L1, L1);
     const B0 = new J.BroadPhaseLayer(0), B1 = new J.BroadPhaseLayer(1), bp = new J.BroadPhaseLayerInterfaceTable(2, 2); bp.MapObjectToBroadPhaseLayer(L0, B0); bp.MapObjectToBroadPhaseLayer(L1, B1);
     s.mObjectLayerPairFilter = of; s.mBroadPhaseLayerInterface = bp; s.mObjectVsBroadPhaseLayerFilter = new J.ObjectVsBroadPhaseLayerFilterTable(s.mBroadPhaseLayerInterface, 2, s.mObjectLayerPairFilter, 2);
