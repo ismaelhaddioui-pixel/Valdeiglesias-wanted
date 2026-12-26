@@ -3241,22 +3241,23 @@ function toggleMap() {
 // Next llena más la calle con la misma gente: se quedan cerca en vez de repartirse por 200 metros, y nadie aparece delante de la cámara
 function puntoCerca(a, b, coche) { let r = null; for (let i = 0; i < 5; i++) { r = spawnPoint(a, b, coche); if (!r) return r; const x = r.s.ax + r.s.dx * r.t - player.x, z = r.s.az + r.s.dz * r.t - player.z, d = Math.hypot(x, z); if (d > 85 || (x * Math.sin(camS.yaw) + z * Math.cos(camS.yaw)) / d < .35) return r; } return r; }
 function populate() {
-  if (S.inside) return; const nx = window.__next, lej = nx ? 230 : 330;
+  if (S.inside) return; const nx = window.__next, lej = nx ? 230 : 330, solos = !!nx?.batalla?.on;
+  if (solos) { for (const p of peds) scene.remove(p.g); peds.length = 0; for (const c of cars.filter(c => c.mode !== 'parked' && !c.keep && c !== player.car)) removeCar(c); } // en «Último en pie» el pueblo se queda vacío
   const civ = cars.filter(c => !c.police && !c.keep && c.mode !== 'parked' && c !== player.car);
   for (const c of civ) if (Math.hypot(c.x - player.x, c.z - player.z) > lej) removeCar(c);
-  if (civ.length < (TOUCH ? 12 : window.__next ? 26 : 18)) {
+  if (!solos && civ.length < (TOUCH ? 12 : window.__next ? 26 : 18)) {
     const r = nx ? spawnPoint(95, 210) : spawnPoint(130, 300); if (r) { const c = makeCar('civil'); startOnEdge(c, r.s, Math.random() < .5, 0); c.t = Math.min(r.t, r.s.len - .1); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
   }
   const pol = cars.filter(c => c.police && c !== player.car && c.mode !== 'parked');
   for (const c of pol) if (Math.hypot(c.x - player.x, c.z - player.z) > (S.wanted ? 420 : 330)) removeCar(c);
   const want = S.wanted ? [0, 1, 1, 2, 3, 4][S.wanted] : ((S.gang || 0) < 45 ? 0 : (S.gang || 0) < 75 ? 1 : 2) + (!S.wanted && (clockT / DAY_LEN * 24 >= 21.5 || clockT / DAY_LEN * 24 < 6) ? 1 : 0);
-  if (pol.length < want) {
+  if (!solos && pol.length < want) {
     const r = spawnPoint(S.wanted ? 120 : 150, S.wanted ? 200 : 300);
     if (r) { const c = makeCar(Math.random() < .5 ? 'gc' : 'pl'); startOnEdge(c, r.s, Math.random() < .5, Math.min(r.t, r.s.len - .1)); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
   }
   const maxP = (TOUCH ? 20 : 32) + (nx ? (TOUCH ? 4 : 14) : 0), lp = nx ? (TOUCH ? 90 : 125) : 200;
   for (const p of peds) if (p.st !== 'down' && Math.hypot(p.x - player.x, p.z - player.z) > lp) { const r = nx ? puntoCerca(28, lp - 8, false) : spawnPoint(70, 170, false); if (r && !campoSolo(r.s)) pedOnSeg(p, r); }
-  if (peds.length < maxP) { const r = nx ? puntoCerca(20, 85, false) : spawnPoint(15, 150, false); if (r && !campoSolo(r.s)) { const p = newPed(); pedOnSeg(p, r); peds.push(p); } }
+  if (!solos && peds.length < maxP) { const r = nx ? puntoCerca(20, 85, false) : spawnPoint(15, 150, false); if (r && !campoSolo(r.s)) { const p = newPed(); pedOnSeg(p, r); peds.push(p); } }
   for (const c of cars) c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) < 420;
   const vd = S.hq ? 1100 : 700;
   for (const im of TRONCOS) im.visible = Math.hypot(im.boundingSphere.center.x - player.x, im.boundingSphere.center.z - player.z) < im.boundingSphere.radius + 350; // de lejos un tronco no llega a un píxel
@@ -6499,7 +6500,7 @@ function drawBigMap() {
   if (s > 2.2 * u) for (const ch of CHARS) { if (ch.room || ch.hidden || ch.moto || !ch.g) continue; const [x, y] = W2S(ch.x, ch.z); if (!inView(x, y)) continue; dot(g, x, y, 4 * u, '#d68cff'); g.font = `700 ${11 * u}px Barlow Condensed, Arial Narrow, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#f3d9ff'; g.fillText(ch.name, x, y + 15 * u); }
   // misiones
   if (!S.mission && !nxM) for (const id in markers) { const [x, y] = W2S(markers[id].x, markers[id].z); if (!inView(x, y)) continue; dot(g, x, y, 9 * u, '#ffd23f'); g.fillStyle = '#000'; g.font = `800 ${11 * u}px Arial`; g.textAlign = 'center'; g.fillText('M', x, y + 4 * u); }
-  window.__next?.guia?.pintaMapa(g, W2S, inView, pill, u);
+  window.__next?.guia?.pintaMapa(g, W2S, inView, pill, u); window.__next?.batalla?.radar(g, W2S, 1 / u);
   if (jaki) { const [x, y] = W2S(jaki.x, jaki.z); dot(g, x, y, 6 * u, '#3cff6a'); }
   // destino
   const t = gpsGoal(); if (t) { const [x, y] = W2S(t.x, t.z); g.fillStyle = t === storyMk ? '#ff7b00' : '#ffd23f'; g.strokeStyle = '#000'; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(x, y); g.arc(x, y - 22 * u, 11 * u, Math.PI * .8, Math.PI * 2.2); g.closePath(); g.fill(); g.stroke(); dot(g, x, y - 22 * u, 4 * u, '#000', '#000'); }
@@ -6626,6 +6627,8 @@ function drawRadar() {
   for (const c of cars) if (c.police) B(c.x, c.z, (performance.now() / 250 | 0) % 2 ? '#2b6bff' : '#ff3030', 5);
   for (const b of brawlers) if (b.st !== 'down') B(b.x, b.z, '#ff3030', 3);
   for (const p of window.__next?.guia?.radar ?? []) B(p.x, p.z, p.c, p.r);
+  for (const p of window.__next?.gestos?.radar ?? []) B(p.x, p.z, p.c, p.r);
+  window.__next?.batalla?.radar(rg, (x, z) => [(x - bounds.ox) * MS - px, (z - bounds.oz) * MS - pz], sc);
   for (const p of window.__next?.salas?.puntos ?? []) B(p.x, p.z, '#35d0ff', 6); // los amigos de tu sala
   rg.restore();
   rg.save(); rg.translate(W / 2, H / 2); rg.rotate(camS.yaw - (player.car ? player.car.yaw : player.yaw));
