@@ -19,6 +19,9 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - Barlow Condensed (Jeremy Tribby) y DM Serif Text (Colophon Foundry), SIL Open Font License 1.1, en `fuentes/` (solo letras latinas).
 
+- `lib/recast-navigation-*-0.44.0.*` y `lib/recast-navigation-0.44.0.wasm`: recast-navigation-js 0.44.0 (Isaac Mason, licencia MIT), que lleva
+  Recast & Detour (Mikko Mononen, licencia zlib, https://github.com/recastnavigation/recastnavigation). Copiados de npm; solo se cambió la ruta del `.wasm` y la del import.
+- `lib/jolt-physics-1.1.2.js` y `lib/jolt-physics-1.1.2.wasm`: JoltPhysics.js 1.1.2 (Jorrit Rouwe, licencia MIT, https://github.com/jrouwe/JoltPhysics.js). Copiado de npm; solo se cambió el nombre del `.wasm`.
 - `lib/three-r188b.min.js`: Three.js r188 con GLTFLoader, MeshoptDecoder (meshoptimizer) y SkeletonUtils (licencia MIT), empaquetado con `npm run vendor:three`.
 
 ## Modelos de Said (propios)
