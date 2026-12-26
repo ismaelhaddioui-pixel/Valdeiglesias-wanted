@@ -77,3 +77,12 @@ Orden: primero se cierra la tanda A, después la B. Marcar `[x]` solo con la pru
 - [x] Diálogos con personajes ilustrados o caricaturizados.
 - [x] Repartos entre sitios y trabajos para las bandas, con humor siempre.
 - [x] Comprobar que por las calles se conduce bien en todas partes.
+
+## Tanda G · «entretenido con amigos y con todo el sentido» (26-12-2026, app 0.5)
+
+- [x] Batalla con zona que se cierra, en equipo o todos contra todos.
+- [x] Noche de juegos con podio; gestos y marcas en el mapa.
+- [x] Copiloto que dispara, disparo mantenido y golpe que cobran todos.
+- [x] Retos diarios con racha, y pestaña «Jugar» en «¿Qué hago?».
+- [x] Comprobar huracán, tormenta, tornado, alquiler diario y fiesta con DJ.
+- [ ] Probarlo en el Honor y el Pixel, con dos móviles de verdad.

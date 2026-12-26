@@ -152,6 +152,14 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Hace falta que Said despliegue `nube/database.rules.json`** para la voz y los seis juegos con sala. Hasta entonces, en solitario va todo.
 - **Mínima**: `ARB.radio = 27` (árboles detallados solo de cerca). Castillo: de 388.000 a 201.000 triángulos.
 
+## Con amigos, noche y retos (tanda G, app 0.5)
+- **`next/batalla.js`** «Último en pie»: paracaídas, 24 cajas, niebla en ocho fases, 8, 9 u 11 bots. Con sala, el primer uid que siga dentro simula los bots y los publica en `b`; los daños van como sucesos `[seq, destino, daño]`. `plan.q = 'todos'` es todos contra todos; con cualquier otro valor, equipo. La baja a otro jugador se cuenta cuando su ficha confirma que ha caído.
+- **`next/noche.js`**: de tres a cinco pruebas seguidas, puntos y podio en la plaza de toros. **`next/gestos.js`**: gestos (B) y marcar sitio (G). **`next/gatillo.js`**: disparo mantenido.
+- **`next/retos.js`**: tres retos al día, iguales para todos (salen de la fecha), y racha. Escuchan los motivos de `prog.da(cuánto, motivo)`: si se cambia un motivo, hay que cambiarlo en `CAJONES`. Salen en «¿Qué hago?» → Jugar y en el móvil.
+- **Resolución**: `ponPR` borra el lienzo, así que solo se llama justo antes de dibujar (`otraPR` en `main.js`). Hacerlo después de pintar daba un fotograma negro.
+- **Mínima, durante la batalla**: hasta 121 órdenes y 163.000 triángulos en vertical, en las dos vistas medidas.
+- Las reglas nuevas (`b`, `g` y el plan `batalla`) también esperan a que Said las despliegue.
+
 ## Límites conocidos
 - Las alturas y alzados de los monumentos son estimados: hacen falta fotos de las cuatro caras.
 - La ortofoto trae coches y sombras pintados en el suelo; de cerca (0,4 m por píxel) se ve borrosa.

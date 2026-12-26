@@ -7,6 +7,8 @@ export const CAJONES = [
   [['vue', 'Vuela en ala delta 2 veces', ['vuelo'], 2], ['par', 'Haz una ruta de parkour', ['parkour'], 1], ['kil', 'Conduce 10 kilómetros', ['kilómetros'], 4], ['buc', 'Date un chapuzón en la piscina de casa', ['chapuzón'], 1], ['coh', 'Haz de hombre bala', ['cohete humano'], 1], ['ban', 'Limpia una zona de bandas', ['zona limpia', 'zona ganada'], 1]],
   [['tra', 'Haz 2 trabajillos', ['trabajillo', 'reparto'], 2], ['mis', 'Termina una misión', ['misión', '2 misiones', '3 misiones'], 1], ['est', 'Cambia de estilo', ['estilo'], 1], ['ref', 'Haz una reforma o compra un solar', ['reforma', 'solar', 'terreno'], 1], ['alq', 'Hazte con un coche', ['coche', 'coche nuevo'], 1]],
 ];
+/** Dónde se cumple cada reto: un juego del móvil (con =) o un sitio del mapa. */
+export const DONDE = { bat: '=batalla', air: '=airsoft', der: '=deriva', caz: '=caza', mon: '=monte', gol: '=golpe', tir: 'tiro', vue: 'iglesia', par: 'parkour', buc: 'mansion', coh: 'lanzadera', est: 'mansion', ref: 'solar_ferro', alq: 'mecanico' };
 /** Día natural del jugador, en número. */
 export const dia = (f = new Date()) => Math.floor(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate()) / 864e5);
 export const deHoy = (d) => { const a = dado(d * 7919 + 13); return CAJONES.map((c) => { const [k, t, si, v] = c[a() * c.length | 0]; return { k, t, si, v }; }); };
