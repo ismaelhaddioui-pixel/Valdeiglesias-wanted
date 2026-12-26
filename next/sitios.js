@@ -72,6 +72,6 @@ export function creaSitios(g, op, comarca, O, extra) {
   }
 
   // ---------------- La mansión de Ismael, encima de Canto el Guarro (dibujo en mansion.js) ----------------
-  { const [x, z] = E.mansion; poi('mansion', 'La mansión de ' + N.prota, x - 40, z + 8); S.mansion = O.pon({ id: 'mansion', n: 'Mansión', x, z, yaw: Math.PI, r: 70, lejos: 1300, haz: (k) => hazMansion(k, { g, N, extra, sofa, cipres, arbol, farola }), alHacer(s) { extra.alMansion?.(s); } }); }
+  { const [x, z] = E.mansion; poi('mansion', 'La mansión de ' + N.prota, x - 40, z + 8); S.mansion = O.pon({ id: 'mansion', n: 'Mansión', x, z, yaw: Math.PI, /* la entrada (x local 58) mira a la subida y a la rotonda, al oeste */ r: 70, lejos: 1300, haz: (k) => hazMansion(k, { g, N, extra, sofa, cipres, arbol, farola }), alHacer(s) { extra.alMansion?.(s); } }); }
   return { S, N, vapor, coche, farola, arbol, ventanas, sofa, poi, luzR, antes(dt) { if (dt > 0) vapor.antes(dt, 1); } };
 }

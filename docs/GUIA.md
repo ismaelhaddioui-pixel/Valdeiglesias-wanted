@@ -107,7 +107,9 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     Hambre (`S.hunger`, barra naranja bajo la vida): baja con el tiempo, a 0 pierdes vida y bien comido te curas solo; la comida la sube según su `hp`.
     Piscina municipal (11–20:30): 100 m con récord (`swim48`), trampolín (`dive48`) y tomar el sol. Pádel: toda la pista sirve para jugar, torneo de 3 rondas
     (`padelRound48`, `PADEL48.cb` recibe si ganas) y gente jugando. Enemigos de misión que nacen dentro de casas o se atascan aparecen cerca (`updStuck48`).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **49**: crea `buildBlock49()` (llámalo en `boot()`) y `updBlock49(dt)` (llámalo en `update(dt)`).
+    49 disparar mejor: mirilla que sigue al arma, se abre al moverte o disparar y se pone roja con objetivo (`AIM49`), marca en el suelo, apuntar con el botón derecho o 🎯 en el móvil (más preciso y algo de zoom) y la puntería prefiere a quien te ataca.
+    50 librerías libres que se cargan solo cuando hacen falta (`lib/`): Recast Navigation hace una malla de navegación alrededor de las peleas y misiones y los enemigos rodean las casas (`NAV50`, `b.nav`); Jolt Physics hace saltar piezas de verdad en choques fuertes y explosiones (`JOLT50`, `debris50`). Si no cargan, el juego sigue igual. Texturas nuevas: se pueden hacer con Material Maker (programa aparte) y guardarlas en `tex/` como `.webp`.
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **51**: crea `buildBlock51()` (llámalo en `boot()`) y `updBlock51(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.

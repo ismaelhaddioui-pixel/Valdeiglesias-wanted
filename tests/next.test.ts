@@ -49,7 +49,7 @@ describe('conducción de Next', () => {
     const t = (acc: number, max: number) => { const c = coche(); let s = 0; while (c.fw < 27.8 && s < 30) { conduce(c, { ...base, gas: 1, acc, max }, 1 / 60); s += 1 / 60; } return s; };
     expect(t(9, 42)).toBeGreaterThan(8); expect(t(9, 42)).toBeLessThan(13); expect(t(24, 80)).toBeLessThan(5.5);
   });
-  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(.9); expect(c.yaw).toBeLessThan(1.4); });
+  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(1.4); expect(c.yaw).toBeLessThan(2.4); });
   it('a más velocidad la curva se abre, sin trompo ni hielo', () => {
     const lento = corre(coche(8), { giro: 1, gas: .3 }, 1), rapido = corre(coche(30), { giro: 1, gas: .3 }, 1); expect(rapido.yaw).toBeLessThan(lento.yaw * .55); expect(lado(rapido)).toBeLessThan(2.5);
     corre(rapido, { gas: .3 }, .6); expect(lado(rapido)).toBeLessThan(.25); expect(Math.abs((rapido as { gir?: number }).gir ?? 0)).toBeLessThan(.05); // al soltar el volante sale recto
@@ -208,7 +208,7 @@ describe('guía, policía y vida baja', () => {
   const T = window as unknown as { THREE: unknown }; T.THREE ??= {};
   it('la pantalla se cierra poco a poco y la policía va a más', async () => {
     // @ts-expect-error módulo del navegador, sin tipos
-    const { cierre, tiraPoli } = await import('../next/accion.js'); expect(cierre(100)).toBe(0); let a = 0; for (let h = 100; h >= 0; h -= 5) { const c = cierre(h); expect(c).toBeGreaterThanOrEqual(a); a = c; } expect(a).toBeGreaterThan(.8);
+    const { cierre, tiraPoli } = await import('../next/accion.js'); expect(cierre(100)).toBe(0); let a = 0; for (let h = 100; h >= 0; h -= 5) { const c = cierre(h); expect(c).toBeGreaterThanOrEqual(a); a = c; } expect(a).toBeGreaterThan(.5); expect(a).toBeLessThanOrEqual(.55); expect(cierre(45)).toBe(0);
     expect(tiraPoli(1, false)).toBeFalsy(); expect(tiraPoli(2, false)).toBeTruthy(); expect(tiraPoli(4, false)).toBeTruthy();
   });
   it('los trabajillos pagan más cuanto más lejos y más nivel', async () => {

@@ -1883,7 +1883,7 @@ function updBrawlers(dt) {
       }
     }
     if (b.cop && !b.mission && !b.temp && S.wanted <= 1 && d > 40) { b.st = 'patrol'; continue; } // con 1 estrella, si te alejas lo dejan
-    b.yaw = b.yaw + wrapA(Math.atan2(dx, dz) - b.yaw) * (1 - Math.exp(-10 * dt));
+    b.yaw = b.yaw + wrapA((b.nav && d > 4 ? Math.atan2(b.nav.x - b.x, b.nav.z - b.z) : Math.atan2(dx, dz)) - b.yaw) * (1 - Math.exp(-10 * dt)); // b.nav: esquina por la que rodear las casas (bloque 50)
     b.cd -= dt; b.punchT -= dt;
     let sp = 0;
     if (player.car) sp = d > 3 ? 4 : 0;
@@ -3473,7 +3473,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt); updBlock49(dt); updBlock50(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -6872,12 +6872,12 @@ function shoot() {
   const W = WEAP[S.eq] || WEAP.pistola, need = W.ammo || 1;
   if (S.ammo < need) { hint('Sin balas', 1.2); player.punchCd = .3; window.__next?.sonido?.arma?.('seco', .5); return; }
   S.ammo -= need; updWeapHUD(); player.punchCd = W.cd || .28; player.punchT = .2;
-  const yaw = camS.yaw; player.yaw = yaw; const range = W.range || 40, cone = W.cone || .25, n = W.pellets || 1;
+  const yaw = camS.yaw; player.yaw = yaw; const aim = typeof AIM49 !== 'undefined' && AIM49.on, range = (W.range || 40) * (aim ? 1.25 : 1), cone = (W.cone || .25) * (aim ? .55 : 1), n = W.pellets || 1;
   const targets = [];
   for (const o of [...brawlers, ...peds, ...charList()]) {
     if (o.st === 'down' || (o.room || null) !== (S.inside || null)) continue;
     const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d > range || d < .3) continue;
-    const da = Math.abs(wrapA(Math.atan2(dx, dz) - yaw)); if (da > cone) continue; targets.push({ o, d, sc: da * 30 + d });
+    const da = Math.abs(wrapA(Math.atan2(dx, dz) - yaw)); if (da > cone) continue; targets.push({ o, d, sc: da * 30 + d + (o.st === 'fight' || o.mission || o.gate || (o.cop && S.wanted > 0) ? 0 : 18) }); // primero quien te ataca
   }
   targets.sort((a, b) => a.sc - b.sc); const hits = targets.slice(0, n > 1 ? 4 : 1);
   const car = S.inside ? null : rayCar(yaw, range); const carFirst = car && (!hits.length || car.d < hits[0].d);
@@ -14536,6 +14536,159 @@ function buildBlock48() {
   if (window.__game) Object.assign(window.__game, { CAS48, casOpen48, casClose48, rSpin48, PK48, pkDeal48, pkDraw48, jakiList48, updHunger48, swim48, dive48, poolDlg48, padelMenu48, padelRound48, PADEL48, inBld48, updStuck48 });
 }
 function updBlock48(dt) { updCasino48(dt); updHunger48(dt); updPool48(dt); updPadel48(dt); updStuck48(dt); }
+// =====================================================================
+//  BLOQUE 49 · Disparar mejor: mirilla en el centro que se abre al moverte y al disparar y se pone roja cuando tienes a alguien
+//  a tiro, marca sobre el objetivo, apuntar con el botón derecho (o el botón 🎯 en el móvil: más cerca y más preciso) y la
+//  puntería prefiere a quien te está atacando antes que a la gente que pasa.
+// =====================================================================
+const AIM49 = { on: false, spread: 0, t: 0, tgt: null, el: null, mk: null, btn: null };
+function hostile49(o) { return o.st === 'fight' || o.mission || o.gate || (o.cop && S.wanted > 0); }
+function aimUI49() {
+  const st = document.createElement('style');
+  st.textContent = `#mira49{position:fixed;left:50%;top:50%;width:0;height:0;z-index:5;pointer-events:none;display:none}#mira49 i{position:absolute;background:#fff;box-shadow:0 0 2px #000,0 0 4px #0008;border-radius:1px;transition:background .1s}
+  #mira49 .h{width:9px;height:2px;top:-1px}#mira49 .v{width:2px;height:9px;left:-1px}#mira49 .d{width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%}#mira49.on i{background:#ff3b3b}#mira49.apunta i{background:#ffe066}#mira49.on.apunta i{background:#ff3b3b}
+  #aim49{position:fixed;right:118px;bottom:150px;width:58px;height:58px;border-radius:50%;border:2px solid #fff8;background:#0007;color:#fff;font-size:26px;z-index:6;display:none}#aim49.on{background:#c62828cc}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'mira49'; el.innerHTML = '<i class="h" data-k="l"></i><i class="h" data-k="r"></i><i class="v" data-k="t"></i><i class="v" data-k="b"></i><i class="d"></i>'; document.body.appendChild(el); AIM49.el = el;
+  if (TOUCH) { const b = document.createElement('button'); b.id = 'aim49'; b.textContent = '🎯'; b.onpointerdown = e => { e.preventDefault(); AIM49.on = !AIM49.on; b.classList.toggle('on', AIM49.on); }; document.body.appendChild(b); AIM49.btn = b; }
+  addEventListener('mousedown', e => { if (e.button === 2 && document.pointerLockElement) { AIM49.on = true; e.preventDefault(); } });
+  addEventListener('mouseup', e => { if (e.button === 2) AIM49.on = false; });
+  addEventListener('contextmenu', e => { if (document.pointerLockElement) e.preventDefault(); });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.28, .36, 24), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: .85, depthTest: false, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 20; ring.visible = false; scene.add(ring); AIM49.mk = ring;
+}
+// a quién le daría ahora mismo (lo mismo que mira shoot(), pero sin disparar)
+function aimTarget49() {
+  const W = WEAP[S.eq]; if (!W || !W.gun) return null;
+  const yaw = camS.yaw, range = (W.range || 40) * (AIM49.on ? 1.25 : 1), cone = (W.cone || .25) * (AIM49.on ? .55 : 1); let best = null, sc0 = 1e9;
+  for (const L of [brawlers, peds]) for (const o of L) {
+    if (o.st === 'down' || (o.room || null) !== (S.inside || null) || (o.g && !o.g.visible)) continue;
+    const dx = o.x - player.x, dz = o.z - player.z; if (dx > range || dx < -range || dz > range || dz < -range) continue; const d = Math.hypot(dx, dz); if (d > range || d < .3) continue;
+    const da = Math.abs(wrapA(Math.atan2(dx, dz) - yaw)); if (da > cone) continue;
+    const sc = da * 30 + d + (hostile49(o) ? 0 : 18); if (sc < sc0) { sc0 = sc; best = o; }
+  }
+  return best;
+}
+function updAim49(dt) {
+  const W = WEAP[S.eq], gun = !!(W && W.gun) && !player.car && !uiOpen() && !isPaused() && !cine && S.over <= 0;
+  if (!AIM49.el) return; AIM49.el.style.display = gun ? 'block' : 'none'; if (AIM49.btn) AIM49.btn.style.display = gun ? 'block' : 'none';
+  if (!gun) { AIM49.mk.visible = false; if (!TOUCH) AIM49.on = false; return; }
+  const mv = Math.min(1, Math.hypot(player.vx || 0, player.vz || 0) / 6);
+  AIM49.spread = Math.max(0, AIM49.spread - dt * 3.5);
+  const s = 5 + mv * 6 + AIM49.spread * 14 + (W.cone || .25) * 12 - (AIM49.on ? 4 : 0);
+  if (AIM49.s !== Math.round(s)) { AIM49.s = Math.round(s); for (const i of AIM49.el.children) { const k = i.dataset.k; if (k === 'l') i.style.left = (-s - 9) + 'px'; if (k === 'r') i.style.left = s + 'px'; if (k === 't') i.style.top = (-s - 9) + 'px'; if (k === 'b') i.style.top = s + 'px'; } }
+  // la mirilla va donde apunta el arma (20 m por delante, a la altura del pecho), no encima de tu espalda
+  const yw = camS.yaw, V = AIM49.v || (AIM49.v = new THREE.Vector3()); V.set(player.x + Math.sin(yw) * 20, (player.y || 0) + 1.4, player.z + Math.cos(yw) * 20).project(camera);
+  if (V.z < 1) { AIM49.el.style.left = ((V.x + 1) / 2 * 100).toFixed(2) + '%'; AIM49.el.style.top = ((1 - V.y) / 2 * 100).toFixed(2) + '%'; }
+  AIM49.t -= dt; if (AIM49.t <= 0) { AIM49.t = .1; AIM49.tgt = aimTarget49(); }
+  const t = AIM49.tgt; AIM49.el.classList.toggle('on', !!t); AIM49.el.classList.toggle('apunta', AIM49.on);
+  if (t) { AIM49.mk.visible = true; AIM49.mk.position.set(t.x, (t.y0 ?? groundAt(t.x, t.z, 1e9)) + .06, t.z); AIM49.mk.material.color.set(hostile49(t) ? 0xff3b3b : 0xffe066); } else AIM49.mk.visible = false;
+}
+function buildBlock49() {
+  aimUI49();
+  const oS = shoot; shoot = () => { const a = S.ammo; oS(); if (S.ammo < a) AIM49.spread = Math.min(1.4, AIM49.spread + .45); };
+  const oF = baseFov; baseFov = () => oF() * (AIM49.on && WEAP[S.eq] && WEAP[S.eq].gun && !player.car ? .78 : 1);
+  if (window.__game) Object.assign(window.__game, { AIM49, aimTarget49 });
+}
+function updBlock49(dt) { updAim49(dt); }
+// =====================================================================
+//  BLOQUE 50 · Librerías libres (en lib/, se cargan solo cuando hacen falta):
+//  - Recast Navigation (recast-navigation-js 0.44, zlib/MIT): malla de navegación alrededor de una pelea o misión, para que
+//    los enemigos rodeen las casas en vez de quedarse pegados a una pared (`NAV50`, `b.nav` = siguiente esquina).
+//  - Jolt Physics (JoltPhysics.js 1.1.2, MIT): piezas que saltan de verdad en los choques fuertes y en las explosiones (`JOLT50`).
+//  Si algo falla al cargar, el juego sigue como antes.
+// =====================================================================
+const NAV50 = { st: 'off', core: null, gen: null, nm: null, q: null, cx: 0, cz: 0, R: 60, t: 0, built: 0 };
+function navHostiles50() { let n = 0; for (const b of brawlers) if ((b.mission || b.gate || b.st === 'fight') && b.st !== 'down' && !b.room) n++; return n; }
+async function navLoad50() {
+  NAV50.st = 'loading';
+  try {
+    const core = await import('./lib/recast-navigation-core-0.44.0.mjs'), wasm = await import('./lib/recast-navigation-wasm-0.44.0.js');
+    const bin = await (await fetch('lib/recast-navigation-0.44.0.wasm')).arrayBuffer(); // así no depende de que el servidor mande el tipo application/wasm
+    await core.init(() => wasm.default({ wasmBinary: bin })); NAV50.core = core; NAV50.gen = await import('./lib/recast-navigation-generators-0.44.0.mjs'); NAV50.st = 'ready';
+  } catch (e) { NAV50.st = 'fail'; console.warn('Recast no ha cargado:', e); }
+}
+function inAnyBld50(x, z) { let hit = false; bGrid.each(x - .6, z - .6, x + .6, z + .6, b => { if (hit || b.top === undefined) return; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c + dz * b.s) < b.hw + .35 && Math.abs(-dx * b.s + dz * b.c) < b.hd + .35) hit = true; }); return hit; }
+function navBuild50() {
+  const R = NAV50.R, st = 1.5, n = Math.round(R * 2 / st) + 1, cx = player.x, cz = player.z, x0 = cx - R, z0 = cz - R;
+  const pos = new Float32Array(n * n * 3), blk = new Uint8Array(n * n), idx = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, x = x0 + i * st, z = z0 + j * st; pos[k * 3] = x; pos[k * 3 + 1] = hgt(x, z); pos[k * 3 + 2] = z; blk[k] = inAnyBld50(x, z) ? 1 : 0; }
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; if (blk[a] || blk[b] || blk[c] || blk[d]) continue; idx.push(a, c, b, b, c, d); }
+  if (NAV50.nm) { try { NAV50.q.destroy(); NAV50.nm.destroy(); } catch (e) { } NAV50.nm = NAV50.q = null; }
+  const r = NAV50.gen.generateSoloNavMesh(pos, idx, { cs: .4, ch: .2, walkableSlopeAngle: 55, walkableHeight: 8, walkableClimb: 3, walkableRadius: 1, maxSimplificationError: 1.3, maxEdgeLen: 24 });
+  if (!r.success) { NAV50.fails = (NAV50.fails || 0) + 1; return; }
+  NAV50.nm = r.navMesh; NAV50.q = new NAV50.core.NavMeshQuery(r.navMesh); NAV50.cx = cx; NAV50.cz = cz; NAV50.built++;
+}
+function updNav50(dt) {
+  if (S.inside || NAV50.st === 'fail') return;
+  NAV50.t -= dt; if (NAV50.t > 0) return; NAV50.t = .4;
+  const n = navHostiles50(); if (!n) return;
+  if (NAV50.st === 'off') { navLoad50(); return; } if (NAV50.st !== 'ready') return;
+  if (!NAV50.q || Math.hypot(player.x - NAV50.cx, player.z - NAV50.cz) > NAV50.R * .6) { try { navBuild50(); } catch (e) { NAV50.st = 'fail'; console.warn('Recast:', e); } return; }
+  const end = { x: player.x, y: hgt(player.x, player.z), z: player.z }, he = { x: 3, y: 4, z: 3 };
+  for (const b of brawlers) {
+    if (!(b.mission || b.gate || b.st === 'fight') || b.st === 'down' || b.room) { b.nav = null; continue; }
+    const d = Math.hypot(player.x - b.x, player.z - b.z); if (d < 4 || d > NAV50.R * .9 || Math.hypot(b.x - NAV50.cx, b.z - NAV50.cz) > NAV50.R - 2) { b.nav = null; continue; }
+    try {
+      const r = NAV50.q.computePath({ x: b.x, y: hgt(b.x, b.z), z: b.z }, end, { halfExtents: he }), P = r && (r.path || r);
+      if (P && P.length > 2) { const c = P[1]; b.nav = Math.hypot(c.x - b.x, c.z - b.z) < .8 && P[2] ? { x: P[2].x, z: P[2].z } : { x: c.x, z: c.z }; } else b.nav = null;
+    } catch (e) { b.nav = null; }
+  }
+}
+
+const JOLT50 = { st: 'off', J: null, ji: null, bi: null, floor: null, list: [], geo: null, mats: {}, v: null, fx: 0, fz: 0 };
+async function joltLoad50() {
+  JOLT50.st = 'loading';
+  try {
+    const bin = await (await fetch('lib/jolt-physics-1.1.2.wasm')).arrayBuffer();
+    const J = await (await import('./lib/jolt-physics-1.1.2.js')).default({ wasmBinary: bin });
+    const s = new J.JoltSettings(), L0 = 0, L1 = 1, of = new J.ObjectLayerPairFilterTable(2); of.EnableCollision(L0, L1); of.EnableCollision(L1, L1);
+    const B0 = new J.BroadPhaseLayer(0), B1 = new J.BroadPhaseLayer(1), bp = new J.BroadPhaseLayerInterfaceTable(2, 2); bp.MapObjectToBroadPhaseLayer(L0, B0); bp.MapObjectToBroadPhaseLayer(L1, B1);
+    s.mObjectLayerPairFilter = of; s.mBroadPhaseLayerInterface = bp; s.mObjectVsBroadPhaseLayerFilter = new J.ObjectVsBroadPhaseLayerFilterTable(s.mBroadPhaseLayerInterface, 2, s.mObjectLayerPairFilter, 2);
+    const ji = new J.JoltInterface(s); J.destroy(s);
+    const bi = ji.GetPhysicsSystem().GetBodyInterface();
+    const fs = new J.BoxShape(new J.Vec3(30, .5, 30), .05, null), fcs = new J.BodyCreationSettings(fs, new J.RVec3(0, -1000, 0), new J.Quat(0, 0, 0, 1), J.EMotionType_Static, L0);
+    fcs.mFriction = .8; const floor = bi.CreateBody(fcs); J.destroy(fcs); bi.AddBody(floor.GetID(), J.EActivation_DontActivate);
+    Object.assign(JOLT50, { J, ji, bi, floor, L1, st: 'ready', geo: new THREE.BoxGeometry(1, 1, 1), v: new J.Vec3(0, 0, 0), rv: new J.RVec3(0, 0, 0) });
+  } catch (e) { JOLT50.st = 'fail'; console.warn('Jolt no ha cargado:', e); }
+}
+function debris50(x, y, z, vx, vz, n, color, up = 4) {
+  if (JOLT50.st === 'off') { joltLoad50(); return; } if (JOLT50.st !== 'ready' || S.inside) return;
+  const { J, bi } = JOLT50; n = Math.min(n, 40 - JOLT50.list.length); if (n <= 0) return;
+  const gy = hgt(x, z); if (Math.hypot(x - JOLT50.fx, z - JOLT50.fz) > 12 || JOLT50.list.length === 0) { JOLT50.rv.Set(x, gy - .5, z); bi.SetPosition(JOLT50.floor.GetID(), JOLT50.rv, J.EActivation_DontActivate); JOLT50.fx = x; JOLT50.fz = z; JOLT50.fy = gy; }
+  for (let i = 0; i < n; i++) {
+    const big = Math.random() < .3, sx = big ? mr(.3, .6) : mr(.1, .25), sy = big ? mr(.06, .15) : mr(.05, .12), sz = big ? mr(.25, .5) : mr(.1, .25);
+    const c = Math.random() < .35 ? '#1a1a1a' : Math.random() < .2 ? '#9ad4ff' : color;
+    const m = JOLT50.mats[c] || (JOLT50.mats[c] = new THREE.MeshLambertMaterial({ color: c, transparent: c === '#9ad4ff', opacity: .75 }));
+    const mesh = new THREE.Mesh(JOLT50.geo, m); mesh.scale.set(sx, sy, sz); scene.add(mesh);
+    JOLT50.v.Set(sx / 2, sy / 2, sz / 2); const sh = new J.BoxShape(JOLT50.v, .02, null);
+    JOLT50.rv.Set(x + mr(-.8, .8), Math.max(y, JOLT50.fy + .3) + mr(.2, 1), z + mr(-.8, .8)); const qq = new J.Quat(Math.random() - .5, Math.random() - .5, Math.random() - .5, 1), qn = qq.Normalized();
+    const cs = new J.BodyCreationSettings(sh, JOLT50.rv, qn, J.EMotionType_Dynamic, JOLT50.L1); J.destroy(qq); J.destroy(qn);
+    cs.mRestitution = .25; cs.mFriction = .7; const body = bi.CreateBody(cs); J.destroy(cs);
+    const id = body.GetID(); bi.AddBody(id, J.EActivation_Activate);
+    JOLT50.v.Set(vx * .6 + mr(-3, 3), mr(up * .5, up), vz * .6 + mr(-3, 3)); bi.SetLinearVelocity(id, JOLT50.v); JOLT50.v.Set(mr(-8, 8), mr(-8, 8), mr(-8, 8)); bi.SetAngularVelocity(id, JOLT50.v);
+    JOLT50.list.push({ body, id, mesh, t: mr(9, 14) });
+  }
+}
+function updJolt50(dt) {
+  if (JOLT50.st !== 'ready' || !JOLT50.list.length) return;
+  const { J, ji, bi } = JOLT50; ji.Step(Math.min(dt, 1 / 30), 1);
+  for (let i = JOLT50.list.length - 1; i >= 0; i--) {
+    const o = JOLT50.list[i]; o.t -= dt; const p = o.body.GetPosition(), q = o.body.GetRotation(), y = p.GetY();
+    if (o.t <= 0 || S.inside || y < hgt(p.GetX(), p.GetZ()) - 3) { scene.remove(o.mesh); bi.RemoveBody(o.id); bi.DestroyBody(o.id); JOLT50.list.splice(i, 1); continue; }
+    o.mesh.position.set(p.GetX(), y, p.GetZ()); o.mesh.quaternion.set(q.GetX(), q.GetY(), q.GetZ(), q.GetW());
+  }
+  if (!JOLT50.list.length) { JOLT50.rv.Set(0, -1000, 0); bi.SetPosition(JOLT50.floor.GetID(), JOLT50.rv, J.EActivation_DontActivate); }
+}
+function buildBlock50() {
+  const oD = damageCar; damageCar = (c, n) => { oD(c, n); if (n >= 10 && c && !S.inside && Math.hypot(c.x - player.x, c.z - player.z) < 80) debris50(c.x, (c.mesh ? c.mesh.position.y : hgt(c.x, c.z)) + .6, c.z, c.vx || 0, c.vz || 0, Math.min(7, Math.round(n / 7)), c.col || '#888', 3.5); };
+  const oE = explodeCar; explodeCar = c => { oE(c); if (c && !S.inside && Math.hypot(c.x - player.x, c.z - player.z) < 120) debris50(c.x, hgt(c.x, c.z) + 1, c.z, 0, 0, 14, c.col || '#555', 11); };
+  if (window.__game) Object.assign(window.__game, { NAV50, JOLT50, debris50, navLoad50, joltLoad50 });
+}
+function updBlock50(dt) {
+  if (player.car && JOLT50.st === 'off') joltLoad50(); // se prepara al subir a un coche, antes del primer choque
+  updNav50(dt); updJolt50(dt);
+}
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -14589,7 +14742,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); buildBlock49(); buildBlock50(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();

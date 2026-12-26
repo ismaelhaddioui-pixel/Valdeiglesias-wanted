@@ -51,7 +51,7 @@ export function conduce(c, m, dt) {
     // derrape: entra con el freno de mano y girando; se sostiene con gas y volante, y se va al soltar cualquiera de los dos
     if (m.mano && v > 7 && Math.abs(m.giro) > 0.25) c.der = 1; else if (c.der > 0) c.der = v < 6 ? 0 : Math.max(0, c.der - h * (m.mano ? 0 : m.gas <= 0.05 ? 2.6 : Math.abs(m.giro) < 0.12 ? 1.9 : 0));
     c.ag += (((m.mano && v > 5) || c.der > 0.35 ? 0 : 1) - c.ag) * (1 - Math.exp(-(m.mano || c.der > 0.35 ? 14 : 3.2) * h)); // al soltar el freno de mano se recupera poco a poco
-    const wMax = Math.min(v * 0.235, 12 * peso * Math.min(1.25, ag) / Math.max(v, 1)) * (1 + 0.4 * (1 - c.ag));
+    const wMax = Math.min(v * 0.42, 24 * peso * Math.min(1.25, ag) / Math.max(v, 1)) * (1 + 0.4 * (1 - c.ag)); // más giro: antes a 50 km/h necesitaba 17 m para dar la vuelta
     const desliza = v > 3 ? limita(lat / v, -0.9, 0.9) : 0;
     const roza = 1.05 + 0.75 * Math.abs(m.gas), pide = c.der > 0.35 ? roza * desliza + 4.2 * (c.vol * 0.68 - Math.asin(desliza)) : c.vol * wMax * Math.sign(fw) - desliza * (1.1 + 1.6 * c.ag) * Math.sign(fw); // el morro busca hacia dónde va el coche
     c.gir += (pide - c.gir) * (1 - Math.exp(-13 * h)); c.yaw += c.gir * h; { const e = EJE * c.ag * c.gir * h * (m.peso > 1.1 ? .5 : 1); c.x += Math.cos(c.yaw) * e; c.z -= Math.sin(c.yaw) * e; } if (c.yaw > Math.PI) c.yaw -= 2 * Math.PI; else if (c.yaw < -Math.PI) c.yaw += 2 * Math.PI;
