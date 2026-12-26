@@ -86,3 +86,11 @@ Orden: primero se cierra la tanda A, después la B. Marcar `[x]` solo con la pru
 - [x] Retos diarios con racha, y pestaña «Jugar» en «¿Qué hago?».
 - [x] Comprobar huracán, tormenta, tornado, alquiler diario y fiesta con DJ.
 - [ ] Probarlo en el Honor y el Pixel, con dos móviles de verdad.
+
+## Tanda H (26-12-2026, app 0.6)
+
+- [x] Traje de alas desde Canto el Guarro hasta el pueblo.
+- [x] Monopatín en cualquier calle, y un skatepark.
+- [x] Bola gigante ladera abajo chocando con los pinos hasta San Martín.
+- [x] Que se pueda instalar en un iPhone.
+- [ ] Colgarlo en una dirección pública y probarlo en un iPhone de verdad.

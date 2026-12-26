@@ -1,7 +1,7 @@
 // El mapa grande: puntos gordos con su color, filtros de un toque y el sitio elegido siempre señalado. Lo dibuja el juego; aquí se decide qué sale.
 const D = globalThis.document, g0 = (id) => D.getElementById(id);
 export const CLASES = { casa: ['Tus casas', '#4bbf5b', '⌂'], sitio: ['Sitios', '#e8e2d2', '★'], jugar: ['Actividades', '#ff8a1f', '▶'], tienda: ['Tiendas', '#4fb4e8', '€'], curro: ['Trabajos', '#ffd23f', '!'], zona: ['Zonas', '#b46cff', '⚑'], solar: ['Solares', '#4fc36b', '▦'], amigo: ['Amigos', '#ff5fa2', '●'] };
-const JUGAR = /^(tiro|lanzadera|espacio|airsoft|coto|parkour|derrapes|buceo_|escalada|rave|costa|clandestino|colector|toros|romeria|cubil|damaso)/;
+const JUGAR = /^(tiro|lanzadera|ladera|skate|espacio|airsoft|coto|parkour|derrapes|buceo_|escalada|rave|costa|clandestino|colector|toros|romeria|cubil|damaso)/;
 /** En qué grupo cae un sitio del juego. */
 export const clase = (id, p) => /^solar_/.test(id) ? 'solar' : p.kind === 'shop' ? 'tienda' : JUGAR.test(id) ? 'jugar' : /^d_/.test(id) ? 'tienda' : 'sitio';
 /** Quita los que se pisan: se queda el primero (vienen por importancia). L: [{x, y}] en píxeles. */

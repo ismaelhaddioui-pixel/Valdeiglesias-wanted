@@ -62,8 +62,9 @@ export function creaObrador(g, op, comarca) {
     salida(s, x, z, label, a) { g.DOORS.push({ room: s.id, x: s.ox + x, z: s.oz + z, r: 1.9, label, short: 'SALIR', act: () => { if (a) g.S.ret = typeof a === 'function' ? a() : { x: a[0], z: a[1] }; g.exitRoom(); } }); },
     antes(dt, noche) {
       CRISTAL.emissive.setRGB(1, .72, .38); CRISTAL.emissiveIntensity = .4 * noche; for (const s of salas) { const ve = g.S.inside === s.id; if (ve !== s.ve) { s.ve = ve; s.g.visible = ve; for (const q of s.gente) q.visible = ve; if (ve) s.entra?.(s); else s.sale?.(s); } if (ve) { for (const [o, f] of s.k.movil) f(o, dt, t); s.cada?.(s, dt); } }
-      t += dt; LUZ.color.setScalar(.35 + .75 * noche); ORO.color.setScalar(1 - .62 * noche); const p = g.cine ? g.camera.position : g.player, V = op.directo ? .75 : 1; let una = false;
-      for (const s of lista) { const d = Math.hypot(s.x - p.x, s.z - p.z) - s.r; if (!s.hecho) { if (!una && d < s.lejos * V && !g.S.inside) { una = true; levanta(s); } continue; } const ve = d < s.lejos * V * 1.05 && !g.S.inside; s.g.visible = ve; const cerca = d < (op.directo ? 70 : 130); for (const q of s.gente) q.visible = ve && cerca && !s.vacio; if (ve) { if (d < 300) for (const [o, f] of s.k.movil) f(o, dt, t); s.cada?.(s, dt, d + s.r, noche); } }
+      t += dt; LUZ.color.setScalar(.35 + .75 * noche); ORO.color.setScalar(1 - .62 * noche); const p = g.cine ? g.camera.position : g.player, V = op.directo ? .75 : 1; let una = null, cer = 1e9;
+      for (const s of lista) { const d = Math.hypot(s.x - p.x, s.z - p.z) - s.r; if (!s.hecho) { if (d < cer && d < s.lejos * V && !g.S.inside) { una = s; cer = d; } continue; } const ve = d < s.lejos * V * 1.05 && !g.S.inside; s.g.visible = ve; const cerca = d < (op.directo ? 70 : 130); for (const q of s.gente) q.visible = ve && cerca && !s.vacio; if (ve) { if (d < 300) for (const [o, f] of s.k.movil) f(o, dt, t); s.cada?.(s, dt, d + s.r, noche); } }
+      if (una) levanta(una); // uno por fotograma, el más cercano primero
     },
   };
 }

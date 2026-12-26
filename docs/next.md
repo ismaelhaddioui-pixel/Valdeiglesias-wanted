@@ -26,6 +26,8 @@ Misiones, partida guardada y controles son los de siempre. **O** abre los ajuste
 | `suelo.js` | Altura del suelo que se ve, para que nadie tenga los pies enterrados |
 | `ajuar.js`, `vida.js` | Terrazas en la puerta de los bares, banderines, ropa tendida, geranios, motos; clientes, corrillos, gente al teléfono, palomas, golondrinas y hojas |
 | `sonido.js` | Ambiente según hora y sitio, campanadas, pasos, motor con seis marchas, coches que pasan y música suave al andar |
+| `ladera.js`, `skate.js`, `mandos.js`, `ajenos.js` | Traje de alas, bola gigante, monopatín y skatepark; sus botones, y cómo se ven en los amigos |
+| `app/` | Manifiesto y service worker para instalarlo, también en iPhone (`docs/iphone.md`) |
 | `hud.js` | Iconos translúcidos en los botones y datos que solo salen cuando cambian |
 | `interfaz.css` | Portada y avisos en pantallas pequeñas |
 
