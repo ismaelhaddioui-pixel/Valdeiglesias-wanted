@@ -27,6 +27,7 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Frases y misiones de texto | `historia/LEEME.md` |
 | Cuentas, partida en la nube, online | `docs/GUIA.md`, apartados «Partida en la nube» y «Online» |
 | Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
+| Hacia dónde va el juego: pueblo compartido, misiones de equipo, bosque | `docs/plan-1.0.md` |
 | Motor de pruebas Babylon | `src/`, `docs/GUIA.md` («Motor nuevo de pruebas») |
 | Por qué se decidió algo | `docs/decisiones/` |
 | Dejar el trabajo a otro | `.claude/skills/relevo/SKILL.md` |
@@ -48,6 +49,7 @@ npm run lint && npm run typecheck && npm test
 npm run test:humo                 (unos 2 min: todos los interiores y misiones)
 npm run test:humo -- --movil      (si tocas mallas, mandos o HUD)
 ```
+Para dar algo por terminado: `npm run comprobar` pasa todo lo anterior y revisa ordenador, móvil, iPhone y Android (`-- --rapido` para ir probando).
 La prueba de humo no mira si algo queda feo o tapado: abre el juego y míralo.
 Si Chromium no está donde lo busca Playwright: `CHROMIUM=/ruta/al/chromium npm run test:humo`.
 Rama corta, commits en español, Pull Request y esperar a que GitHub salga en verde.
