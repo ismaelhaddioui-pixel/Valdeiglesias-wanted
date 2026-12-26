@@ -3471,7 +3471,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt); updBlock49(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -6869,12 +6869,12 @@ function shoot() {
   const W = WEAP[S.eq] || WEAP.pistola, need = W.ammo || 1;
   if (S.ammo < need) { hint('Sin balas', 1.2); return; }
   S.ammo -= need; updWeapHUD(); player.punchCd = W.cd || .28; player.punchT = .2;
-  const yaw = camS.yaw; player.yaw = yaw; const range = W.range || 40, cone = W.cone || .25, n = W.pellets || 1;
+  const yaw = camS.yaw; player.yaw = yaw; const aim = typeof AIM49 !== 'undefined' && AIM49.on, range = (W.range || 40) * (aim ? 1.25 : 1), cone = (W.cone || .25) * (aim ? .55 : 1), n = W.pellets || 1;
   const targets = [];
   for (const o of [...brawlers, ...peds, ...charList()]) {
     if (o.st === 'down' || (o.room || null) !== (S.inside || null)) continue;
     const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d > range || d < .3) continue;
-    const da = Math.abs(wrapA(Math.atan2(dx, dz) - yaw)); if (da > cone) continue; targets.push({ o, d, sc: da * 30 + d });
+    const da = Math.abs(wrapA(Math.atan2(dx, dz) - yaw)); if (da > cone) continue; targets.push({ o, d, sc: da * 30 + d + (o.st === 'fight' || o.mission || o.gate || (o.cop && S.wanted > 0) ? 0 : 18) }); // primero quien te ataca
   }
   targets.sort((a, b) => a.sc - b.sc); const hits = targets.slice(0, n > 1 ? 4 : 1);
   const car = S.inside ? null : rayCar(yaw, range); const carFirst = car && (!hits.length || car.d < hits[0].d);
@@ -14533,6 +14533,61 @@ function buildBlock48() {
   if (window.__game) Object.assign(window.__game, { CAS48, casOpen48, casClose48, rSpin48, PK48, pkDeal48, pkDraw48, jakiList48, updHunger48, swim48, dive48, poolDlg48, padelMenu48, padelRound48, PADEL48, inBld48, updStuck48 });
 }
 function updBlock48(dt) { updCasino48(dt); updHunger48(dt); updPool48(dt); updPadel48(dt); updStuck48(dt); }
+// =====================================================================
+//  BLOQUE 49 · Disparar mejor: mirilla en el centro que se abre al moverte y al disparar y se pone roja cuando tienes a alguien
+//  a tiro, marca sobre el objetivo, apuntar con el botón derecho (o el botón 🎯 en el móvil: más cerca y más preciso) y la
+//  puntería prefiere a quien te está atacando antes que a la gente que pasa.
+// =====================================================================
+const AIM49 = { on: false, spread: 0, t: 0, tgt: null, el: null, mk: null, btn: null };
+function hostile49(o) { return o.st === 'fight' || o.mission || o.gate || (o.cop && S.wanted > 0); }
+function aimUI49() {
+  const st = document.createElement('style');
+  st.textContent = `#mira49{position:fixed;left:50%;top:50%;width:0;height:0;z-index:5;pointer-events:none;display:none}#mira49 i{position:absolute;background:#fff;box-shadow:0 0 2px #000,0 0 4px #0008;border-radius:1px;transition:background .1s}
+  #mira49 .h{width:9px;height:2px;top:-1px}#mira49 .v{width:2px;height:9px;left:-1px}#mira49 .d{width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%}#mira49.on i{background:#ff3b3b}#mira49.apunta i{background:#ffe066}#mira49.on.apunta i{background:#ff3b3b}
+  #aim49{position:fixed;right:118px;bottom:150px;width:58px;height:58px;border-radius:50%;border:2px solid #fff8;background:#0007;color:#fff;font-size:26px;z-index:6;display:none}#aim49.on{background:#c62828cc}`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'mira49'; el.innerHTML = '<i class="h" data-k="l"></i><i class="h" data-k="r"></i><i class="v" data-k="t"></i><i class="v" data-k="b"></i><i class="d"></i>'; document.body.appendChild(el); AIM49.el = el;
+  if (TOUCH) { const b = document.createElement('button'); b.id = 'aim49'; b.textContent = '🎯'; b.onpointerdown = e => { e.preventDefault(); AIM49.on = !AIM49.on; b.classList.toggle('on', AIM49.on); }; document.body.appendChild(b); AIM49.btn = b; }
+  addEventListener('mousedown', e => { if (e.button === 2 && document.pointerLockElement) { AIM49.on = true; e.preventDefault(); } });
+  addEventListener('mouseup', e => { if (e.button === 2) AIM49.on = false; });
+  addEventListener('contextmenu', e => { if (document.pointerLockElement) e.preventDefault(); });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.28, .36, 24), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: .85, depthTest: false, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.renderOrder = 20; ring.visible = false; scene.add(ring); AIM49.mk = ring;
+}
+// a quién le daría ahora mismo (lo mismo que mira shoot(), pero sin disparar)
+function aimTarget49() {
+  const W = WEAP[S.eq]; if (!W || !W.gun) return null;
+  const yaw = camS.yaw, range = (W.range || 40) * (AIM49.on ? 1.25 : 1), cone = (W.cone || .25) * (AIM49.on ? .55 : 1); let best = null, sc0 = 1e9;
+  for (const L of [brawlers, peds]) for (const o of L) {
+    if (o.st === 'down' || (o.room || null) !== (S.inside || null) || (o.g && !o.g.visible)) continue;
+    const dx = o.x - player.x, dz = o.z - player.z; if (dx > range || dx < -range || dz > range || dz < -range) continue; const d = Math.hypot(dx, dz); if (d > range || d < .3) continue;
+    const da = Math.abs(wrapA(Math.atan2(dx, dz) - yaw)); if (da > cone) continue;
+    const sc = da * 30 + d + (hostile49(o) ? 0 : 18); if (sc < sc0) { sc0 = sc; best = o; }
+  }
+  return best;
+}
+function updAim49(dt) {
+  const W = WEAP[S.eq], gun = !!(W && W.gun) && !player.car && !uiOpen() && !isPaused() && !cine && S.over <= 0;
+  if (!AIM49.el) return; AIM49.el.style.display = gun ? 'block' : 'none'; if (AIM49.btn) AIM49.btn.style.display = gun ? 'block' : 'none';
+  if (!gun) { AIM49.mk.visible = false; if (!TOUCH) AIM49.on = false; return; }
+  const mv = Math.min(1, Math.hypot(player.vx || 0, player.vz || 0) / 6);
+  AIM49.spread = Math.max(0, AIM49.spread - dt * 3.5);
+  const s = 5 + mv * 6 + AIM49.spread * 14 + (W.cone || .25) * 12 - (AIM49.on ? 4 : 0);
+  if (AIM49.s !== Math.round(s)) { AIM49.s = Math.round(s); for (const i of AIM49.el.children) { const k = i.dataset.k; if (k === 'l') i.style.left = (-s - 9) + 'px'; if (k === 'r') i.style.left = s + 'px'; if (k === 't') i.style.top = (-s - 9) + 'px'; if (k === 'b') i.style.top = s + 'px'; } }
+  // la mirilla va donde apunta el arma (20 m por delante, a la altura del pecho), no encima de tu espalda
+  const yw = camS.yaw, V = AIM49.v || (AIM49.v = new THREE.Vector3()); V.set(player.x + Math.sin(yw) * 20, (player.y || 0) + 1.4, player.z + Math.cos(yw) * 20).project(camera);
+  if (V.z < 1) { AIM49.el.style.left = ((V.x + 1) / 2 * 100).toFixed(2) + '%'; AIM49.el.style.top = ((1 - V.y) / 2 * 100).toFixed(2) + '%'; }
+  AIM49.t -= dt; if (AIM49.t <= 0) { AIM49.t = .1; AIM49.tgt = aimTarget49(); }
+  const t = AIM49.tgt; AIM49.el.classList.toggle('on', !!t); AIM49.el.classList.toggle('apunta', AIM49.on);
+  if (t) { AIM49.mk.visible = true; AIM49.mk.position.set(t.x, (t.y0 ?? groundAt(t.x, t.z, 1e9)) + .06, t.z); AIM49.mk.material.color.set(hostile49(t) ? 0xff3b3b : 0xffe066); } else AIM49.mk.visible = false;
+}
+function buildBlock49() {
+  aimUI49();
+  const oS = shoot; shoot = () => { const a = S.ammo; oS(); if (S.ammo < a) AIM49.spread = Math.min(1.4, AIM49.spread + .45); };
+  const oF = baseFov; baseFov = () => oF() * (AIM49.on && WEAP[S.eq] && WEAP[S.eq].gun && !player.car ? .78 : 1);
+  if (window.__game) Object.assign(window.__game, { AIM49, aimTarget49 });
+}
+function updBlock49(dt) { updAim49(dt); }
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -14586,7 +14641,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); buildBlock49(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();

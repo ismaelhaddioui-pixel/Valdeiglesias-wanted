@@ -1,14 +1,14 @@
 // Lo que se nota en el cuerpo: saltar y caer, pegar siempre con golpes de verdad, apuntar con las dos manos, que quien cae se desplome,
 // que la policía dispare según las estrellas, que la gente huya de los tiros y que la vista se cierre poco a poco al perder vida.
 const R = Math.random, BRAZOS = ['clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l'];
-/** Cuánto se cierra la vista con esta vida: nada por encima de 70, casi todo cerca de 0. */
-export const cierre = (hp) => hp >= 70 ? 0 : Math.min(1, ((70 - Math.max(0, hp)) / 70) ** 1.35);
+/** Cuánto se cierra la vista con esta vida: nada por encima de 40 y, como mucho, los bordes (antes se ponía todo negro en las peleas). */
+export const cierre = (hp) => hp >= 40 ? 0 : Math.min(.55, ((40 - Math.max(0, hp)) / 40) ** 1.35 * .55);
 /** Con qué y con cuánta puntería tira un agente. null: todavía intenta detenerte a mano. */
 export const tiraPoli = (estrellas, civil) => estrellas < 2 ? null : { p: Math.min(.5, .14 + estrellas * .07), k: estrellas >= 4 ? (civil ? 'fusil' : 'subfusil') : 'pistola' };
 
 export function creaAccion(g, op, { arsenal, sonido, prog }) {
   const S = g.S, poses = new WeakMap(), caidos = new Set(), velo = document.createElement('div'), st = document.createElement('style');
-  velo.id = 'nxVelo'; st.textContent = '#nxVelo{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(ellipse at center,#0000 calc(62% - var(--c,0)*52%),#1a0000d9 calc(100% - var(--c,0)*38%),#000 calc(128% - var(--c,0)*34%))}#nxNegro{position:fixed;inset:0;pointer-events:none;z-index:1;background:#000;opacity:0}body.lowhp #hurt{opacity:0!important;animation:none!important}'; document.head.append(st);
+  velo.id = 'nxVelo'; st.textContent = '#nxVelo{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;background:radial-gradient(ellipse at center,#0000 calc(62% - var(--c,0)*52%),#1a0000d9 calc(100% - var(--c,0)*38%),#000 calc(128% - var(--c,0)*34%))}#nxNegro{position:fixed;inset:0;pointer-events:none;z-index:1;background:#000;opacity:0}body.lowhp #hurt{opacity:0!important;animation:none!important}'; document.head.append(st);
   const negro = document.createElement('div'); negro.id = 'nxNegro'; document.body.prepend(velo, negro);
   let salto = null, balas = S.ammo, apunta = 0, tiro = 9, visto = 0, corro = 0, late = 0, tP = 0, avisado = 0, k0 = -1, muerte = 0, tI = 3;
   const pon = (m, n, x) => { const u = m.userData; if (u.accion?.n !== n) u.accion = { n, t: 0, v: 1, ...x }; };
@@ -58,7 +58,7 @@ export function creaAccion(g, op, { arsenal, sonido, prog }) {
       for (const b of g.brawlers) if (b.tira && b.st === 'fight' && b.g.visible && !b.g.userData.accion) { const d = Math.hypot(b.x - p.x, b.z - p.z); b.nxT = b.punchT > .2 ? 0 : (b.nxT ?? 9) + dt; if (d < 40) encara(b.g, b.nxT); }
       for (const o of g.peds) if (o.g.userData.accion?.mira && !(o.mira > 0)) o.g.userData.accion = null;
       // la vista
-      const c = S.over > 0 && S.hp <= 0 ? 1 : cierre(S.hp), v = c && c > .45 ? .06 * Math.sin(performance.now() / 1000 * (4 + c * 5)) : 0; velo.style.opacity = c ? Math.min(1, .35 + c * .8) : 0; velo.style.setProperty('--c', (c + v).toFixed(3));
+      const c = S.over > 0 && S.hp <= 0 ? 1 : cierre(S.hp), v = c && c > .45 ? .06 * Math.sin(performance.now() / 1000 * (4 + c * 5)) : 0; velo.style.opacity = c ? Math.min(.7, .2 + c * .8) : 0; velo.style.setProperty('--c', (c + v).toFixed(3));
       muerte = S.over > 0 && S.hp <= 0 ? Math.min(1, muerte + dt * .42) : Math.max(0, muerte - dt * 1.4); negro.style.opacity = muerte; if (S.over > 0 && S.hp <= 0 && !p.car) pon(p.g, 'Muere', { v: 1.1, queda: true }); else if (u.accion?.n === 'Muere') u.accion = null;
       if (S.hp < 35 && S.hp > 0 && (late -= dt) <= 0) { late = .55 + S.hp / 60; sonido.latido?.(1 - S.hp / 45); }
     },
