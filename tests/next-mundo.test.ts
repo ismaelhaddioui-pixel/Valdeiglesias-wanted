@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error módulos de JavaScript sin tipos: los usa el navegador tal cual
 import { clase, compuerta } from '../next/equipo.js';
@@ -7,7 +7,11 @@ import { creaRitmo } from '../next/ritmo.js';
 // @ts-expect-error módulo de JavaScript sin tipos
 import { creaPuente, ruta } from '../next/robo.js';
 // @ts-expect-error módulo de JavaScript sin tipos
-import { bucleMotor, MOTORES, paraMovil } from '../next/motor.js';
+import { DE, HZ, MOTORES, explosiones, mezcla } from '../next/motor.js';
+// @ts-expect-error módulo de JavaScript sin tipos
+import { GOLPES } from '../next/sonido.js';
+// @ts-expect-error módulo de JavaScript sin tipos
+import { TROZOS, VOCES } from '../next/disparos.js';
 // @ts-expect-error módulo de JavaScript sin tipos
 import { enCuna } from '../next/bosque.js';
 // @ts-expect-error módulo de JavaScript sin tipos
@@ -48,15 +52,18 @@ describe('robo de coches', () => {
 });
 
 describe('motores', () => {
-  it.each(Object.keys(MOTORES))('%s: el bucle suena, no satura y empalma sin chasquido', (t) => {
-    const b = bucleMotor(t, 3000, 1, 32000, 14, () => .5) as Float32Array; let pico = 0, e = 0, salto = 0; for (let i = 0; i < b.length; i++) { pico = Math.max(pico, Math.abs(b[i])); e += b[i] * b[i]; if (i) salto = Math.max(salto, Math.abs(b[i] - b[i - 1])); }
-    expect(b.length).toBeGreaterThan(4000); expect(pico).toBeLessThanOrEqual(1); expect(Math.sqrt(e / b.length)).toBeGreaterThan(.05); expect(Math.abs(b[0] - b[b.length - 1])).toBeLessThanOrEqual(salto * 1.5 + 1e-6);
+  const M = MOTORES as Record<string, { f: [number, number]; b: [number, number, number][] }>;
+  it.each(Object.keys(MOTORES))('%s: tiene su grabación, los trozos van en orden y ninguno se estira más de la cuenta', (t) => {
+    const { f, b } = M[t]; expect(existsSync(`next/sonido/m-${t}.mp3`)).toBe(true); expect(f[1]).toBeGreaterThan(f[0] * 2);
+    for (let i = 1; i < b.length; i++) { expect(b[i][2]).toBeGreaterThan(b[i - 1][2]); expect(b[i][0]).toBeGreaterThanOrEqual(b[i - 1][0] + b[i - 1][1]); }
+    expect(statSync(`next/sonido/m-${t}.mp3`).size / 10000).toBeGreaterThan((b[b.length - 1][0] + b[b.length - 1][1]) / HZ - .2); // 80 kbps: 10.000 bytes por segundo
+    for (let r = 900; r <= 6600; r += 100) { const F = explosiones(t, r), w = mezcla(t, F) as number[]; expect(w.filter((x) => x > 1e-6).length).toBeLessThanOrEqual(2); expect(w.reduce((a, x) => a + x * x, 0)).toBeCloseTo(1, 5); w.forEach((x, i) => { if (x > .5) { expect(F / b[i][2]).toBeGreaterThan(.45); expect(F / b[i][2]).toBeLessThan(2.1); } }); }
   });
-});
-
-describe('motores en el altavoz del móvil', () => {
-  const medios = (b: Float32Array) => { let m = 0, p = 0, q = 0, a = b[0], c = 0; const k = Math.exp(-2 * Math.PI * 400 / 32000); for (const x of b) { p = k * (p + x - a); a = x; q = k * (q + p - c); c = p; m += q * q; } return Math.sqrt(m / b.length); };
-  it.each(Object.keys(MOTORES))('%s: gana medios sin saturar', (t) => { const b = bucleMotor(t, 1100, .15, 32000, 14, () => .5), v = paraMovil(b); expect(medios(v)).toBeGreaterThan(.1); expect(medios(v)).toBeGreaterThan(medios(b)); let n = 0; for (const x of v) if (Math.abs(x) > .97) n++; expect(n / v.length).toBeLessThan(.005); });
+  it('cada coche lleva un motor que existe y al subir de vueltas sube el tono', () => { for (const t of Object.values(DE)) expect(MOTORES).toHaveProperty(t as string); expect(explosiones('v8', 6000)).toBeGreaterThan(explosiones('v8', 1000) * 3); });
+  it('todas las armas tienen sus trozos y caben en la pista', () => {
+    const T = TROZOS as Record<string, number[]>; for (const V of Object.values(VOCES) as { voz: string[]; luego?: [string, number] }[]) for (const n of [...V.voz, ...(V.luego ? [V.luego[0]] : [])]) expect(T, n).toHaveProperty(n);
+    for (const [f, q, k] of [['g-armas', T, 14000], ['g-coche', GOLPES as Record<string, number[]>, 12000]] as const) for (const [t, d] of Object.values(q)) expect((t + d) * k).toBeLessThan(statSync(`next/sonido/${f}.mp3`).size * 1.03);
+  });
 });
 
 describe('monte', () => {

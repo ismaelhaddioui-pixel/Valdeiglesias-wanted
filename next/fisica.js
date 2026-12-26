@@ -27,7 +27,9 @@ export function inercia(antes, ahora, yaw, agarre, dt) {
 
 // ---------- conducción ----------
 /** Aceleración de verdad a partir de la cifra del juego (9 a 30 m/s², que ningún coche de calle alcanza). */
-export const empuje = (acc) => Math.min(acc, 2.2 + 0.32 * acc);
+export const empuje = (acc) => Math.min(acc, 1.9 + 0.225 * acc);
+/** Del eje de atrás al centro del coche, en metros: un coche gira alrededor de sus ruedas traseras, no de su ombligo. */
+const EJE = 1.25;
 /**
  * Un paso de conducción. `c` es el coche del juego ({x, z, vx, vz, yaw, steer, slope}); `m`: gas (-1 a 1), giro (-1 a 1, positivo
  * hacia la izquierda), mano (freno de mano), acc, max, agarre (1 = calle seca) y peso (1 = turismo, menos = más torpe).
@@ -35,23 +37,24 @@ export const empuje = (acc) => Math.min(acc, 2.2 + 0.32 * acc);
  */
 export function conduce(c, m, dt) {
   const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n, ag = m.agarre ?? 1, peso = m.peso ?? 1;
-  c.vol ??= 0; c.gir ??= 0; c.ag ??= 1; c.der ??= 0;
+  c.vol ??= 0; c.gir ??= 0; c.ag ??= 1; c.der ??= 0; c.pie ??= 0;
   for (let k = 0; k < n; k++) {
     let f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw), fw = c.vx * f0 + c.vz * f1, lat = -c.vx * f1 + c.vz * f0;
-    if (m.gas > 0) fw += (fw < -0.5 ? 18 : empuje(m.acc) * Math.max(0, 1 - (Math.max(0, fw) / m.max) ** 1.7)) * m.gas * h;
-    else if (m.gas < 0) fw = fw > 0.5 ? Math.max(0, fw + m.gas * 16 * Math.min(1, ag) * h) : Math.max(fw + m.gas * 5 * h, -8);
+    c.pie += (m.gas - c.pie) * (1 - Math.exp(-(Math.abs(m.gas) > Math.abs(c.pie) ? 7 : 14) * h)); // el pedal entra con peso, no como un interruptor
+    if (m.gas > 0) fw += (fw < -0.5 ? 13 : empuje(m.acc) * Math.max(0, 1 - (Math.max(0, fw) / m.max) ** 1.7)) * Math.max(0, c.pie) * h;
+    else if (m.gas < 0) fw = fw > 0.5 ? Math.max(0, fw + Math.min(0, c.pie) * 11.5 * Math.min(1, ag) * h) : Math.max(fw + m.gas * 5 * h, -8);
     fw -= (c.slope || 0) * 9.8 * 0.55 * h;
-    fw *= Math.exp(-(0.04 + (m.gas === 0 ? 0.24 : 0) + (m.mano ? 0.5 : 0)) * h);
+    fw *= Math.exp(-(0.022 + (m.gas === 0 ? 0.24 : 0) + (m.mano ? 0.5 : 0)) * h);
     if (m.gas === 0 && Math.abs(fw) < 0.25 && Math.abs(c.slope || 0) < 0.12) fw = 0; // parado se queda parado
     const v = Math.abs(fw);
     c.vol += (m.giro - c.vol) * (1 - Math.exp(-(Math.abs(m.giro) < Math.abs(c.vol) || m.giro * c.vol < 0 ? 15 : 7.5) * h));
     // derrape: entra con el freno de mano y girando; se sostiene con gas y volante, y se va al soltar cualquiera de los dos
     if (m.mano && v > 7 && Math.abs(m.giro) > 0.25) c.der = 1; else if (c.der > 0) c.der = v < 6 ? 0 : Math.max(0, c.der - h * (m.mano ? 0 : m.gas <= 0.05 ? 2.6 : Math.abs(m.giro) < 0.12 ? 1.9 : 0));
     c.ag += (((m.mano && v > 5) || c.der > 0.35 ? 0 : 1) - c.ag) * (1 - Math.exp(-(m.mano || c.der > 0.35 ? 14 : 3.2) * h)); // al soltar el freno de mano se recupera poco a poco
-    const wMax = Math.min(v * 0.27, 13.5 * peso * Math.min(1.25, ag) / Math.max(v, 1)) * (1 + 0.4 * (1 - c.ag));
+    const wMax = Math.min(v * 0.235, 12 * peso * Math.min(1.25, ag) / Math.max(v, 1)) * (1 + 0.4 * (1 - c.ag));
     const desliza = v > 3 ? limita(lat / v, -0.9, 0.9) : 0;
     const roza = 1.05 + 0.75 * Math.abs(m.gas), pide = c.der > 0.35 ? roza * desliza + 4.2 * (c.vol * 0.68 - Math.asin(desliza)) : c.vol * wMax * Math.sign(fw) - desliza * (1.1 + 1.6 * c.ag) * Math.sign(fw); // el morro busca hacia dónde va el coche
-    c.gir += (pide - c.gir) * (1 - Math.exp(-13 * h)); c.yaw += c.gir * h; if (c.yaw > Math.PI) c.yaw -= 2 * Math.PI; else if (c.yaw < -Math.PI) c.yaw += 2 * Math.PI;
+    c.gir += (pide - c.gir) * (1 - Math.exp(-13 * h)); c.yaw += c.gir * h; { const e = EJE * c.ag * c.gir * h * (m.peso > 1.1 ? .5 : 1); c.x += Math.cos(c.yaw) * e; c.z -= Math.sin(c.yaw) * e; } if (c.yaw > Math.PI) c.yaw -= 2 * Math.PI; else if (c.yaw < -Math.PI) c.yaw += 2 * Math.PI;
     const g0 = Math.sin(c.yaw), g1 = Math.cos(c.yaw), x = f0 * fw - f1 * lat, z = f1 * fw + f0 * lat; // la velocidad no gira con el coche: la giran las ruedas
     fw = x * g0 + z * g1; lat = -x * g1 + z * g0;
     const antes = Math.abs(lat); lat *= Math.exp(-(c.der > 0.35 ? roza : (1.5 + 12.5 * c.ag) * Math.min(1.2, ag)) * h); fw += Math.sign(fw) * (antes - Math.abs(lat)) * (c.der > 0.35 ? 0.8 * Math.min(1, antes / (v + 1)) : 0.22 * c.ag * Math.min(1, antes / (v + 1))); // lo que las ruedas quitan de lado empuja en parte hacia delante

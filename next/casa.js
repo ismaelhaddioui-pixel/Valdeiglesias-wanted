@@ -16,7 +16,7 @@ export const nota = (caida, carrera) => Math.round(lim(1.5 + caida * .72 + Math.
 
 export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, sonido, ropa }) {
   const S = g.S, s = sitios.S.mansion, agua = creaPuntos(g, op.directo ? 50 : 120, [.86, .96, 1], 1.1, .7, 9), P = PISCINA, M = { on: false }; if (!s) return { on: false, antes() {} };
-  const nx = () => { const n = prog.nx(); n.casa ??= { estilo: 'oro', ref: {} }; return n; }, c0 = Math.cos(s.yaw), n0 = Math.sin(s.yaw), W = (x, z) => [s.x + x * c0 + z * n0, s.z - x * n0 + z * c0], L = (x, z) => { const a = x - s.x, b = z - s.z; return [a * c0 - b * n0, a * n0 + b * c0]; }, lejos = () => Math.hypot(g.player.x - s.x, g.player.z - s.z);
+  const nx = () => { const n = prog.nx(); n.casa ??= { estilo: 'neon', ref: {} }; if (!n.casa.v7) { n.casa.v7 = 1; (n.casa.est ??= { oro: 1 }).neon = 1; if (n.casa.estilo === 'oro') n.casa.estilo = 'neon'; } return n; }, c0 = Math.cos(s.yaw), n0 = Math.sin(s.yaw), W = (x, z) => [s.x + x * c0 + z * n0, s.z - x * n0 + z * c0], L = (x, z) => { const a = x - s.x, b = z - s.z; return [a * c0 - b * n0, a * n0 + b * c0]; }, lejos = () => Math.hypot(g.player.x - s.x, g.player.z - s.z);
   extra.casa = () => nx().casa; let listo = false, lento = 0, cerca = false, super_ = null, onda = 0, cayo = 0, dentro = false, chor = 0, giro = .4, alza = .3, zoom = 1, arr = null;
   // ---------- coches ----------
   const calla = () => { const h = D.getElementById('hint'); if (h) { h.textContent = ''; h.style.opacity = 0; } };
@@ -28,7 +28,7 @@ export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, s
   /** Te sienta en el coche elegido: en casa sale por la puerta del garaje; fuera te lo acercan. */
   function conduce(id) {
     if (S.inside || g.player.ocupado) return g.hint('Sal a la calle para sacar un coche', 2); if (S.wanted > 0) return g.hint('Con la policía detrás no te lo pueden acercar', 2.4); const c = coche(id); if (!c) return; c.garaje = false; const p = g.player; if (p.car && p.car !== c) { p.car.vx = p.car.vz = 0; g.enterExit(); } if (p.car === c) return;
-    if (lejos() < 140) { const [x, z] = W(38.5, 9); pon(c, x, z, s.yaw); } else { g.spawnOwned(id, p.x, p.z); calla(); } p.x = c.x; p.z = c.z; p.vy = 0; g.montar(c); nx().casa.ultimo = id; g.save(); g.banner(S.cars[id].n.toUpperCase(), '', 1.8);
+    if (lejos() < 140) { const [x, z] = W(36, 5.5); pon(c, x, z, s.yaw + Math.PI / 2); } else { g.spawnOwned(id, p.x, p.z); calla(); } p.x = c.x; p.z = c.z; p.vy = 0; g.montar(c); nx().casa.ultimo = id; g.save(); g.banner(S.cars[id].n.toUpperCase(), '', 1.8);
   }
   // ---------- catálogo ----------
   const C = D.createElement('div'); C.id = 'nxCat'; C.className = 'ver gta'; C.setAttribute('role', 'dialog'); C.setAttribute('aria-label', 'Garaje'); D.body.append(C); let tab = 'mio', i = 0, muestra = null, lista = [];

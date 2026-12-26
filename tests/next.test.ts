@@ -47,15 +47,15 @@ describe('conducción de Next', () => {
   const lado = (c: ReturnType<typeof coche>) => Math.abs(-c.vx * Math.cos(c.yaw) + c.vz * Math.sin(c.yaw));
   it('un turismo llega a 100 km/h en un tiempo creíble y uno preparado antes', () => {
     const t = (acc: number, max: number) => { const c = coche(); let s = 0; while (c.fw < 27.8 && s < 30) { conduce(c, { ...base, gas: 1, acc, max }, 1 / 60); s += 1 / 60; } return s; };
-    expect(t(9, 42)).toBeGreaterThan(5); expect(t(9, 42)).toBeLessThan(10); expect(t(24, 80)).toBeLessThan(4);
+    expect(t(9, 42)).toBeGreaterThan(8); expect(t(9, 42)).toBeLessThan(13); expect(t(24, 80)).toBeLessThan(5.5);
   });
-  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(.95); expect(c.yaw).toBeLessThan(1.5); });
+  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(.9); expect(c.yaw).toBeLessThan(1.4); });
   it('a más velocidad la curva se abre, sin trompo ni hielo', () => {
     const lento = corre(coche(8), { giro: 1, gas: .3 }, 1), rapido = corre(coche(30), { giro: 1, gas: .3 }, 1); expect(rapido.yaw).toBeLessThan(lento.yaw * .55); expect(lado(rapido)).toBeLessThan(2.5);
     corre(rapido, { gas: .3 }, .6); expect(lado(rapido)).toBeLessThan(.25); expect(Math.abs((rapido as { gir?: number }).gir ?? 0)).toBeLessThan(.05); // al soltar el volante sale recto
   });
   it('el freno de mano hace derrapar y luego se recupera', () => { const c = corre(coche(18), { giro: 1, mano: true }, .7); expect(lado(c)).toBeGreaterThan(3); corre(c, { gas: .5 }, 1.6); expect(lado(c)).toBeLessThan(.6); });
-  it('frena de 100 km/h en menos de 35 m y no se va hacia atrás solo', () => { const c = corre(coche(27.8), { gas: -1 }, 1.7); expect(c.z).toBeLessThan(35); const p = corre(coche(3), {}, 20); expect(p.fw).toBe(0); });
+  it('frena de 100 km/h en menos de 40 m, como un coche de verdad, y no se va hacia atrás solo', () => { const c = corre(coche(27.8), { gas: -1 }, 2.7); expect(c.z).toBeGreaterThan(30); expect(c.z).toBeLessThan(40); const p = corre(coche(3), {}, 20); expect(p.fw).toBe(0); });
   it('girar nunca da velocidad', () => { const c = corre(coche(25), { giro: 1 }, 2); expect(Math.hypot(c.vx, c.vz)).toBeLessThan(25); });
 });
 
@@ -160,7 +160,7 @@ describe('coches, taller, peleas y carreras de Next', async () => {
 // @ts-expect-error módulo de JavaScript sin tipos
 import { seVe } from '../next/poda.js';
 // @ts-expect-error módulo de JavaScript sin tipos
-import { MARCHAS, caja, explosiones, mezcla, REGIMEN } from '../next/sonido.js';
+import { MARCHAS, caja } from '../next/sonido.js';
 // @ts-expect-error módulo de JavaScript sin tipos
 import { creaSuelo } from '../next/suelo.js';
 // @ts-expect-error módulo de JavaScript sin tipos
@@ -189,7 +189,7 @@ describe('rendimiento, sonido y calle', () => {
   });
   it('los sonidos que se piden existen y pesan poco', () => {
     const src = readFileSync('next/sonido.js', 'utf8'), n = [...src.matchAll(/(?:CORTOS|AMBIENTE) = \[([^\]]+)\]/g)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((q) => q[1]));
-    expect(n.length).toBeGreaterThan(20); let kb = 0; for (const k of n) { const f = `next/sonido/${k}.mp3`; expect(existsSync(f), f).toBe(true); kb += readFileSync(f).length / 1024; } expect(kb).toBeLessThan(2000);
+    expect(n.length).toBeGreaterThan(15); let kb = 0; for (const k of n) { const f = `next/sonido/${k}.mp3`; expect(existsSync(f), f).toBe(true); kb += readFileSync(f).length / 1024; } expect(kb).toBeLessThan(2000);
     for (const k of ['paseo1', 'paseo2']) expect(existsSync(`next/sonido/${k}.mp3`)).toBe(true);
   });
   it('derrapar recto no puntúa, y cuanto más cruzado y rápido, más', () => {
@@ -206,10 +206,6 @@ describe('rendimiento, sonido y calle', () => {
 
 describe('guía, policía y vida baja', () => {
   const T = window as unknown as { THREE: unknown }; T.THREE ??= {};
-  it('el motor mezcla dos grabaciones como mucho y sin bajones de volumen', () => {
-    for (let r = 850; r <= 6600; r += 50) { const w = mezcla(explosiones(r)) as number[]; expect(w.filter((x) => x > 1e-6).length).toBeLessThanOrEqual(2); expect(w.reduce((a, x) => a + x * x, 0)).toBeCloseTo(1, 5); }
-    expect((REGIMEN as [string, number][]).every(([n]) => existsSync(`next/sonido/${n}.mp3`))).toBe(true); expect(explosiones(6000)).toBeGreaterThan(explosiones(1000));
-  });
   it('la pantalla se cierra poco a poco y la policía va a más', async () => {
     // @ts-expect-error módulo del navegador, sin tipos
     const { cierre, tiraPoli } = await import('../next/accion.js'); expect(cierre(100)).toBe(0); let a = 0; for (let h = 100; h >= 0; h -= 5) { const c = cierre(h); expect(c).toBeGreaterThanOrEqual(a); a = c; } expect(a).toBeGreaterThan(.8);

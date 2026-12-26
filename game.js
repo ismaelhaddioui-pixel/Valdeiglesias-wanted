@@ -1015,6 +1015,7 @@ function calTint(x, z) { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.54
 // ---------- kit de fachada: lo que hace que una casa parezca de verdad ----------
 // Alféizares, persianas, balcones con barandilla, aires acondicionados, rejas, cornisa y zócalo.
 // Van encima de las ventanas pintadas (arriba una cada ~3,2 m por planta; abajo puerta y ventana con reja cada ~6,4 m).
+const ALT_PL = 3.45, EP = ALT_PL / 3.1; // de suelo a suelo: las casas del casco tienen los techos altos (EP: lo que crecen las piezas de la fachada)
 const KITQ = [];
 function bInside(b, x, z) {
   if (b.real) { let c = false; const P = b.real; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
@@ -1047,34 +1048,34 @@ function buildKit() {
     // esquinas de sillería: piedras de granito alternas en las esquinas de las casas encaladas del casco
     if ((b.type === 'cal' || b.type === 'ocre') && Math.hypot(mx - OLD.x, mz - OLD.z) < 380 && hb > .55) {
       const QC = tint(SILLAR, .92 + hsh(b.x, b.z, 6) * .12);
-      for (let y = ground + .85, k = 0; y < top - .4; y += .5, k++) { const w = k % 2 ? .3 : .19; along(w / L, .03, y, w, .46, .04, QC); along(1 - w / L, .03, y, w, .46, .04, QC); }
+      for (let y = ground + .85 * EP, k = 0; y < top - .4; y += .5, k++) { const w = k % 2 ? .3 : .19; along(w / L, .03, y, w, .46, .04, QC); along(1 - w / L, .03, y, w, .46, .04, QC); }
     }
     // pisos de arriba
-    const nUp = Math.round((top - gTop) / 3.1);
+    const nUp = Math.round((top - gTop) / ALT_PL);
     for (let f = 0; f < nUp; f++) for (let i = 0; i < uu; i++) {
-      const t = (i + .5) / uu, yb = gTop + f * 3.1, h1 = hsh(b.x + i, b.z + f, 4); nW++;
-      along(t, .1, yb + .86, .56, .07, .12, SILL);                                    // alféizar
+      const t = (i + .5) / uu, yb = gTop + f * ALT_PL, h1 = hsh(b.x + i, b.z + f, 4); nW++;
+      along(t, .1, yb + .86 * EP, .56, .07, .12, SILL);                                    // alféizar
       if (balc) {
-        along(t, .34, yb + .78, .78, .12, .34, SILL);                                 // losa del balcón
-        K.face([at(t - .78 / L, .68), at(t + .78 / L, .68), at(t + .78 / L, 0), at(t - .78 / L, 0)].map(([x, z]) => [x, yb + .78, z]), SILL, null, [mx, yb, mz]); // por debajo
-        along(t, .66, yb + 1.78, .78, .05, .02, IRON);                                // pasamanos
-        along(t, .66, yb + 1.0, .78, .04, .015, IRON);                                // barra baja
-        for (const k of [-.74, -.37, 0, .37, .74]) along(t + k / L, .66, yb + .9, .014, .9, .014, IRON); // barrotes
-        for (const k of [-.76, .76]) across(t + k / L, .34, yb + 1.76, .34, .04, .015, IRON);           // laterales
+        along(t, .34, yb + .78 * EP, .78, .12, .34, SILL);                                 // losa del balcón
+        K.face([at(t - .78 / L, .68), at(t + .78 / L, .68), at(t + .78 / L, 0), at(t - .78 / L, 0)].map(([x, z]) => [x, yb + .78 * EP, z]), SILL, null, [mx, yb, mz]); // por debajo
+        along(t, .66, yb + 1.78 * EP, .78, .05, .02, IRON);                                // pasamanos
+        along(t, .66, yb + 1.0 * EP, .78, .04, .015, IRON);                                // barra baja
+        for (const k of [-.74, -.37, 0, .37, .74]) along(t + k / L, .66, yb + .9 * EP, .014, .9 * EP, .014, IRON); // barrotes
+        for (const k of [-.76, .76]) across(t + k / L, .34, yb + 1.76 * EP, .34, .04, .015, IRON);           // laterales
       } else if (persOn) {
-        const dn = .25 + h1 * .9;                                                     // persiana medio bajada
-        along(t, .045, yb + 2.48 - dn, .47, dn, .03, pers);
-        along(t, .07, yb + 2.48, .52, .22, .07, CAJ);                                 // cajón
+        const dn = (.25 + h1 * .9) * EP;                                                     // persiana medio bajada
+        along(t, .045, yb + 2.48 * EP - dn, .47, dn, .03, pers);
+        along(t, .07, yb + 2.48 * EP, .52, .22, .07, CAJ);                                 // cajón
       }
-      if (h1 > .93 && b.fl >= 2) across(t + .95 / L, .2, yb + 1.25, .17, .5, .38, AC); // aire acondicionado
+      if (h1 > .93 && b.fl >= 2) across(t + .95 / L, .2, yb + 1.25 * EP, .17, .5, .38, AC); // aire acondicionado
     }
     // planta baja: reja 3D en la ventana pintada
     const nG = Math.floor(ug);
     for (let i = 0; i < nG; i++) {
       const t = (i + .73) / ug; if (t * L < .8 || (1 - t) * L < .8) continue;
-      along(t, .1, ground + .88, .64, .07, .13, SILL);
-      for (const k of [-.5, -.25, 0, .25, .5]) along(t + k / L, .09, ground + .93, .012, 1.42, .012, IRON);
-      along(t, .09, ground + 1.3, .55, .03, .012, IRON); along(t, .09, ground + 1.98, .55, .03, .012, IRON);
+      along(t, .1, ground + .88 * EP, .64, .07, .13, SILL);
+      for (const k of [-.5, -.25, 0, .25, .5]) along(t + k / L, .09, ground + .93 * EP, .012, 1.42 * EP, .012, IRON);
+      along(t, .09, ground + 1.3 * EP, .55, .03, .012, IRON); along(t, .09, ground + 1.98 * EP, .55, .03, .012, IRON);
     }
   }
   KITQ.length = 0; window.__kitWin = nW;
@@ -1115,17 +1116,17 @@ function urbanGround() {
 function bldGeom(b, B) {
   const { x, z, hw, hd, c, s } = b;
   const [mn, mx] = footMinMax(x, z, hw, hd, c, s);
-  const y0 = mn - 1.2, ground = mx, h = b.fl * 3.1 + .3, top = ground + h;
+  const y0 = mn - 1.2, ground = mx, h = b.fl * ALT_PL + .35, top = ground + h;
   b.top = top; b.base = mn;
   const P = (lx, y, lz) => [x + lx * c - lz * s, y, z + lx * s + lz * c];
   const ref = [x, ground + h / 2, z];
   const W = B.wall[b.type], tcol = b.tint ? tint(b.tint, rr(.97, 1.03)) : tint(WHITE, rr(.9, 1.02));
   const wall = (ax, az, bx, bz) => {
     const L = Math.hypot(bx - ax, bz - az), uu = Math.max(1, Math.round(L / 3.2)), ug = Math.max(.5, Math.round(L / 6.4 * 2) / 2);
-    const gTop = ground + 3.1, v0 = (y0 - ground) / 3.1, shop = L > 4.5 ? shopWall(b, P(ax, 0, az), P(bx, 0, bz)) : 0;
+    const gTop = ground + ALT_PL, v0 = (y0 - ground) / ALT_PL, shop = L > 4.5 ? shopWall(b, P(ax, 0, az), P(bx, 0, bz)) : 0;
     if (shop) { const n = Math.max(1, Math.round(L / 6.4)), k = Math.floor(shopHash(b.x + ax, b.z + az) * SHOPN) / SHOPN, ua = shop > 0 ? k : k + n / SHOPN, ub = shop > 0 ? k + n / SHOPN : k; B.shop.face([P(ax, ground, az), P(bx, ground, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[ua, 0], [ub, 0], [ub, 1], [ua, 1]], ref); if (ground - y0 > .02) B.det.face([P(ax, y0, az), P(bx, y0, bz), P(bx, ground, bz), P(ax, ground, az)], SHOP_ZOC, null, ref); }
     else W.gr.face([P(ax, y0, az), P(bx, y0, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[0, v0], [ug, v0], [ug, 1], [0, 1]], ref);
-    if (top > gTop + .05) W.up.face([P(ax, gTop, az), P(bx, gTop, bz), P(bx, top, bz), P(ax, top, az)], tcol, [[0, 0], [uu, 0], [uu, (top - gTop) / 3.1], [0, (top - gTop) / 3.1]], ref);
+    if (top > gTop + .05) W.up.face([P(ax, gTop, az), P(bx, gTop, bz), P(bx, top, bz), P(ax, top, az)], tcol, [[0, 0], [uu, 0], [uu, (top - gTop) / ALT_PL], [0, (top - gTop) / ALT_PL]], ref);
     KITQ.push([b, B, P(ax, 0, az), P(bx, 0, bz), ground, gTop, top, uu, shop ? 0 : ug, y0]);
   };
   if (b.real) {
@@ -1169,7 +1170,7 @@ function bldGeom(b, B) {
     const nb = Math.max(1, Math.round(2 * hw / 3.2));
     for (let f = 1; f < b.fl; f++) for (let i = 0; i < nb; i++) {
       if (R() < .4) continue;
-      const lx = -hw + (i + .5) * (2 * hw / nb), yb = ground + f * 3.1 + .02;
+      const lx = -hw + (i + .5) * (2 * hw / nb), yb = ground + f * ALT_PL + .02;
       const [px, , pz] = P(lx, 0, lz);
       B.det.box(px, yb, pz, .7, .1, .45, c, s, slab);
       const [rx, , rz] = P(lx, 0, lz + b.front * .43); B.det.box(rx, yb + .1, rz, .7, .9, .025, c, s, iron);
@@ -1445,7 +1446,7 @@ function edgePos(car) {
 }
 function chooseNext(car) {
   const s = car.seg, endN = nodes[car.fromA ? s.nb : s.na];
-  const opts = endN.de.filter(e => e !== s); const e = opts.length ? pickM(opts) : s;
+  const opts = endN.de.filter(e => e !== s && !/mansión/.test(e.name)); const e = opts.length ? pickM(opts) : s;
   return { s: e, fromA: e.na === endN.id };
 }
 // distancia a lo que hay delante del coche (menos de 16 m y en su carril), o `gap` si no estorba
@@ -1486,7 +1487,7 @@ function snapToRoad(car) {
 function spawnPoint(dmin, dmax, needDrive = true) {
   for (let k = 0; k < 40; k++) {
     const a = Math.random() * 6.283, d = mr(dmin, dmax), x = player.x + Math.cos(a) * d, z = player.z + Math.sin(a) * d;
-    const r = nearSeg(x, z, 40, s => !needDrive || s.drive); if (r) return r;
+    const r = nearSeg(x, z, 40, s => !needDrive || s.drive); if (r && !/mansión/.test(r.s.name)) return r;
   }
   return null;
 }
@@ -3372,7 +3373,7 @@ function update(dt) {
     (window.__next?.conduce || carPhys)(pc, frozen ? 0 : inp.y, frozen ? 0 : -inp.x, inp.hand || frozen, dt);
     if (!pc.aire && hgt(pc.x, pc.z) < LAKE.y - .6 && (!COM || COM.enLago?.(pc.x, pc.z))) { pc.x = ox0; pc.z = oz0; pc.vx *= -.2; pc.vz *= -.2; }
     const hit = pc.aire ? 0 : collideCar(pc);
-    if (hit > 7) { pc.hp -= (hit - 7) * 2.2; sfxHit(); camShake = Math.min(1, hit / 25); }
+    if (hit > (window.__next ? 4 : 7)) { if (window.__next) { pc.hp -= Math.max(0, hit - 9) * (pc.blin ? .4 : .85); if (!window.__next.golpe?.(hit)) sfxHit(); } else { pc.hp -= (hit - 7) * 2.2; sfxHit(); } camShake = Math.min(1, hit / 25); }
     player.x = pc.x; player.z = pc.z; player.y = pc.aire ? pc.y : hgt(pc.x, pc.z);
   } else if (!frozen) {
     // movimiento relativo a la cámara (arriba = hacia donde mira la cámara)
@@ -3434,7 +3435,7 @@ function update(dt) {
       const nx = dx / d, nz = dz / d, pen = 2.05 - d, rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
       if (rv < -2.5) {
         for (const c of [a, b]) if (c.mode === 'road') { c.mode = 'free'; c.idle = 0; }
-        if (a === pc || b === pc) { const o = a === pc ? b : a; sfxHit(); pc.hp -= Math.max(0, -rv - 6) * 1.5; if (o.police && S.wanted < 2) crime(1, 1); gangAdd(Math.min(2, -rv / 12)); if (!o.police && Math.random() < .2) honk(o); camShake = Math.min(1, -rv / 20); }
+        if (a === pc || b === pc) { const o = a === pc ? b : a; if (!window.__next?.golpe?.(-rv)) sfxHit(); pc.hp -= Math.max(0, -rv - (window.__next ? 9 : 6)) * (window.__next ? .55 : 1.5); if (o.police && S.wanted < 2) crime(1, 1); gangAdd(Math.min(2, -rv / 12)); if (!o.police && Math.random() < .2) honk(o); camShake = Math.min(1, -rv / 20); }
       }
       const ka = a.mode === 'road' ? 0 : b.mode === 'road' ? 1 : .5, kb = 1 - ka;
       a.x -= nx * pen * ka; a.z -= nz * pen * ka; b.x += nx * pen * kb; b.z += nz * pen * kb;
@@ -3514,7 +3515,7 @@ function updHUDslow() {
 function updCamera(dt) {
   if (cine) return updCine(dt);
   const pc = player.car, now = performance.now();
-  const py = pc && !pc.aire && !pc.tren ? hgt(player.x, player.z) : player.y, ty = py + (pc ? pc.tren ? pc.dentro ? 4.2 : 5.2 : 1.5 : 1.55);
+  const py = pc && !pc.aire && !pc.tren ? hgt(player.x, player.z) : player.y, ty = py + (pc ? pc.tren ? pc.dentro ? 4.2 : 5.2 : window.__next && !pc.aire && !pc.agua && !pc.isTruck ? 1.25 : 1.5 : 1.55);
   // objetivo suavizado; si el jugador salta lejos (puertas, teletransportes), la cámara corta en seco
   if (camS.tx === undefined || Math.hypot(player.x - camS.tx, player.z - camS.tz) > 25 || Math.abs(ty - camS.ty) > 12) { camS.tx = player.x; camS.tz = player.z; camS.ty = ty; camS.cut = true; if (pc) camS.yaw = pc.yaw; camS.dist = 3; }
   const kt = 1 - Math.exp(-(pc ? 16 : 22) * dt);
@@ -3530,11 +3531,11 @@ function updCamera(dt) {
     if (idle > idl0 && (spd > 2.5 || camS.revT > 1.6)) {
       const ramp = clamp((idle - idl0) / 600, 0, 1), rate = (window.__next ? 2 + clamp(spd / 16, 0, 1) * 2.6 : 1.2 + clamp(spd / 18, 0, 1) * 1.8) * ramp;
       camS.yaw += wrapA(baseYaw - camS.yaw) * (1 - Math.exp(-rate * dt));
-      camS.pitch = lerp(camS.pitch, .24, 1 - Math.exp(-1.4 * ramp * dt));
+      camS.pitch = lerp(camS.pitch, window.__next ? .19 : .24, 1 - Math.exp(-1.4 * ramp * dt));
     }
   }
   camS.spdK = lerp(camS.spdK || 0, clamp(spd / 30, 0, 1), 1 - Math.exp(-1.5 * dt));
-  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua ? 11 : pc.bike ? 5.2 : 8) + camS.spdK * 2.5 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
+  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua ? 11 : pc.bike ? (window.__next ? 4.4 : 5.2) : window.__next ? (fovA < 1 ? 7.4 : 6.1) : 8) + camS.spdK * (window.__next ? 1.5 : 2.5) : window.__next ? 3.9 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
   if (S.cam === 2 && !S.inside) { dist = 38; pitch = 1.15; }
   if (S.inside) { pitch = .58; dist = 5.2; }
   const tun = pc && pc.dentro; if (tun) { pitch = -.03; dist = 13; }
@@ -5896,10 +5897,10 @@ function uiSnd(n) { const map = { hurt: 'punch' }; if (!sndPlay(map[n] || n, n =
 let sfxHitOld = sfxHit, hornCd2 = 0;
 function playerHorn() { if (!sndPlay('horn', .7)) { beep(392, .4, 'square', .15); beep(494, .4, 'square', .12); } }
 function hookSounds() {
-  const oShot = sfxShot; sfxShot = () => { if (!sndPlay('shot', .9, mr(.94, 1.06))) oShot(); };
+  const oShot = sfxShot; sfxShot = (k, x, z) => { if (window.__next?.sonido?.disparo?.(k, x, z)) return; if (!sndPlay('shot', .9, mr(.94, 1.06))) oShot(); };
   let crashCd = 0; sfxHit = () => { if (player.car) { const t = performance.now(); if (t - crashCd < 700) return; crashCd = t; sndPlay('crash', .1, mr(.55, .65)); return; } if (!sndPlay('punch', .9, mr(.9, 1.1))) sfxHitOld(); };
   const oHonk = honk; honk = (car, v = .6) => { if (!SND.ok) return oHonk(car, v); const t = performance.now(); if (t < hornCd2) return; hornCd2 = t + 6000; sndAt('horn', car.x, car.z, .5 * v, 60, mr(.92, 1.08)); };
-  const oExp = explodeCar; explodeCar = c => { sndAt('explosion', c.x, c.z, 1, 400); camShake = Math.max(camShake, .6); return oExp(c); };
+  const oExp = explodeCar; explodeCar = c => { if (!window.__next?.sonido?.disparo?.('explosion', c.x, c.z)) sndAt('explosion', c.x, c.z, 1, 400); camShake = Math.max(camShake, .6); return oExp(c); };
   const oEnter = enterRoom; enterRoom = id => { oEnter(id); if (S.inside === id) { if (SND.ok) sndPlay('door', .7); if (id === 'gorito') startMusic(); } };
   const oExit = exitRoom; exitRoom = s => { const was = S.inside; oExit(s); if (was && !S.inside && SND.ok) sndPlay('door', .6); };
   // música de bar con canciones de verdad
@@ -5988,7 +5989,7 @@ if (!S.drive) S.drive = 'pedales';
 const ped = { gas: 0, brk: 0 }, tilt = { ok: false, raw: 0, c: 0, v: 0 };
 function steerCurve(x) { const a = Math.abs(x); if (window.__next) return a < .05 ? 0 : Math.sign(x) * Math.min(1, Math.pow((a - .05) / .85, 1.15)); if (a < .1) return 0; return Math.sign(x) * Math.min(1, Math.pow((a - .1) / .9, 1.35)); }
 let fovA = innerWidth / innerHeight; addEventListener('resize', () => { fovA = innerWidth / innerHeight; }); // leerlo en cada fotograma obligaba a recalcular la página
-function baseFov() { const a = window.__next ? fovA : innerWidth / innerHeight; return a >= 1 ? 60 : Math.min(100, 2 * Math.atan(Math.tan(30 * Math.PI / 180) / a) * 180 / Math.PI); }
+function baseFov() { const a = window.__next ? fovA : innerWidth / innerHeight; const ab = window.__next ? 50 : 60; return a >= 1 ? ab : Math.min(window.__next ? 84 : 100, 2 * Math.atan(Math.tan(ab / 2 * Math.PI / 180) / a) * 180 / Math.PI); } // un gran angular encoge las casas y exagera la velocidad
 function touchX() {
   const pc = player.car;
   if (pc && TOUCH) {
@@ -6867,7 +6868,7 @@ function damageCar(c, n) {
 }
 function shoot() {
   const W = WEAP[S.eq] || WEAP.pistola, need = W.ammo || 1;
-  if (S.ammo < need) { hint('Sin balas', 1.2); return; }
+  if (S.ammo < need) { hint('Sin balas', 1.2); player.punchCd = .3; window.__next?.sonido?.arma?.('seco', .5); return; }
   S.ammo -= need; updWeapHUD(); player.punchCd = W.cd || .28; player.punchT = .2;
   const yaw = camS.yaw; player.yaw = yaw; const range = W.range || 40, cone = W.cone || .25, n = W.pellets || 1;
   const targets = [];
@@ -6885,7 +6886,7 @@ function shoot() {
     const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(player.x + Math.sin(yaw) * .5, y0, player.z + Math.cos(yaw) * .5), new THREE.Vector3(ex, tgt ? (tgt.o.y0 ?? groundAt(ex, ez, 1e9)) + 1.2 : y0, ez)]);
     const ln = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfff2a0 })); scene.add(ln); tracers.push({ o: ln, t: .07 });
   }
-  sfxShot(); camShake = Math.max(camShake, n > 1 ? .45 : .25);
+  sfxShot(S.eq); if (window.__next?.arsenal?.fuego) { const h0 = hits[0], q0 = !carFirst && h0; window.__next.arsenal.fuego(S.eq, q0 ? { x: h0.o.x, y: (h0.o.y0 ?? groundAt(h0.o.x, h0.o.z, 1e9)) + 1.2, z: h0.o.z, que: 'p' } : carFirst ? { x: player.x + Math.sin(yaw) * car.d, y: y0 - .4, z: player.z + Math.cos(yaw) * car.d, que: 'c' } : null); } else camShake = Math.max(camShake, n > 1 ? .45 : .25);
   if (carFirst) { damageCar(car.c, (W.dmg || 60) * (n > 1 ? 1.6 : .45)); if (!S.inside) crime(1); return; }
   for (const h of (n > 1 ? hits : hits.slice(0, 1))) {
     const o = h.o, dmg = (W.dmg || 60) * (n > 1 ? Math.max(1, Math.round(n * (1 - h.d / range))) : 1);
@@ -14613,5 +14614,5 @@ if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) 
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: () => sfxShot(), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: (k, x, z) => sfxShot(k, x, z), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

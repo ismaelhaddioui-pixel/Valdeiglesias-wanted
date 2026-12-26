@@ -65,7 +65,7 @@ if (nxOn) {
   vec4 hu[NH]; float cl[NH]; ${h.lista.map((l, i) => `hu[${i}] = vec4(${l.slice(0, 4).map(f).join(', ')}); cl[${i}] = ${l[4]}.;`).join(' ')}
   for (int i = 0; i < NH; i++) { vec4 R = hu[i]; if (SOLOBAJO && id.y != 0.) break; if (t.x > R.x - ${f(h.borde[0])} && t.x < R.z + ${f(h.borde[0])} && t.y > R.y - ${f(h.borde[1])} && t.y < R.w + ${f(h.borde[1])}) pared = false;
     if (t.x < R.x || t.x > R.z || t.y < R.y || t.y > R.w) continue;
-    vec2 esq = vec2(mW, 3.1), ce = (R.xy + R.zw) * .5, hs = (R.zw - R.xy) * .5 * esq, p = (t - ce) * esq; float D = cl[i] > .5 ? .2 : .17; vec2 q = p + d.xy / d.z * D;
+    vec2 esq = vec2(mW, 3.45), ce = (R.xy + R.zw) * .5, hs = (R.zw - R.xy) * .5 * esq, p = (t - ce) * esq; float D = cl[i] > .5 ? .2 : .17; vec2 q = p + d.xy / d.z * D;
     if (cerca > 0.) {
       if (abs(q.x) > hs.x || abs(q.y) > hs.y) { // se ve el canto del muro
         vec2 k = (sign(d.xy) * hs - p) / (d.xy + vec2(1e-5)); k = mix(k, vec2(1e3), lessThan(k, vec2(0.))); bool lado = k.x < k.y; nxW = lado ? -sign(d.x) * s * X : vec3(0., -sign(d.y), 0.); float hondo = min(k.x, k.y) * d.z / D;
