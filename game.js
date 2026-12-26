@@ -580,8 +580,9 @@ function textSprite(txt, size = 1, fg = '#fff', bg = 'rgba(0,0,0,.55)') {
   g.font = `700 ${fs}px "Barlow Condensed", Arial Narrow, sans-serif`;
   const w = Math.ceil(g.measureText(txt).width) + 30; c.width = w; c.height = fs + 22;
   g.font = `700 ${fs}px "Barlow Condensed", Arial Narrow, sans-serif`;
-  g.fillStyle = bg; g.fillRect(0, 0, w, c.height);
-  g.fillStyle = fg; g.textBaseline = 'middle'; g.fillText(txt, 15, c.height / 2 + 2);
+  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, c.height); }
+  g.textBaseline = 'middle'; if (!bg) { g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#000'; g.strokeText(txt, 15, c.height / 2 + 2); } // sin caja: letra blanca con filo
+  g.fillStyle = fg; g.fillText(txt, 15, c.height / 2 + 2);
   const t = new THREE.CanvasTexture(c);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, fog: false }));
   s.scale.set(w / c.height * 2.2 * size, 2.2 * size, 1); return s;
@@ -6612,6 +6613,8 @@ function drawRadar() {
   const px = (player.x - bounds.ox) * MS, pz = (player.z - bounds.oz) * MS;
   if (mapImg) { const sx = Math.max(0, px - R), sy = Math.max(0, pz - R), sw = Math.min(mapImg.width - sx, 2 * R), sh = Math.min(mapImg.height - sy, 2 * R); if (sw > 0 && sh > 0) rg.drawImage(mapImg, sx, sy, sw, sh, sx - px, sy - pz, sw, sh); }
   const B = (x, z, c, r = 5) => { const X = (x - bounds.ox) * MS - px, Z = (z - bounds.oz) * MS - pz; if (Math.abs(X) > R || Math.abs(Z) > R) return; rg.fillStyle = c; rg.beginPath(); rg.arc(X, Z, r, 0, 7); rg.fill(); rg.strokeStyle = '#000'; rg.lineWidth = 1; rg.stroke(); };
+  const solos = window.__next?.batalla?.on; // en «Último en pie» el radar solo enseña lo de la partida
+  if (!solos) {
   strokeRoute(rg, (x, z) => [(x - bounds.ox) * MS - px, (z - bounds.oz) * MS - pz], (TOUCH ? 11 : 7) / sc);
   if (!S.mission) for (const id in markers) B(markers[id].x, markers[id].z, '#ffd23f', 6);
   const t = gpsGoal(); if (t) { // si el destino cae fuera, se queda pegado al borde en su dirección
@@ -6627,6 +6630,7 @@ function drawRadar() {
   for (const c of cars) if (c.police) B(c.x, c.z, (performance.now() / 250 | 0) % 2 ? '#2b6bff' : '#ff3030', 5);
   for (const b of brawlers) if (b.st !== 'down') B(b.x, b.z, '#ff3030', 3);
   for (const p of window.__next?.guia?.radar ?? []) B(p.x, p.z, p.c, p.r);
+  }
   for (const p of window.__next?.gestos?.radar ?? []) B(p.x, p.z, p.c, p.r);
   window.__next?.batalla?.radar(rg, (x, z) => [(x - bounds.ox) * MS - px, (z - bounds.oz) * MS - pz], sc);
   for (const p of window.__next?.salas?.puntos ?? []) B(p.x, p.z, '#35d0ff', 6); // los amigos de tu sala
@@ -9996,7 +10000,7 @@ function onlBody(o) {
   o.look = o.d.l; const [sh, pa, ha, quien] = String(o.d.l || '').split('|'), ok = c => /^#[0-9a-f]{3,8}$/i.test(c || '');
   const old = o.g; o.g = personMesh(ok(sh) ? sh : '#f2f2f2', '#e0ac83', ok(pa) ? pa : '#1e3a5f', ok(ha) ? ha : '#2b1d14', { modelo: 'hombre-sudadera', avatar: window.__next?.personaje?.deLetra(quien) });
   if (old) { o.g.position.copy(old.position); scene.remove(old); }
-  const lb = textSprite(String(o.d.n || '?').slice(0, 20), .38, '#ffe9a8', 'rgba(20,24,48,.7)'); lb.position.y = 2.25; o.g.add(lb);
+  const lb = textSprite(String(o.d.n || '?').slice(0, 20), window.__next ? .2 : .38, window.__next ? '#fff' : '#ffe9a8', window.__next ? '' : 'rgba(20,24,48,.7)'); lb.position.y = 2.25; o.g.add(lb);
 }
 function onlVehMesh(o) {
   o.vc = o.d.v || ''; if (o.car) { scene.remove(o.car); o.car = null; }

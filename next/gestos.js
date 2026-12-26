@@ -16,7 +16,9 @@ export function creaGestos(g, op, { salas }) {
   function posa(m, k) { const [, a, b] = GESTOS[k]; m.userData.accion = { n: a, bucle: !!b, t: 0, v: 1, queda: k === 't', gesto: 1 }; }
   function haz(k) { if (!GESTOS[k] || p.ocupado || g.S.inside && k === 'm') return; const q = k === 'm' ? mira() : p; if (k === 'm') marca('yo', 'Aquí', q.x, q.z); else { if (p.car || !p.g) return; posa(p.g, k); mio = b2(k); } n++; salas.gesto = `${k}.${n}.${Math.round(q.x)}.${Math.round(q.z)}`; }
   const b2 = (k) => GESTOS[k][2] ? 12 : k === 't' ? 5 : 2.4;
-  return { haz, marcas, GESTOS, get radar() { return marcas.map((m) => ({ x: m.x, z: m.z, c: '#35d0ff', r: 7 })); },
+  /** Gesto por fuerza (en el podio), también para los demás. */
+  const obliga = (k) => { posa(p.g, k); mio = 99; n++; salas.gesto = `${k}.${n}.${Math.round(p.x)}.${Math.round(p.z)}`; };
+  return { haz, obliga, marcas, GESTOS, get radar() { return marcas.map((m) => ({ x: m.x, z: m.z, c: '#35d0ff', r: 7 })); },
     antes(dt) {
       if (!(dt > 0)) return; D.body.classList.toggle('nxSala', !!salas.codigo); const yo = p.g?.userData; if (yo?.accion?.gesto && ((mio -= dt) < 0 || Math.hypot(p.vx, p.vz) > 1 || p.car)) yo.accion = null;
       for (let i = marcas.length - 1; i >= 0; i--) { const m = marcas[i], d = Math.hypot(m.x - p.x, m.z - p.z), e = Math.max(1, d / 16); m.s.scale.set(m.s.userData.w0 ??= m.s.scale.x, m.s.userData.h0 ??= m.s.scale.y, 1).multiplyScalar(e); m.s.position.y = 2.6 + e; if ((m.t -= dt) < 0) quita(i); }

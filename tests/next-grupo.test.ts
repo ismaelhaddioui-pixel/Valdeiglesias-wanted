@@ -19,6 +19,21 @@ describe('Juegos, voz, promotora y mapa', async () => {
     for (const k of Object.keys(gr.JUEGOS)) expect(sa.PLANES).toContain(k);
     expect(sa.leeEstado('p|1700000000000|1200|101')).toMatchObject({ k: 'p' });
   });
+  it('la batalla: la niebla es igual para todos, solo encoge y acaba cerrada', async () => {
+    const b = await m('batalla'); let r = 1e9; for (let t = 0; t < b.DURA; t += 1) { const z = b.zona(t, 777), w = b.zona(t, 777); expect(z).toEqual(w); expect(z.r).toBeLessThanOrEqual(r + 1e-9); r = z.r; expect(Math.hypot(z.tx - z.x, z.tz - z.z) + z.tr).toBeLessThanOrEqual(z.r + 1e-6); }
+    expect(r).toBeLessThan(5); for (let i = 0; i < 24; i++) { const c = b.caja(9, i); expect(b.ARMAS[c.k]).toBeTruthy(); expect(b.caja(9, i)).toEqual(c); }
+  });
+  it('la batalla: lo que viaja cabe en las reglas, vuelve igual y la basura no entra', async () => {
+    const b = await m('batalla'), B = Array.from({ length: 9 }, (_, i) => ({ x: -260.5 - i, z: 340, yaw: 6.1, vida: 100, arma: 'precision', tiros: 35 })), t = b.escribeBots(B); expect(t.length).toBeLessThanOrEqual(300); const V = b.leeBots(t, 9); expect(V[8].x).toBe(-268.5); expect(V[0].arma).toBe('precision');
+    expect(b.leeBots('x', 9)).toBeNull(); for (const q of b.leeBots(Array(9).fill('zzzzzzzzzz.<b>.1').join(','), 9)) { expect(Math.abs(q.x)).toBeLessThanOrEqual(2000); expect(Number.isFinite(q.z)).toBe(true); }
+    const ev = Array.from({ length: 6 }, (_, i) => [990 + i, b.codigo('uid-largo-de-verdad-' + i), 200]), f = b.escribeYo({ vida: 100, esc: 100, cofres: 0xffffff, ev, arma: 'precision', tiros: 77 }); expect(`p|${Date.now()}|99|${f}|99.6`.length).toBeLessThanOrEqual(160); expect(b.leeYo(f)).toMatchObject({ vida: 100, esc: 100, cofres: 0xffffff, ev, arma: 'precision' }); expect(b.leeYo('0')).toBeNull(); expect(b.leeYo('900~-4~~1.a.99999~zz')).toMatchObject({ vida: 100, esc: 0 });
+  });
+  it('la noche de juegos: mismo orden para todos, batalla al final y pasa por la regla del plan', async () => {
+    const n = await m('noche'); for (let s = 0; s < 40; s++) { const o = n.orden(s, 5); expect(o).toHaveLength(5); expect(new Set(o).size).toBe(5); expect(o[4]).toBe('batalla'); for (const k of o) expect(sa.PLANES).toContain(k); }
+    const q = `noche.5.4.${(2e9).toString(36)}`; expect(q.length).toBeLessThanOrEqual(30); expect(n.leeNoche(q)).toEqual({ n: 5, i: 4, sem: 2e9 }); for (const x of ['noche.5.5.a', 'noche.9.0.a', 'todos', null]) expect(n.leeNoche(x)).toBeNull();
+    expect(n.general([{ id: 'b', tot: 5 }, { id: 'a', tot: 5 }, { id: 'c', tot: 9 }]).map((v: any) => v.id)).toEqual(['c', 'a', 'b']);
+    const e = await m('gestos'); expect(e.leeGesto('m.12.-300.44')).toEqual({ k: 'm', n: 12, x: -300, z: 44 }); for (const x of ['z.1.1.1', 'b.1.1', '<b>', undefined]) expect(e.leeGesto(x)).toBeNull();
+  });
   it('la voz: llama uno solo y no se traga señales raras', () => {
     expect(vz.llama('ana', 'luis')).toBe(true); expect(vz.llama('luis', 'ana')).toBe(false);
     const ok = { k: 'offer', a: 'x', b: 'y', d: 'v=0\r\n' }; expect(vz.leeSenal(JSON.stringify(ok))).toMatchObject(ok);
