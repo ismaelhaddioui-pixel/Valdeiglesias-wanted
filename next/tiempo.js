@@ -14,9 +14,14 @@ export const proximo = (azar) => 780 + azar * 720;
 export function creaTiempo(g, op, { prog, incendio, extra }) {
   const S = g.S, p = g.player, polvo = creaPuntos(g, op.directo ? 70 : 170, [.5, .44, .36], 1.9, .5); let on = null, auto = proximo(R()), son = null, embudo = null, cosas = null, luz = 0, foto = 0, vuelan = [], gente = [];
   const fl = document.createElement('div'); fl.style.cssText = 'position:fixed;inset:0;background:#dfe9ff;opacity:0;pointer-events:none;z-index:4'; document.body.append(fl);
+  // el embudo se deshace por los bordes: opaco de frente, nada de canto, y se pierde en la nube
+  const piel = (X, o) => new T.ShaderMaterial({ uniforms: { t: { value: X }, o: { value: o }, l: { value: 1 } }, transparent: true, depthWrite: false, side: 2, vertexShader: 'varying vec2 u;varying vec3 n,v;void main(){u=uv;vec4 q=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-q.xyz;gl_Position=projectionMatrix*q;}', fragmentShader: `uniform sampler2D t;uniform float o,l;varying vec2 u;varying vec3 n,v;void main(){float c=abs(dot(normalize(n),normalize(v)));vec4 q=texture2D(t,vec2(u.x*2.+u.y*1.4,u.y*3.));gl_FragColor=vec4(mix(vec3(.2,.17,.14),vec3(.36,.36,.37),u.y)*(.45+q.r)*l,(.35+.65*q.a)*o*smoothstep(.02,.75,c)*smoothstep(1.,.78,u.y));
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` });
   function malla() {
     const q = document.createElement('canvas'); q.width = 256; q.height = 256; const C = q.getContext('2d'); for (let i = 0; i < 260; i++) { const y = R() * 256, x = R() * 256, w = 40 + R() * 120, v = 90 + R() * 90 | 0; C.fillStyle = `rgba(${v},${v * .93 | 0},${v * .84 | 0},.16)`; for (const s of [0, -256]) { C.beginPath(); C.ellipse(x + s, y, w, 3 + R() * 9, -.16, 0, 7); C.fill(); } } const X = new T.CanvasTexture(q); X.wrapS = X.wrapT = T.RepeatWrapping; X.repeat.set(2, 3); embudo = new T.Group(); embudo.userData.nxP = true;
-    for (const [k, o] of [[1, .95], [1.35, .5]]) { const P = [], K = 22; for (let i = 0; i <= K; i++) { const u = i / K; P.push(new T.Vector2((2.2 + u ** 2.1 * 34 + Math.sin(u * 9) * .8) * k, u * 170)); } const m = new T.Mesh(new T.LatheGeometry(P, op.directo ? 18 : 34), new T.MeshBasicMaterial({ map: X, transparent: true, opacity: o, side: 2, depthWrite: false, color: '#8f887d', fog: true })); m.userData.nxP = true; m.frustumCulled = false; m.renderOrder = 4; embudo.add(m); } g.scene.add(embudo); embudo.visible = false;
+    for (const [k, o] of [[1, .95], [1.35, .5]]) { const P = [], K = 22; for (let i = 0; i <= K; i++) { const u = i / K; P.push(new T.Vector2((2.2 + u ** 2.1 * 34 + Math.sin(u * 9) * .8) * k, u * 170)); } const m = new T.Mesh(new T.LatheGeometry(P, op.directo ? 18 : 34), piel(X, o)); m.userData.nxP = true; m.frustumCulled = false; m.renderOrder = 4; embudo.add(m); } g.scene.add(embudo); embudo.visible = false;
     const m = new Molde(); m.caja(0, 0, 0, 1.1, .05, .7, '#8a5a34').caja(.3, .1, .1, .6, .3, .05, '#c9bba3'); cosas = new T.InstancedMesh(m.hecho(), g.matCar, op.directo ? 16 : 40); cosas.frustumCulled = false; cosas.visible = false; cosas.userData.nxP = true; g.scene.add(cosas);
   }
   function empieza(k, forzado) {

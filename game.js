@@ -576,6 +576,7 @@ function instParcelas(geo, material, items, lado = 400) {
   return { mallas: [...mallas.values()], sitio: sitio.map(({ k, i }) => ({ im: mallas.get(k), i })) };
 }
 function textSprite(txt, size = 1, fg = '#fff', bg = 'rgba(0,0,0,.55)') {
+  if (window.__next && (bg === 'rgba(0,0,0,.6)' || bg === 'rgba(0,0,0,.5)')) bg = ''; // en Next los nombres van con filo, sin caja
   const fs = 44, c = document.createElement('canvas'), g = c.getContext('2d');
   g.font = `700 ${fs}px "Barlow Condensed", Arial Narrow, sans-serif`;
   const w = Math.ceil(g.measureText(txt).width) + 30; c.width = w; c.height = fs + 22;

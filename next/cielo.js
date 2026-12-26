@@ -50,7 +50,7 @@ export function creaCielo(g, op) {
       const lx = g.camera.position.x, lz = g.camera.position.z; u.kLej.value = Math.max(0, Math.hypot(lx, lz) - 1700) / 1000 * 2.6; const on = op.cielo ? 1 : 0; u.kNx.value = on; if (!on) return;
       if (!nubes) { nubes = g.scene.children.filter((o) => o.isSprite && o.renderOrder === -.5); montes = g.scene.children.filter((o) => o.isMesh && o.material.isMeshLambertMaterial && o.material.fog === false && o.material.vertexColors); }
       for (const o of [...nubes, ...(u.kHo.value ? montes : [])]) { vis.set(o, o.visible); o.visible = false; }
-      const S = g.S, niebla = g.scene.fog.far < 400 ? 1 : 0, meta = S.rain ? 1 : niebla ? .9 : .3 + .16 * Math.sin(performance.now() / 97000); u.cubre.value += (meta - u.cubre.value) * (1 - Math.exp(-dt * .35)); u.tie.value += dt;
+      const S = g.S, niebla = g.scene.fog.far < 400 ? 1 : 0, meta = S.rain || window.__next?.tiempo?.on ? 1 : niebla ? .9 : .3 + .16 * Math.sin(performance.now() / 97000); u.cubre.value += (meta - u.cubre.value) * (1 - Math.exp(-dt * .35)); u.tie.value += dt;
       u.solD.value.copy(g.sun.position).sub(g.sun.target.position).normalize(); u.solC.value.copy(g.sun.color).multiplyScalar(1 - noche * .85); u.noche.value = noche; u.bruma.value += ((niebla ? 1 : S.rain ? .45 : 0) - u.bruma.value) * (1 - Math.exp(-dt * .5));
     },
     despues() { for (const [o, v] of vis) o.visible = v; vis.clear(); },

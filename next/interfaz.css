@@ -211,3 +211,5 @@ body.nxh:not(.touch) #radarw{bottom:84px}
 /* la fiesta de la noche, sin recuadro rosa */
 body.nxh #party{background:none!important;border:0!important;text-shadow:var(--filo1)!important;font:600 15px/1.25 "Barlow Condensed",sans-serif;color:#fff}body.nxh #party .pt b,body.nxh #party .pm{color:var(--oro)}body.nxh #party .pb,body.nxh #party .bb{border-radius:0;background:#000a}body.nxh #party .pb i{background:var(--oro)}body.nxh #party .live{background:#c9301f;border-radius:0}
 body:is(.nxBa,.nxPod,.nxJu) #party{display:none!important}
+/* minijuegos de ritmo y puntería: mismo lenguaje que el resto, sin marco rosa */
+body.nxh .mbox{background:linear-gradient(180deg,#0000,#000b 30%);border:0;border-radius:0;text-shadow:var(--filo1)}body.nxh .mt{color:var(--oro);font:italic 400 30px/1 Anton,Impact,sans-serif}body.nxh #miniB{background:#000a;border-radius:0;height:26px}body.nxh #miniZ{background:var(--oro)}body.nxh #miniN{box-shadow:none}
