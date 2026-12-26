@@ -36,7 +36,7 @@ Orden: primero se cierra la tanda A, después la B. Marcar `[x]` solo con la pru
 - [x] Motores: que suenen con cuerpo y más fuerte
 - [x] Mapa: tocar o buscar un sitio («quiero ir al pantano») y que calcule la ruta
 - [x] Saber siempre cuál es la misión pendiente; muchas menos llamadas y avisos
-- [x] Protagonista Ismael Haki, DJ; se empieza en la mansión, dorada y a lo grande
+- [x] Protagonista Ismajaki, DJ; se empieza en la mansión, dorada y a lo grande
 - [x] Garaje con varios cochazos (Subaru, Golf GTR tuneados), catálogo y cambio fácil; tubo de escape
 - [x] Finca: editar y mejorar fácil; piscina con chapuzón y nado
 - [x] Iglesia y castillo: subir, entrar, a escala; contrastar con mapas reales

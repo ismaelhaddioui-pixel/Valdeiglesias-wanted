@@ -6,10 +6,10 @@ import { mejora } from './taller.js';
 const T = window.THREE, D = document, e$ = (n) => Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' }) + ' €', lim = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Con lo que arrancas: el Golf y el Subaru preparados, una berlina ancha y el blindado. */
 export const COCHAZOS = {
-  padel: ['Pádel GTR', { pint: '#b8140f', vin: 1, vcol: '#0f1012', llanta: '#e0b52e', talla: 1, aler: 2, alto: 1, kit: 2, cris: 1, neon: '#ff2d2d', placa: 'HAKI 1', motor: 2, turbo: 2, gomas: 1, frenos: 1, nitro: 1, esc: 3 }],
-  pleya: ['Pléyade STR', { pint: '#13409f', vin: 2, vcol: '#e0b52e', llanta: '#e0b52e', aler: 3, alto: 1, kit: 1, placa: 'HAKI 2', motor: 2, turbo: 2, gomas: 2, frenos: 1, nitro: 1, esc: 2 }],
-  bav3: ['Baviera S3', { pint: '#101114', acab: 'mate', llanta: '#c9a227', talla: 1, aler: 1, alto: 1, kit: 2, cris: 2, neon: '#ffb400', placa: 'HAKI 3', motor: 1, turbo: 1, gomas: 1, esc: 4 }],
-  titan: ['Titán G63 blindado', { pint: '#0c0d0f', llanta: '#c9a227', cris: 2, placa: 'HAKI 4', motor: 2, turbo: 1, gomas: 2, esc: 1 }],
+  padel: ['Pádel GTR', { pint: '#b8140f', vin: 1, vcol: '#0f1012', llanta: '#e0b52e', talla: 1, aler: 2, alto: 1, kit: 2, cris: 1, neon: '#ff2d2d', placa: 'JAKI 1', motor: 2, turbo: 2, gomas: 1, frenos: 1, nitro: 1, esc: 3 }],
+  pleya: ['Pléyade STR', { pint: '#13409f', vin: 2, vcol: '#e0b52e', llanta: '#e0b52e', aler: 3, alto: 1, kit: 1, placa: 'JAKI 2', motor: 2, turbo: 2, gomas: 2, frenos: 1, nitro: 1, esc: 2 }],
+  bav3: ['Baviera S3', { pint: '#101114', acab: 'mate', llanta: '#c9a227', talla: 1, aler: 1, alto: 1, kit: 2, cris: 2, neon: '#ffb400', placa: 'JAKI 3', motor: 1, turbo: 1, gomas: 1, esc: 4 }],
+  titan: ['Titán G63 blindado', { pint: '#0c0d0f', llanta: '#c9a227', cris: 2, placa: 'JAKI 4', motor: 2, turbo: 1, gomas: 2, esc: 1 }],
 };
 /** Nota del salto a la piscina: cuenta la altura y si te has tirado con ganas. */
 export const nota = (caida, carrera) => Math.round(lim(1.5 + caida * .72 + Math.min(3, carrera * .45), 0, 10) * 2) / 2;
@@ -87,7 +87,7 @@ export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, s
   // ---------- arranque ----------
   function arriba() { const p = g.player, [x, z] = W(-9, .2); obrador.levanta(s); Object.assign(p, { x, z, y: s.y + 4.25, vx: 0, vz: 0, vy: 0, yaw: s.yaw }); p.g.position.set(x, p.y, z); g.camS.yaw = s.yaw; g.camS.x = x; g.camS.z = z - 4; g.camS.y = p.y + 2; }
   function presenta() {
-    const y = s.y, q = { x: s.x, z: s.z, y }; g.playCine([g.orbitShot(q, 78, 30, 2.5, 3.3, 5, null, 'San Martín de Valdeiglesias, Madrid. Abajo, el pueblo. Arriba, tú.'), g.orbitShot(q, 46, 10, 3.5, 2.9, 4.6, null, 'La casa, el garaje y la piscina se pagaron pinchando. Lo demás, mejor no preguntar.')], () => { arriba(); g.banner('ISMAEL HAKI', 'DJ. Vecino. Leyenda del pueblo.', 4); setTimeout(() => g.hint('Esta es tu casa: vestidor detrás, garaje fuera y la piscina justo debajo del trampolín', 5), 4200); });
+    const y = s.y, q = { x: s.x, z: s.z, y }; g.playCine([g.orbitShot(q, 78, 30, 2.5, 3.3, 5, null, 'San Martín de Valdeiglesias, Madrid. Abajo, el pueblo. Arriba, tú.'), g.orbitShot(q, 46, 10, 3.5, 2.9, 4.6, null, 'La casa, el garaje y la piscina se pagaron pinchando. Lo demás, mejor no preguntar.')], () => { arriba(); g.banner('ISMAJAKI', 'DJ. Vecino. Leyenda del pueblo.', 4); setTimeout(() => g.hint('Esta es tu casa: vestidor detrás, garaje fuera y la piscina justo debajo del trampolín', 5), 4200); });
   }
   Object.defineProperties(M, { nadando: { get: () => dentro }, abierto: { get: () => M.on || C.classList.contains('on') } });
   return Object.assign(M, {

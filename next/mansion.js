@@ -1,4 +1,4 @@
-// La mansión de Haki: recinto amurallado con casa de dos plantas y azotea, porche de arcos, fachada quebrada, rotonda con cúpula,
+// La mansión de Ismajaki: recinto amurallado con casa de dos plantas y azotea, porche de arcos, fachada quebrada, rotonda con cúpula,
 // piscina fuera y dentro, dos trampolines, garaje de seis plazas y jardín.
 // El estilo y las reformas se guardan con la partida (S.nx.casa) y se vuelven a dibujar al momento.
 const NEG = '#22262b', TAU = Math.PI * 2;
