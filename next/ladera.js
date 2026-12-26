@@ -51,6 +51,8 @@ export function creaLadera(g, op, { comarca, obrador: O, aereo, prog, mandos: H 
     if (!puede()) return; malla(); g.setWanted?.(0); const y0 = g.hgt(SX, SZ) + SUBE; L = { x: SX, y: y0, z: SZ, x0: SX, z0: SZ, v: 24, gam: -.9, yaw, al: 0, t: 0, i: 0, aros: 0, ras: 0 }; p.ocupado = true; p.vx = p.vz = 0; g.scene.add(ala); p.g.rotation.order = 'YXZ'; ponAros(); if (S.eq && g.equip) g.equip('puno');
     H.abre({ A: abre }, { A: 'PARACAÍDAS' }, H.tac ? 'Palanca adelante: picar y coger velocidad. Atrás: planear. A los lados: girar.' : 'W picar · S planear · A y D girar · Espacio, paracaídas', 'v'); g.banner('430 METROS', 'El helicóptero de Rulo no espera: ¡salta!', 2.6);
   }
+  /** Con el traje ya puesto, desde donde estés cayendo. */
+  function desde(x, y, z, a, v = 24) { if (L || B) return; malla(); L = { x, y, z, x0: x, z0: z, v: Math.max(18, v), gam: -.9, yaw: a, al: 0, t: 0, i: 99, aros: 0, ras: 0 }; p.ocupado = true; p.vx = p.vz = 0; g.scene.add(ala); p.g.rotation.order = 'YXZ'; H.abre({ A: abre }, { A: 'PARACAÍDAS' }, H.tac ? 'Adelante: picar. Atrás: planear.' : 'W picar · S planear · A y D girar · Espacio, paracaídas', 'v'); }
   function suelta() { g.scene.remove(ala); p.g.rotation.set(0, L.yaw, 0); p.g.rotation.order = 'XYZ'; p.g.userData.accion = null; p.ocupado = false; quitaAros(); H.cierra(); }
   function abre() { if (!L || L.t < .8) return; const m = Math.hypot(L.x - L.x0, L.z - L.z0); suelta(); cae = { m, aros: L.aros, ras: L.ras, x: L.x0, z: L.z0 }; p.x = L.x; p.y = L.y; p.z = L.z; p.vx = Math.sin(L.yaw) * 9; p.vz = Math.cos(L.yaw) * 9; p.vy = -9; L = null; aereo.paracas(); g.uiSnd('success'); }
   function vuela(dt) {
@@ -95,7 +97,7 @@ export function creaLadera(g, op, { comarca, obrador: O, aereo, prog, mandos: H 
   function corta() { if (L) { suelta(); L = null; } if (B) { g.scene.remove(esf); p.g.rotation.set(0, B.yaw, 0); p.ocupado = false; p.g.userData.accion = null; B = null; H.cierra(); } cae = null; }
   return {
     traje() { malla(); return new T.Mesh(ala.geometry, ala.material); }, bola() { mallaBola(); return esf.clone(); },
-    despega, rueda, abre, para, bota, get on() { return !!L || !!B; }, get L() { return L; }, get B() { return B; }, get cae() { return cae; }, dispara: () => !!L || !!B,
+    despega, desde, rueda, abre, para, bota, get on() { return !!L || !!B; }, get L() { return L; }, get B() { return B; }, get cae() { return cae; }, dispara: () => !!L || !!B,
     camara(cam) {
       if (L) { const a = L.yaw, d = 5.6, c = Math.cos(L.gam * .8); cam.position.set(L.x - Math.sin(a) * d * c, L.y + 1.9 - Math.sin(L.gam * .8) * d, L.z - Math.cos(a) * d * c); cam.lookAt(L.x + Math.sin(a) * 9 * c, L.y + Math.sin(L.gam) * 7 + .6, L.z + Math.cos(a) * 9 * c); cam.rotateZ(-L.al * .28); cam.fov = 58 + lim((L.v - 24) * .7, 0, 24); }
       else { const v = Math.hypot(B.vx, B.vz), d = 7.2 + lim(v * .08, 0, 2.6), x = B.x - Math.sin(B.yaw) * d, z = B.z - Math.cos(B.yaw) * d; B.cy = B.cy === undefined ? B.y : B.cy + (B.y - B.cy) * .16; cam.position.set(x, Math.max(B.cy + 3.6, g.hgt(x, z) + 1.6), z); cam.lookAt(B.x + Math.sin(B.yaw) * 5, B.cy + .5, B.z + Math.cos(B.yaw) * 5); cam.fov = 60 + lim(v * .6, 0, 16); } cam.updateProjectionMatrix(); cam.updateMatrixWorld();

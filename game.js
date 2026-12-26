@@ -1377,8 +1377,8 @@ function carPhys(car, thr, steer, hand, dt) {
   let f0 = Math.sin(car.yaw), f1 = Math.cos(car.yaw), r0 = -f1, r1 = f0;
   let fw = car.vx * f0 + car.vz * f1, lat = car.vx * r0 + car.vz * r1;
   if (car.hp <= 0) thr = Math.min(thr, 0) * .3;
-  if (thr > 0) { if (fw < -0.5) fw += thr * 20 * dt; else fw += thr * car.acc * (1 - Math.max(0, fw) / car.max) * dt; }
-  else if (thr < 0) { if (fw > 0.5) fw += thr * 22 * dt; else fw = Math.max(fw + thr * 6 * dt, -8); }
+  if (thr > 0) { if (fw < -0.5) fw += thr * 20 * dt; else fw += thr * (window.__next ? Math.min(car.acc, 2.6 + car.acc * .24) : car.acc) * (1 - Math.max(0, fw) / car.max) * dt; }
+  else if (thr < 0) { if (fw > 0.5) fw += thr * (window.__next ? 14 : 22) * dt; else fw = Math.max(fw + thr * 6 * dt, -8); }
   fw -= (car.slope || 0) * 9.8 * .7 * dt;               // cuestas
   fw *= Math.exp(-(0.05 + (thr === 0 ? 0.28 : 0)) * dt);
   if (hand) fw *= Math.exp(-1.3 * dt);
