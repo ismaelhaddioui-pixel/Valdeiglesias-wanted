@@ -147,7 +147,7 @@ export function creaImagen(g, op, luces) {
       if (op.brillo) for (let i = B.length - 1; i > 0; i--) { M.sube.uniforms.tA.value = B[i].texture; M.sube.uniforms.pa.value.set(1 / B[i].width, 1 / B[i].height); pasa(M.sube, B[i - 1]); }
       const f = M.final.uniforms; f.tA.value = R.com.texture; f.tBri.value = op.brillo ? B[0].texture : neg; f.tOjo.value = ojos[0].texture; f.ant.value.copy(antVP); f.yo.value.set(g.player.x, C.suelo.value + 1, g.player.z); if (g.player.car) f.yo.value.y += .2;
       if (cam.position.distanceTo(antPos) > 6) hayAnt = false; antPos.copy(cam.position);
-      f.kMov.value = op.movimiento && hayAnt && dt > 0 ? Math.min(1, .011 / Math.max(dt, .004)) : 0; f.kBri.value = .022 + .012 * noche; f.kExp.value = op.exposicion ? 1 : 0; f.kCine.value = op.cine ? 1 : 0; f.corte.value = op.corte;
+      f.kMov.value = op.movimiento && hayAnt && dt > 0 ? Math.min(1, .011 / Math.max(dt, .004)) : 0; f.kBri.value = .022 + .02 * noche; f.kExp.value = op.exposicion ? 1 : 0; f.kCine.value = op.cine ? 1 : 0; f.corte.value = op.corte;
       pasa(L ? M.ligero : M.final, null); antVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); hayAnt = true; r.autoClear = auto;
     },
   };

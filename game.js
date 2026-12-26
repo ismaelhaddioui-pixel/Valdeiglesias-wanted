@@ -1377,7 +1377,7 @@ function carPhys(car, thr, steer, hand, dt) {
   let f0 = Math.sin(car.yaw), f1 = Math.cos(car.yaw), r0 = -f1, r1 = f0;
   let fw = car.vx * f0 + car.vz * f1, lat = car.vx * r0 + car.vz * r1;
   if (car.hp <= 0) thr = Math.min(thr, 0) * .3;
-  if (thr > 0) { if (fw < -0.5) fw += thr * 20 * dt; else fw += thr * (window.__next ? Math.min(car.acc, 2.6 + car.acc * .24) : car.acc) * (1 - Math.max(0, fw) / car.max) * dt; }
+  if (thr > 0) { if (fw < -0.5) fw += thr * 20 * dt; else fw += thr * (window.__next ? Math.min(car.acc, 2.6 + car.acc * .24 + (car.tiron || 0)) : car.acc) * (1 - Math.max(0, fw) / car.max) * dt; }
   else if (thr < 0) { if (fw > 0.5) fw += thr * (window.__next ? 14 : 22) * dt; else fw = Math.max(fw + thr * 6 * dt, -8); }
   fw -= (car.slope || 0) * 9.8 * .7 * dt;               // cuestas
   fw *= Math.exp(-(0.05 + (thr === 0 ? 0.28 : 0)) * dt);
@@ -3413,6 +3413,7 @@ function update(dt) {
     if (c.mode === 'road') updRoadCar(c, dt);
     else if (c.mode === 'chase') {
       const [tx, tz] = chaseTarget30(c, dP, dt); // bloque 30: por las calles si está lejos o no te ve
+      if (window.__next) c.tiron = clamp((dP - 18) / 45, 0, 1) * (S.wanted > 2 ? 4.2 : 2.8); // si se queda atrás aprieta; pegada a ti corre como tú
       const want = Math.atan2(tx - c.x, tz - c.z), diff = wrapA(want - c.yaw);
       let thr = dP < 9 ? (Math.hypot(c.vx, c.vz) > 3 ? -1 : 0) : 1, st = clamp(diff * 2.2, -1, 1);
       if (Math.abs(diff) > 2.2 && dP > 9) thr = .6;
@@ -4192,6 +4193,7 @@ const CARSHOP = [
   { id: 'lifted', n: 'Lifted 85', price: 14000, color: '#a33b1f', v: 'civil', nx: 'lifted', acc: 14, max: 40, soloNx: 1 },
   { id: 'padel', n: 'Pádel GTR', price: 13500, color: '#b8140f', v: 'civil', nx: 'padel', acc: 15, max: 47, soloNx: 1 },
   { id: 'pleya', n: 'Pléyade STR', price: 22500, color: '#13409f', v: 'civil', nx: 'pleya', acc: 17.5, max: 50, soloNx: 1 },
+  { id: 'zaeta', n: 'Zaeta 3.0 Biturbo', price: 24900, color: '#e8641b', v: 'civil', nx: 'zaeta', acc: 18.4, max: 58, soloNx: 1 },
   { id: 'horiz', n: 'Horizonte R4', price: 39000, color: '#1469d6', v: 'civil', nx: 'horiz', acc: 18.2, max: 57, soloNx: 1 },
   { id: 'titan', n: 'Titán G63 blindado', price: 45000, color: '#0c0d0f', v: 'civil', nx: 'titan', acc: 14, max: 52, soloNx: 1 },
   { id: 'saba', n: 'Saba V12', price: 48000, color: '#ff4a12', v: 'civil', nx: 'saba', acc: 19, max: 61, soloNx: 1 },

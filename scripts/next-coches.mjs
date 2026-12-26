@@ -12,7 +12,7 @@ import sharp from 'sharp';
 
 const DE = process.argv[2], SOLO = process.argv[3], A = 'next/coches/';
 // largo real aproximado en metros de cada tipo de coche
-const LARGO = { ace: 4.0, asti: 3.9, compact: 2.7, conquer: 4.6, furgon: 4.6, kiri10: 4.45, kiri86: 4.35, lasley: 3.1, lct: 5.6, libeccio: 4.05, milano: 3.8, riverside: 4.7, roadster: 3.8, saba: 4.45, sigil: 4.4, urban: 4.3, gourami: 5.3, bav3: 4.75, bav2: 4.72, suvx: 4.9, titan: 4.85, eugene: 4.35, bokaroo: 4.3, lifted: 4.9, exter: 4.55, pleya: 4.46, padel: 4.22, horiz: 4.6 };
+const LARGO = { zaeta: 4.52, ace: 4.0, asti: 3.9, compact: 2.7, conquer: 4.6, furgon: 4.6, kiri10: 4.45, kiri86: 4.35, lasley: 3.1, lct: 5.6, libeccio: 4.05, milano: 3.8, riverside: 4.7, roadster: 3.8, saba: 4.45, sigil: 4.4, urban: 4.3, gourami: 5.3, bav3: 4.75, bav2: 4.72, suvx: 4.9, titan: 4.85, eugene: 4.35, bokaroo: 4.3, lifted: 4.9, exter: 4.55, pleya: 4.46, padel: 4.22, horiz: 4.6 };
 // Los de otros autores no traen piezas con nombre: aquí se dice qué es cada material, hacia dónde mira y si hay que cortarle las puertas.
 const OTROS = {
   gourami: { frente: -1, corta: 1.12, quita: /^(Logo|NumberPlate|Background|Floor)/, m: [[/^Paint/, 'body', 'body'], [/^Glass$/, 'glass', 'window'], [/^LightGlass|IndicatorLED|^material$/, 'light glass', 'headlight'], [/^Rear/, 'light glass', 'taillight'], [/^(Tire|SilverWheel|BlackWheel)/, 'goma', 'wheel']] },
@@ -24,6 +24,7 @@ const OTROS = {
   titan: { frente: 1, corta: 1.2, paleta: true, donde: (p, c) => { const k = p.nm; return p.n === 'wheel' ? ['goma', 'wheel'] : k === 'c8ec6e2' ? ['glass', 'window'] : k === 'cab3a1d' ? ['light glass', 'taillight'] : k === 'cf5f5f5' && c[2] > 1.6 && Math.abs(c[0]) > .45 ? ['light glass', 'headlight'] : k === 'c1f1f1f' ? ['body', 'body'] : null; }, m: [] },
   // vienen con las ruedas soldadas a otras piezas: se sacan por su sitio [z, y, radio, x de dentro], ya en metros
   padel: { frente: 1, corta: 1.2, quita: /^(golf_|vw_|edge_|material$)/, ruedas: [1.21, -1.364, .335, .6], medio: 8200, vuelve: true, donde: (p, c) => p.nm !== 'Charcoal' && Math.abs(c[0]) < .13 && c[2] > 1.9 && c[1] > .55 && c[1] < .86 ? ['negro', 'plastico'] /* el emblema, tapado */ : p.nm !== 'Charcoal' && Math.abs(c[0]) < .13 && c[2] < -1.7 && c[1] > .6 && c[1] < 1.02 ? ['body', 'body'] : /^Charcoal$/.test(p.nm) && c[1] > .84 && Math.abs(c[2]) < 1.9 ? ['glass', 'window'] : null, m: [[/^material_5$/, 'body', 'body'], [/^WhiteSmoke/, 'light glass', 'headlight'], [/^Red_Glass/, 'light glass', 'taillight']] },
+  zaeta: { frente: 1, corta: 1.22, medio: 6000, ruedas: [1.219, -1.271, .335, .6], m: [[/^Paint$/, 'body', 'body'], [/^Glass$/, 'glass', 'window'], [/^(Lights|Indicator)$/, 'light glass', 'headlight'], [/^Taillights$/, 'light glass', 'taillight']] },
   horiz: { frente: 1, corta: 1.3, medio: 5200, quita: /^Material\.(008|032|015)$/, ruedas: [1.376, -1.282, .345, .55], empuja: true, m: [[/^Material\.009$/, 'light glass', 'taillight'], [/^Material\.001$/, 'body', 'body'], [/^Material\.006$/, 'glass', 'window'], [/^Material$/, 'light glass', 'headlight'], [/^Material\.01[012]$/, 'goma', 'wheel']] },
 };
 OTROS.bav2 = { ...OTROS.bav3, aletas: .1, encoge: .3 };

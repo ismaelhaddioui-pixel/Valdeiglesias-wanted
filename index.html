@@ -637,7 +637,7 @@ if (!window.THREE || window.__sinJuego) {
       // la barra baja por debajo de lo que tenga encima (misión, minimapa, dinero y estrellas)
       party.style.marginTop = '';
       const a = party.getBoundingClientRect(); let y = a.top;
-      const obs = [mis, $('radarw'), top].filter(e => e && e.innerHTML).map(e => e.getBoundingClientRect()).filter(b => b.height && cross(a, b)).sort((p, q) => p.top - q.top);
+      const obs = [mis, $('nxQue'), $('radarw'), top].filter(e => e && e.innerHTML).map(e => e.getBoundingClientRect()).filter(b => b.height && cross(a, b)).sort((p, q) => p.top - q.top);
       for (const b of obs) if (y < b.bottom && b.top < y + a.height) y = b.bottom + 6;
       if (y !== a.top) party.style.marginTop = Math.round(y - a.top) + 'px';
     }

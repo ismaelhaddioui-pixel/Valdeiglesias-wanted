@@ -53,7 +53,7 @@ export function creaObrador(g, op, comarca) {
   }
   let ma = null; const malla = () => { if (ma) return ma; const q = document.createElement('canvas'); q.width = q.height = 32; const C = q.getContext('2d'); C.strokeStyle = '#fff'; C.lineWidth = 2.4; C.beginPath(); C.moveTo(0, 0); C.lineTo(32, 32); C.moveTo(32, 0); C.lineTo(0, 32); C.stroke(); const X = new T.CanvasTexture(q); X.wrapS = X.wrapT = T.RepeatWrapping; ma = new T.MeshLambertMaterial({ vertexColors: true, map: X, transparent: true, side: 2, depthWrite: false, opacity: .8 }); MIDE.malla = .3; return ma; }; MIDE.malla = .3;
   return {
-    lista, LUZ, focos,
+    lista, LUZ, NEON, HALO, focos,
     /** { id, n, x, z, yaw, r (radio), lejos (hasta dónde se ve), haz(k), cada(s, dt, d) } */
     pon(s) { s.yaw ??= 0; s.r ??= 60; s.lejos ??= 900; lista.push(s); return s; }, busca: (id) => lista.find((s) => s.id === id), levanta(s) { if (!s.hecho) levanta(s); return s; }, repinta(s) { if (s.hecho) levanta(s, true); return s; },
     /** Interior: { id, n, ox, oz, w, d, alto, haz(k), sale } → sala del juego (se entra con g.enterRoom(id)). */
