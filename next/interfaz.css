@@ -206,3 +206,8 @@ body.touch:not(.cine) #banner{bottom:84px!important;max-width:52vw}@media (orien
 @media (orientation:landscape){body.touch:not(.cine) #banner{left:22vw!important;right:32vw!important;max-width:none!important;padding:0!important;text-align:center}}
 @media (orientation:portrait){body.nxh.touch #radioTxt{top:calc(env(safe-area-inset-top) + 236px)!important;bottom:auto!important}body.touch:not(.cine) #banner{bottom:auto!important;top:300px!important}}
 body.nxh #feed{color:#fff!important;background:none!important;border:0!important;box-shadow:none!important;text-shadow:var(--filo1)!important;font-weight:600}body:has(.gta.on) #feed,body:has(#nxGu.on) :is(#feed,#hint),body:has(#dlg.on) :is(#feed,#hint){visibility:hidden}
+/* el rótulo de «siguiente misión» cabe debajo del radar también en PC */
+body.nxh:not(.touch) #radarw{bottom:84px}
+/* la fiesta de la noche, sin recuadro rosa */
+body.nxh #party{background:none!important;border:0!important;text-shadow:var(--filo1)!important;font:600 15px/1.25 "Barlow Condensed",sans-serif;color:#fff}body.nxh #party .pt b,body.nxh #party .pm{color:var(--oro)}body.nxh #party .pb,body.nxh #party .bb{border-radius:0;background:#000a}body.nxh #party .pb i{background:var(--oro)}body.nxh #party .live{background:#c9301f;border-radius:0}
+body:is(.nxBa,.nxPod,.nxJu) #party{display:none!important}

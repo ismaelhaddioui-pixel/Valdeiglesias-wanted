@@ -34,6 +34,10 @@ describe('Juegos, voz, promotora y mapa', async () => {
     expect(n.general([{ id: 'b', tot: 5 }, { id: 'a', tot: 5 }, { id: 'c', tot: 9 }]).map((v: any) => v.id)).toEqual(['c', 'a', 'b']);
     const e = await m('gestos'); expect(e.leeGesto('m.12.-300.44')).toEqual({ k: 'm', n: 12, x: -300, z: 44 }); for (const x of ['z.1.1.1', 'b.1.1', '<b>', undefined]) expect(e.leeGesto(x)).toBeNull();
   });
+  it('los retos del día: uno por cajón, iguales para todos, y la racha se corta al faltar', async () => {
+    const r = await m('retos'); for (let d = 20000; d < 20060; d++) { const L = r.deHoy(d); expect(L.map((q: any) => q.k)).toEqual(r.deHoy(d).map((q: any) => q.k)); L.forEach((q: any, i: number) => expect(r.CAJONES[i].some((c: any) => c[0] === q.k)).toBe(true)); }
+    expect(r.sana({ d: 5, h: [1, 'x', 1e9], racha: 3, ult: 4 }, 5)).toEqual({ d: 5, h: [1, 0, 99], racha: 3, ult: 4 }); expect(r.sana({ d: 5, h: [1, 1, 1], racha: 3, ult: 4 }, 6).racha).toBe(0); expect(r.sana({ d: 5, h: [1, 1, 1], racha: 3, ult: 5 }, 6)).toMatchObject({ racha: 3, h: [0, 0, 0] }); expect(r.sana('x', 1).racha).toBe(0);
+  });
   it('la voz: llama uno solo y no se traga señales raras', () => {
     expect(vz.llama('ana', 'luis')).toBe(true); expect(vz.llama('luis', 'ana')).toBe(false);
     const ok = { k: 'offer', a: 'x', b: 'y', d: 'v=0\r\n' }; expect(vz.leeSenal(JSON.stringify(ok))).toMatchObject(ok);
