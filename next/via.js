@@ -1,0 +1,19 @@
+// El trazado del tren que nunca pasó. Hasta Pelayos sigue la vía real (parque de la Estación, avenida del Ferrocarril, Pelayos,
+// Camino de la Enfermería); desde la presa hasta el Cofio es inventado y bordea la orilla. Sin THREE: lo usan el relieve y el tren.
+const P = [-349, -280, -170, -296, 8, -311, 175, -322, 381, -338, 640, -372, 888, -415, 1000, -392, 1130, -270, 1300, -206, 1700, -200, 2130, -200, 2350, -150, 2800, -150, 3050, -60, 3250, -70, 3500, 0, 3750, 50, 4200, 50, 4500, -35, 4700, -100, 4896, -121, 5168, -137, 5480, -165, 5757, -191, 5920, -225, 6120, -350, 6290, -462, 6470, -492, 6700, -530, 6860, -556, 6972, -571, 7070, -590, 7170, -690, 7275, -830, 7328, -925, 7384, -1015, 7442, -1110, 7482, -1222, 7494, -1370, 7497, -1560, 7520, -1700, 7400, -1810, 7352, -1930, 7375, -2060, 7260, -2350, 7265, -2470, 7345, -2660, 7345, -2810, 7210, -3080, 7290, -3300, 7255, -3440, 7345, -3710, 7200, -3950, 7010, -4230, 6800, -4350, 6650, -4540, 6500, -4700, 6405, -4920, 6540, -5210, 6420, -5430, 6200, -5610, 6160, -5760, 6250, -5950, 6345, -6130];
+export const PASO = 5;
+/** Paradas: metros de vía de la más cercana a cada punto. */
+export const PARADAS = [['estacion', 'San Martín · la Estación', 143, -320], ['pelayos', 'Pelayos de la Presa', 5168, -137], ['muro', 'El Muro', 6972, -571], ['cofio', 'Fin de vía · río Cofio', 6250, -5950]];
+export function creaVia(alt) {
+  const n = P.length / 2, X = [], Z = []; const q = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); let lx = P[0], lz = P[1], de = 0; X.push(lx); Z.push(lz);
+  for (let i = 0; i < n - 1; i++) { const a = Math.max(0, i - 1) * 2, b = i * 2, c = b + 2, d = Math.min(n - 1, i + 2) * 2, L = Math.hypot(P[c] - P[b], P[c + 1] - P[b + 1]), m = Math.ceil(L); for (let k = 1; k <= m; k++) { const t = k / m, x = q(P[a], P[b], P[c], P[d], t), z = q(P[a + 1], P[b + 1], P[c + 1], P[d + 1], t); de += Math.hypot(x - lx, z - lz); lx = x; lz = z; if (de >= PASO) { de -= PASO; X.push(x); Z.push(z); } } }
+  const N = X.length, T = X.map((x, i) => alt(x, Z[i])); let Y = [...T]; const calle = X.map((x) => x < 940);
+  for (let v = 0; v < 3; v++) { const R = 26, A = new Float64Array(N + 1); for (let i = 0; i < N; i++) A[i + 1] = A[i] + Y[i]; Y = Y.map((y, i) => { const r = Math.min(R, i, N - 1 - i), m = (A[i + r + 1] - A[i - r]) / (2 * r + 1), k = Math.min(1, Math.max(0, (X[i] - 940) / 200)); return y + (m - y) * k; }); }
+  const g = PASO * .04; for (let v = 0; v < 6; v++) { for (let i = 1; i < N; i++) if (!calle[i]) Y[i] = Math.min(Y[i - 1] + g, Math.max(Y[i - 1] - g, Y[i])); for (let i = N - 2; i > 0; i--) if (!calle[i]) Y[i] = Math.min(Y[i + 1] + g, Math.max(Y[i + 1] - g, Y[i])); }
+  const tunel = new Uint8Array(N); for (let i = 0; i < N; i++) tunel[i] = !calle[i] && T[i] - Y[i] > 7 ? 1 : 0; // solo cuentan los de más de 50 m; los demás quedan en trinchera
+  for (let i = 0; i < N;) { let j = i; while (j < N && tunel[j] === tunel[i]) j++; if (tunel[i] && j - i < 10) tunel.fill(0, i, j); i = j; }
+  return { x: Float32Array.from(X), z: Float32Array.from(Z), y: Float32Array.from(Y), tunel, n: N, largo: (N - 1) * PASO, calle: calle.lastIndexOf(true) };
+}
+/** Punto de la vía a s metros: { x, y, z, yaw, cab }. */
+export function enVia(V, s, o = {}) { const f = Math.max(0, Math.min(V.n - 1.001, s / PASO)), i = f | 0, t = f - i, a = Math.max(0, i - 1), b = Math.min(V.n - 1, i + 2); o.x = V.x[i] + (V.x[i + 1] - V.x[i]) * t; o.z = V.z[i] + (V.z[i + 1] - V.z[i]) * t; o.y = V.y[i] + (V.y[i + 1] - V.y[i]) * t; o.yaw = Math.atan2(V.x[b] - V.x[a], V.z[b] - V.z[a]); o.cab = Math.atan2(V.y[b] - V.y[a], (b - a) * PASO); o.i = i; return o; }
+export const sDe = (V, x, z) => { let m = 1e18, s = 0; for (let i = 0; i < V.n; i++) { const d = (V.x[i] - x) ** 2 + (V.z[i] - z) ** 2; if (d < m) { m = d; s = i * PASO; } } return { s, d: Math.sqrt(m) }; };

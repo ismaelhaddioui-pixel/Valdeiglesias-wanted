@@ -1,0 +1,5 @@
+<resources>
+    <string name="app">Valdeiglesias Wanted</string>
+    <string name="salir">Pulsa atrás otra vez para salir</string>
+    <string name="viejo">Actualiza «Android System WebView» en la tienda y vuelve a abrir el juego.</string>
+</resources>

@@ -1,0 +1,215 @@
+/* Portada de Next: el mismo diseño de Ismael, pero sin nada encimado y con todo alcanzable en cualquier pantalla. */
+html,body{background:#121019!important}
+#start{overflow:hidden auto!important;justify-content:safe center!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#start *{touch-action:pan-y}
+#start>*{flex:none}
+#start::before{position:fixed!important;background:linear-gradient(90deg,rgba(18,16,25,.97) 0%,rgba(18,16,25,.86) 30%,rgba(18,16,25,.42) 56%,rgba(18,16,25,.04) 100%),linear-gradient(0deg,rgba(18,16,25,.5),transparent 42%),url("portada.webp") center/cover no-repeat!important}
+#start::after{content:none!important}
+#start #attr{position:static!important;margin:22px 0 0;max-width:46ch;font-size:12px;line-height:1.4;color:rgba(255,246,240,.62)!important}
+#start #attr a{color:inherit}
+#start #pname:focus-visible{outline:0!important;background:rgba(255,246,240,.16)!important;border-bottom-color:var(--crema)!important}
+#start #pname::placeholder{color:rgba(255,246,240,.66)}
+#start #go{box-sizing:border-box;touch-action:manipulation}
+#start #nxK{max-width:470px;margin-top:14px;font-size:15px;color:rgba(255,246,240,.82)}
+#nxK summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:700;list-style:none;touch-action:manipulation}
+#nxK summary::-webkit-details-marker{display:none}
+#nxK summary::after{content:"+";font-size:20px;line-height:1}#nxK[open] summary::after{content:"–"}
+#start #nxK #keys{max-height:none!important;overflow:visible!important;margin-top:4px!important;gap:8px 16px}
+/* incrustado en otra página no hay conexión con la nube: no se ofrece lo que no va a funcionar */
+body.marco #accBar{display:none!important}
+
+@media (max-width:720px) and (orientation:portrait){
+  #start{justify-content:safe flex-end!important;padding:max(28px,env(safe-area-inset-top)) 22px max(22px,calc(env(safe-area-inset-bottom) + 14px))!important}
+  #start::before{background:linear-gradient(0deg,rgba(18,16,25,.97) 0%,rgba(18,16,25,.82) 42%,rgba(18,16,25,.08) 82%),url("portada.webp") 60% center/cover no-repeat!important}
+  #start h1{font-size:min(17.4vw,88px)!important;white-space:nowrap}
+  #start p{max-width:36ch!important}
+  #start #pname,#start #go{width:100%!important;max-width:440px;min-width:0}
+  #start #go{min-height:60px!important}
+}
+/* móvil tumbado: título a la izquierda y lo que se toca a la derecha, todo a la vista */
+@media (max-height:520px) and (orientation:landscape){
+  #start:not([style*=none]){display:grid!important}
+  #start{grid-template-columns:minmax(0,1.15fr) minmax(250px,.85fr);grid-auto-rows:min-content;align-content:safe center!important;column-gap:32px;
+    padding:max(14px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))!important}
+  #start::before{background:linear-gradient(90deg,rgba(18,16,25,.9),rgba(18,16,25,.6)),url("portada.webp") center/cover no-repeat!important}
+  #start>*{grid-column:2}
+  #start h1{grid-column:1;grid-row:1/span 4;align-self:end;font-size:min(9.6vw,24vh)!important;white-space:nowrap;margin:0!important}
+  #start>p{grid-column:1;grid-row:5/span 2;font-size:15px!important;margin:12px 0 0!important}
+  #start #pname{width:100%!important;box-sizing:border-box;margin:0 0 6px!important}
+  #start #go{width:100%!important;min-width:0}
+  #start #load{margin-top:8px!important}
+  #start #nxK{margin-top:2px}
+  #start #attr{grid-column:1/-1;margin-top:12px;max-width:none;font-size:11px}
+}
+
+/* ---------- jugando en el móvil ---------- */
+/* el desenfoque de los paneles obliga a recalcular la pantalla entera en cada fotograma: fondo liso y listo */
+body.touch *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.touch #mis:not(:empty){background:linear-gradient(90deg,rgba(20,18,29,.82),rgba(20,18,29,.6) 70%,rgba(20,18,29,0))!important;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:baseline;font-size:14px!important;line-height:1.25;max-width:min(46vw,330px)}
+body.touch #mis>.t,body.touch #mis>.o{grid-column:1/-1}
+body.touch #mis>.t{font-size:11px!important;letter-spacing:.08em!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.touch #mis .tm{font-size:17px!important;line-height:1.2}
+body.cine #radar40,body.menuopen #radar40,body.phoneon #radar40{display:none!important}
+body.touch #radar40{top:calc(70px + env(safe-area-inset-top));bottom:auto!important;font-size:12px!important;white-space:nowrap;background:rgba(20,18,29,.8)!important}
+@media (orientation:portrait){
+  body.touch #mis:not(:empty){max-width:62vw}
+  body.touch #radar40{left:66px!important;transform:none!important;max-width:calc(100vw - 180px);overflow:hidden;text-overflow:ellipsis}
+}
+/* rótulos y avisos por debajo del personaje, sin taparle la cara ni chocar entre ellos */
+body.touch:not(.cine) #banner{top:auto!important;bottom:62px!important;font-size:24px!important;line-height:1.1!important}
+body.touch:not(.cine) #hint{bottom:16px!important;max-width:44vw}
+@media (orientation:portrait){
+  body.touch:not(.cine) #banner{bottom:224px!important;font-size:22px!important}
+  body.touch:not(.cine) #hint{bottom:172px!important;max-width:92vw}
+}
+
+/* taller de personalización: el coche a la vista y las opciones a un lado (abajo si la pantalla es alta) */
+#nxTa{position:fixed;inset:0;z-index:9;display:none;color:var(--crema,#fff6f0);font-family:"Barlow Condensed",sans-serif;touch-action:none;user-select:none}#nxTa.on{display:block}
+body.taller #hud,body.taller #ctl,body.taller #menu{display:none!important}
+#nxTa header{position:absolute;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));pointer-events:none}
+#nxTa h2{margin:0;font:400 clamp(34px,5vw,60px)/.95 Anton,Impact,sans-serif;text-transform:uppercase}#nxTa header p{margin:6px 0 0;font-size:22px;font-weight:600;color:#ffb08a}
+#nxTa .pa{position:absolute;right:0;top:0;bottom:0;width:min(430px,46vw);box-sizing:border-box;display:flex;flex-direction:column;background:#0d0e13eb;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) 16px;touch-action:pan-y}
+#nxTa .b{display:grid;grid-template-columns:92px 1fr 74px;align-items:center;gap:10px;font-size:17px;line-height:1.5}#nxTa .b i{position:relative;height:7px;background:#ffffff1c;border-radius:4px;overflow:hidden}#nxTa .b b,#nxTa .b u{position:absolute;inset:0 auto 0 0;background:#ff5a2b;border-radius:4px;transition:width .25s}#nxTa .b u{background:#fff6f0}#nxTa .b em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+#nxTa nav{display:flex;gap:4px;overflow-x:auto;margin:10px -16px 0;padding:0 16px;scrollbar-width:none;touch-action:pan-x;flex:none}#nxTa button{font:600 17px "Barlow Condensed",sans-serif;color:inherit;background:#ffffff14;border:2px solid transparent;border-radius:8px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+#nxTa nav button{background:none;border-radius:0;border-bottom:3px solid transparent;color:#c9c6cc;flex:none}#nxTa nav button.on{color:#fff;background:none;border-color:transparent transparent #ff5a2b}
+#nxTa .op{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 0;touch-action:pan-y}#nxTa fieldset{border:0;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#nxTa legend{font-size:18px;font-weight:700;padding:0 0 6px}
+#nxTa fieldset>button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.15;min-height:52px;justify-content:center}#nxTa small{font-size:15px;font-weight:500;color:#cbc7cd}#nxTa button.on{border-color:#ff5a2b;background:#ff5a2b2e}
+#nxTa .co{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px}#nxTa .co button,#nxTa .li{min-height:44px;padding:0;border:2px solid #ffffff2e}#nxTa .co button.on{border-color:#fff;box-shadow:0 0 0 2px #0d0e13 inset}#nxTa .co .no{font-size:15px}
+#nxTa .li{border-radius:8px;background:conic-gradient(#f33,#fd3,#3d5,#3cf,#63f,#f3b,#f33);cursor:pointer;overflow:hidden}#nxTa input[type=color]{opacity:0;width:100%;height:44px;cursor:pointer}
+#nxTa input[type=text]{grid-column:1/-1;box-sizing:border-box;width:100%;min-height:48px;border-radius:8px;border:2px solid #ffffff3d;background:#f6f6f2;color:#111;font:700 24px "Barlow Condensed",sans-serif;text-align:center;text-transform:uppercase}
+#nxTa footer{display:flex;align-items:center;gap:10px;flex:none;padding-top:8px}#nxTa .av{flex:1;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}#nxTa .mo{background:#ff5a2b;color:#160703;font-weight:800;font-size:19px;padding:6px 18px}#nxTa :focus-visible{outline:3px solid #7fd4ff;outline-offset:2px}
+@media (orientation:portrait){#nxTa .pa{left:0;top:auto;width:100%;height:56%;padding-top:12px}#nxTa .es{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}#nxTa .b{grid-template-columns:1fr auto;gap:0 6px;font-size:15px}#nxTa .b i{grid-column:1/-1;grid-row:2}#nxTa h2{font-size:38px}}
+@media (max-height:460px) and (orientation:landscape){#nxTa .es{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#nxTa .b{grid-template-columns:1fr auto;gap:0 6px;font-size:15px;line-height:1.3}#nxTa .b i{grid-column:1/-1;grid-row:2;height:5px}#nxTa .pa{width:min(400px,52vw)}#nxTa nav{margin-top:4px}#nxTa footer{padding-top:4px}}
+#bNitro{display:none;background:linear-gradient(0deg,#1468d8 var(--q,100%),#12233d var(--q,100%))}body.incar.nitro #bNitro{display:block}
+@media (prefers-reduced-motion:reduce){#nxTa .b b,#nxTa .b u{transition:none}}
+
+/* peleas: vida y aguante arriba, golpes a mano abajo */
+#nxPe{position:fixed;inset:0;z-index:7;display:none;color:#fff6f0;font-family:"Barlow Condensed",sans-serif;user-select:none;touch-action:none;text-shadow:0 1px 3px #000a}#nxPe.on{display:block}body.cine #nxPe,body.cine #nxCa{display:none}
+body.pelea #hud,body.pelea #ctl,body.pelea #menu{display:none!important}
+#nxPe .v{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:start}#nxPe .v b{font-size:21px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nxPe .el{text-align:right}#nxPe.sin .el{visibility:hidden}
+#nxPe i{display:block;height:14px;background:#0b0c10b0;border-radius:3px;overflow:hidden}#nxPe i.a{height:6px;margin-top:4px;width:70%}#nxPe .el i.a{margin-left:auto}#nxPe u{display:block;height:100%;background:#ff4b2b;transform-origin:0 50%}#nxPe .el u{transform-origin:100% 50%}#nxPe .a u{background:#ffd9a0}
+#nxPe time{font:400 34px/1 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}#nxPe p{position:absolute;left:0;right:0;margin:0;text-align:center}#nxPe .t{top:20%;font:400 clamp(28px,6vw,54px)/1.05 Anton,Impact,sans-serif}#nxPe .q{top:max(84px,calc(env(safe-area-inset-top) + 84px));font-size:24px;font-weight:700}
+#nxPe .q span{display:inline-block;margin:0 4px;padding:3px 12px;border-radius:6px;background:#0b0c10a8;color:#cfcbd2}#nxPe .q .ya{color:#7d7a82;text-decoration:line-through}#nxPe .q .on{background:#ff5a2b;color:#160703;text-shadow:none}
+#nxPe .bo{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,92px);gap:8px}#nxPe button{min-height:60px;border-radius:10px;border:2px solid #ffffff40;background:#15171ec4;color:#fff6f0;font:700 19px "Barlow Condensed",sans-serif;cursor:pointer;touch-action:none}#nxPe button:active{background:#ff5a2b;color:#160703}#nxPe .toca{border-color:#ff5a2b;background:#ff5a2b45}#nxPe .g{background:#20406bd0}#nxPe kbd{display:block;font:500 15px "Barlow Condensed",sans-serif;color:#cfcbd2}
+#nxPe:not(.pies) [data-a=patada],#nxPe:not(.pies) [data-a=circular],#nxPe.sin .g{display:none}#nxPe .fin{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));min-height:44px;padding:0 16px;font-size:17px}
+#nxPe.ojo::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 5px #ff4b2b;pointer-events:none}body.touch #nxPe kbd{display:none}
+@media (orientation:portrait){#nxPe .bo{left:14px;right:14px;bottom:max(70px,calc(env(safe-area-inset-bottom) + 66px));grid-template-columns:repeat(3,1fr)}#nxPe button{min-height:64px}#nxPe .v{gap:10px}#nxPe .v b{font-size:18px}#nxPe time{font-size:26px}}
+/* carreras */
+#nxCa{position:fixed;z-index:6;display:none;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));text-align:center;color:#fff6f0;font-family:"Barlow Condensed",sans-serif;text-shadow:0 2px 5px #000b;pointer-events:none}#nxCa.on{display:block}#nxCa b{display:block;font:400 52px/1 Anton,Impact,sans-serif}#nxCa span{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+body.touch #nxCa{bottom:auto;top:22%}#nxCu{position:fixed;z-index:6;left:0;right:0;top:30%;text-align:center;font:400 clamp(80px,18vw,170px)/1 Anton,Impact,sans-serif;color:#ff5a2b;text-shadow:0 4px 18px #000a;pointer-events:none}
+#nxPe.sin .t{top:34%}
+@media (hover:hover) and (pointer:fine){#nxPe .bo{grid-template-columns:repeat(4,78px)}#nxPe .bo button{min-height:48px;font-size:17px}}
+
+/* ---------- la partida, limpia: iconos translúcidos y datos solo cuando hacen falta (next/hud.js) ---------- */
+body.nxh{--i:none;--so:drop-shadow(0 1px 2px rgba(0,0,0,.75))}
+body.nxh .nxi{font-size:0!important}body.nxh .nxi>*{display:none}
+body.nxh .nxi::before{content:"";display:block;width:46%;height:46%;min-width:22px;min-height:22px;margin:auto;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+body.nxh .cb,body.nxh .pd,body.nxh #dpad button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.13)!important;border:1.5px solid rgba(255,255,255,.42)!important;color:#fff!important;box-shadow:0 0 14px rgba(0,0,0,.22)!important;filter:none!important;text-shadow:0 1px 3px #000c;transition:background .1s,opacity .2s,transform .1s}
+body.nxh .cb:active,body.nxh .cb.on,body.nxh .pd:active,body.nxh .pd.on,body.nxh #dpad button:active{background:rgba(255,255,255,.5)!important;transform:scale(.95)}
+body.nxh .cb.dim{opacity:0;pointer-events:none}
+body.nxh #bAct.rot{font:700 12px/1 "Barlow Condensed",sans-serif!important;flex-direction:column;gap:3px;letter-spacing:.01em}body.nxh #bAct.rot::before{width:20px;height:20px;min-height:20px;flex:none;margin:0}
+body.nxh #bNitro{display:none!important;background:linear-gradient(0deg,rgba(70,160,255,.62) var(--q,100%),rgba(255,255,255,.13) var(--q,100%))!important}body.nxh.incar.nitro #bNitro{display:flex!important}
+body.nxh .pd{border-radius:18px!important;width:74px!important;height:78px!important}body.nxh #bGas{height:112px!important}body.nxh .pd.nxi::before{width:34px;height:34px}
+body.nxh #knob{border:1.5px solid rgba(255,255,255,.4)!important;background:rgba(255,255,255,.08)!important}body.nxh #knob i{background:rgba(255,255,255,.55)!important}
+
+body.nxh #radarw{opacity:.94}
+body.nxh #radar{border:0!important;border-radius:9px!important;box-shadow:0 2px 10px rgba(0,0,0,.4)!important;opacity:.88}
+#nxV{display:flex;gap:4px;margin-top:5px;width:252px}#nxV #hp,#nxV #hun48{box-sizing:border-box;flex:1 1 0;width:auto!important;min-width:0;height:6px!important;margin:0!important;border:0!important;border-radius:3px!important;background:rgba(0,0,0,.5)!important;overflow:hidden}#nxV #hp{flex-grow:1.6}
+#nxV #hp i{background:#7fd08a!important}body.floja #nxV #hp i{background:#ff5b4a!important}
+body.nxh #street,body.nxh #place{opacity:0;transition:opacity .5s}body.ve-calle #street,body.ve-calle #place{opacity:1}
+body.nxh #mis:not(:empty){background:none!important;padding:0!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
+body.nxh #mis .t,body.nxh #mis .st{max-height:40px;overflow:hidden;transition:max-height .4s,opacity .4s;color:#ffd9a0!important}body.nxh:not(.ve-mision) #mis .t,body.nxh:not(.ve-mision) #mis .st{max-height:0;opacity:0;margin:0!important}
+body.nxh #gang,body.nxh #weap,body.nxh:not(.busca) #stars{display:none!important}body.nxh.ve-fama #gang{display:block!important}body.nxh.ve-arma #weap{display:flex!important}
+body.nxh #money{opacity:0;transition:opacity .4s}body.nxh.ve-dinero #money{opacity:1}
+body.nxh #clock{background:none!important;border:0!important;padding:0!important;text-shadow:0 1px 3px #000}body.nxh #clock .ico{display:none}
+body.nxh #weap{background:none!important;border:0!important;padding:0!important;filter:var(--so)}body.nxh #weap span{display:none}body.nxh #weap .ico{width:30px;height:30px}
+body.nxh #cons{background:none!important;border:0!important}
+body.nxh.menuopen #top>*,body.nxh.phoneon #top>*{opacity:1!important}
+body.nxh #hint,body.nxh #prompt{background:rgba(12,11,16,.5)!important;border:0!important;border-radius:8px!important;box-shadow:none!important;padding:5px 14px!important}
+body.nxh #speed{filter:var(--so)}
+#fuel36{left:auto!important;right:18px!important;bottom:12px!important;background:none!important;padding:0!important;width:120px;min-width:0!important;font-size:0!important;filter:var(--so)}#fuel36>div{margin:0!important}body:not(.reserva) #fuel36>div>div{background:#e9e4da!important}
+body.menuopen #btns,body.menuopen #pedals,body.menuopen #dpad,body.cine #fuel36,body.menuopen #fuel36,body.taller #fuel36,body.pelea #fuel36,body.phoneon #fuel36{visibility:hidden}
+
+/* ordenador: la fila de botones son iconos y solo sale al mover el ratón suelto */
+body.nxh:not(.touch) #menu{gap:4px;opacity:0;pointer-events:none;transition:opacity .3s}body.nxh:not(.touch).raton #menu,body.nxh:not(.touch) #menu:focus-within,body.nxh:not(.touch) #menu:hover{opacity:1;pointer-events:auto}
+body.nxh #menu .mMain{background:rgba(12,11,16,.42)!important;border:0!important;box-shadow:none!important;border-radius:10px!important}body.nxh:not(.touch) #menu .mMain:is(:hover,:focus-visible){background:#fff!important;color:#17151c!important}
+body.nxh:not(.touch) #speed{bottom:26px}
+
+/* móvil */
+body.nxh.touch #radarw{top:max(12px,env(safe-area-inset-top))!important;left:max(12px,env(safe-area-inset-left))!important;flex-direction:column!important}
+body.nxh.touch #radar{order:1}body.nxh.touch #nxV{order:2;width:112px}body.nxh.touch #street{order:3;margin-top:5px!important}body.nxh.touch #place{order:4;margin:1px 0 0!important}
+body.nxh.touch #menu{left:auto!important;right:max(8px,env(safe-area-inset-right))!important;top:max(8px,env(safe-area-inset-top))!important}
+body.nxh.touch #menu #mTog{width:44px;height:44px;margin-left:auto;background:none!important;border:0!important;filter:var(--so);color:#fff!important}
+body.nxh.touch.menuopen #menu #mTog{justify-self:end}
+body.nxh.touch #top{right:calc(max(12px,env(safe-area-inset-right)) + 48px)!important;top:max(14px,env(safe-area-inset-top))!important;gap:3px}
+body.nxh.touch #money{font-size:21px!important;order:2}body.nxh.touch #clock{font-size:15px!important;order:1;line-height:1.6;opacity:.9}body.nxh.touch #stars{order:3}body.nxh.touch #weap{order:4}
+body.nxh.touch #mis:not(:empty){left:calc(max(12px,env(safe-area-inset-left)) + 126px)!important;top:max(14px,env(safe-area-inset-top))!important;max-width:min(38vw,300px)!important}
+body.nxh.touch #speed{font-size:30px!important;top:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);bottom:max(16px,calc(env(safe-area-inset-bottom) + 10px))!important}body.nxh.touch #speed small{font-size:12px!important;margin-left:4px}
+body.nxh.touch #fuel36{left:50%!important;right:auto!important;transform:translateX(-50%);width:84px;bottom:max(9px,calc(env(safe-area-inset-bottom) + 4px))!important}
+body.nxh.touch #btns{grid-template-columns:repeat(2,64px);gap:12px}body.nxh.touch:not(.incar) #btns .cb{width:64px;height:64px}
+body.nxh.touch.incar:not(.drvjoy) #btns{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 124px)!important;grid-template-columns:repeat(4,46px)!important;gap:9px!important}body.nxh.touch.incar:not(.drvjoy) #btns .cb{width:46px!important;height:46px!important}
+@media (orientation:portrait){
+  body.nxh.touch #mis:not(:empty){left:max(12px,env(safe-area-inset-left))!important;top:calc(max(12px,env(safe-area-inset-top)) + 166px)!important;max-width:66vw!important}
+  body.nxh.touch.incar #speed{bottom:calc(env(safe-area-inset-bottom) + 206px)!important}body.nxh.touch #fuel36{bottom:calc(env(safe-area-inset-bottom) + 198px)!important}
+}
+@media (prefers-reduced-motion:reduce){body.nxh .cb,body.nxh .pd,body.nxh #mis .t,body.nxh #mis .st{transition:none}}
+body.nxh.touch.menuopen #top,body.nxh.touch.menuopen #mis{visibility:hidden}
+body.nxh #radioTxt{background:rgba(12,11,16,.5)!important;border:0!important;box-shadow:none!important}
+@media (orientation:landscape){body.nxh.touch #radioTxt{top:max(14px,env(safe-area-inset-top))!important;bottom:auto!important;max-width:32vw!important;font-size:14px!important}body.nxh.touch.incar #mis:not(:empty){max-width:26vw!important}}
+/* mapa en el móvil: que se vea el mapa. La búsqueda sale con la lupa y la ficha solo cuando eliges algo */
+@media (max-height:520px),(max-width:760px){body.touch #ovMap:not(.search) #mside{display:none!important}body.touch #ovMap #mzSearch{display:block!important}body.touch #ovMap #mzSearch::before{content:"⌕"}body.touch #ovMap:not(.hasSel) #mapSel{display:none!important}body.touch #ovMap #mapTools{top:auto!important;bottom:44px;right:14px!important}body.touch #ovMap #mapSel{left:14px!important;right:auto!important;bottom:44px!important}body.touch #ovMap #mapTools button{width:44px!important;height:44px!important}body.touch #ovMap .mapHead small{display:none}}
+
+/* ---------- estilo San Andreas: letra gorda con filo negro, nada de cajas grises ---------- */
+@font-face{font-family:"GTA Gotica";src:url("../fuentes/gotica.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Anton";src:url("../fuentes/anton.woff2") format("woff2");font-display:swap}
+:root{--filo:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 -2px 0 #000,0 2px 0 #000,-2px 0 0 #000,2px 0 0 #000,3px 4px 0 #0009;--filo1:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 0 #000,2px 2px 3px #000b;--oro:#f2b632;--verde:#4bbf5b}
+.gta{position:fixed;inset:0;z-index:9;display:none;color:#fff;font:600 18px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}.gta.on{display:block}
+.gta header{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:18px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));z-index:2;pointer-events:none}.gta header>*{pointer-events:auto}
+.gta h2{margin:0;font:400 clamp(38px,6vw,68px)/.9 "GTA Gotica",serif;color:var(--oro);text-shadow:var(--filo)}
+.gta nav{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;flex:1;padding-top:6px;touch-action:pan-x}.gta nav button{flex:none;background:none;border:0;padding:0 2px;min-height:44px;color:#d9d5cc;font:400 21px/1 Anton,Impact,sans-serif;text-shadow:var(--filo1);cursor:pointer}.gta nav button.on{color:var(--oro);box-shadow:0 -4px 0 var(--oro) inset}.gta nav b{color:var(--verde);font-weight:400}
+.gta .x{flex:none;width:48px;height:48px;border:0;background:#000;color:#fff;font:700 22px/1 Arial,sans-serif;cursor:pointer;transform:skewX(-8deg)}
+.gta .pa{position:absolute;right:0;top:0;bottom:0;width:min(390px,44vw);box-sizing:border-box;padding:calc(max(12px,env(safe-area-inset-top)) + 62px) max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) 26px;display:flex;flex-direction:column;background:linear-gradient(90deg,#0000 0,#000b 12%,#000d 100%);touch-action:pan-y}
+.gta h3{margin:0;font:italic 400 34px/1 Anton,Impact,sans-serif;text-shadow:var(--filo)}.gta .pr{margin:4px 0 10px;font:400 26px/1.1 Anton,Impact,sans-serif;color:var(--verde);text-shadow:var(--filo1)}
+.gta .b{display:grid;grid-template-columns:104px 1fr 76px;align-items:center;gap:10px;font-size:18px;line-height:1.7}.gta .b i{height:12px;background:#000;border:2px solid #000;overflow:hidden}.gta .b b{display:block;height:100%;background:linear-gradient(#ffd76a,#c07e12)}.gta .b em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.gta .ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:10px;flex:none}.gta .ac button,.gta li>button:not([data-id]):not([data-i]){min-height:46px;padding:0 16px;border:0;background:#000;color:#fff;font:400 18px/1 Anton,Impact,sans-serif;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}.gta .si{background:var(--oro)!important;color:#1a1003!important}.gta .ac .si{flex:1 1 100%;min-height:52px;font-size:23px!important}.gta button:disabled{background:#3a332a!important;color:#b9ad9a!important;cursor:default}.gta li button.on:not([data-id]):not([data-i]){background:none!important;color:var(--verde)!important}
+.gta .fl{position:absolute;top:44%;width:58px;height:72px;border:0;background:none;color:#fff;font:400 74px/60px Anton,Impact,sans-serif;text-shadow:var(--filo);cursor:pointer;z-index:2}.gta .fl.a{left:max(6px,env(safe-area-inset-left))}.gta .fl.z{right:min(390px,44vw)}
+.gta ol{position:absolute;left:0;right:min(390px,44vw);bottom:0;margin:0;padding:8px 20px max(12px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));list-style:none;display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}.gta ol button{white-space:nowrap;border:0;background:none;color:#cfcabf;min-height:44px;font:400 19px/1 Anton,Impact,sans-serif;text-shadow:var(--filo1);cursor:pointer}.gta ol .on{color:var(--oro);font-size:23px}
+.gta ul{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}.gta li{display:flex;align-items:center;gap:10px;padding:7px 0}.gta li>div{flex:1;min-width:0}.gta li b{display:block;font-size:20px;font-weight:700}.gta li span{display:block;font-size:16px;font-weight:500;color:#d8d2c6}.gta .ti{font:400 21px/1.3 "GTA Gotica",serif;color:var(--oro);text-shadow:var(--filo1);padding-top:12px}
+#nxRo2 ul{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;align-content:start}#nxRo2 li{padding:0}#nxRo2 li button{display:grid;grid-template-columns:22px 1fr;grid-template-rows:auto auto;column-gap:9px;align-items:center;width:100%;min-height:52px;text-align:left;border:0;background:none;color:#fff;cursor:pointer;font:600 17px/1.05 "Barlow Condensed",sans-serif;padding:3px 4px}#nxRo2 li i{grid-row:1/3;width:22px;height:34px;box-shadow:0 0 0 2px #000}#nxRo2 li b{font-size:18px}#nxRo2 small{font-size:16px;color:var(--verde)}#nxRo2 .on b{color:var(--oro)}#nxRo2 .on i{box-shadow:0 0 0 2px #000,0 0 0 4px var(--oro)}
+.gta :focus-visible{outline:3px solid #7fd4ff;outline-offset:1px}
+@media (orientation:portrait){.gta .pa{left:0;top:auto;width:100%;height:46%;padding:18px 18px max(12px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#000e 0,#000c 88%,#0000 100%)}.gta .fl{top:32%}.gta .fl.z{right:4px}.gta ol{right:0;bottom:46%}.gta header{flex-wrap:wrap;gap:2px 14px}.gta header .x{order:2;margin-left:auto}.gta header nav{order:3;flex:1 1 100%}}
+@media (max-height:460px) and (orientation:landscape){.gta .b{font-size:16px;line-height:1.35;grid-template-columns:86px 1fr 70px}.gta h3{font-size:26px}.gta .pr{font-size:21px;margin:2px 0 4px}.gta .pa{padding-top:calc(max(10px,env(safe-area-inset-top)) + 52px)}.gta .ac{padding-top:4px;gap:6px}.gta .ac button{min-height:44px;font-size:16px}.gta .ac .si{min-height:46px;font-size:20px!important}}
+body:has(.gta.on) :is(#nxXp,#hud,#hint,#prompt,#nxGu,#nxOf,#nxQue,#radar40){visibility:hidden}
+
+/* ---------- sin pegotes: texto con filo encima del juego y, si hace falta, un degradado que se funde ---------- */
+#nxQue{bottom:auto!important;top:calc(100% + 8px);height:auto!important;padding:0!important;background:none!important;text-align:left;color:#fff!important;min-height:44px;width:min(46vw,250px);right:auto!important;order:3}
+#nxQue small{display:block;font:400 14px/1.1 Anton,Impact,sans-serif;color:var(--oro);text-shadow:var(--filo1)}#nxQue b{display:block;font:italic 400 19px/1.12 Anton,Impact,sans-serif;text-shadow:var(--filo1)}#nxQue em{display:block;font:600 15px/1.2 "Barlow Condensed",sans-serif;font-style:normal;text-shadow:var(--filo1)}
+body.nxLibre #mis{display:none!important}body:not(.nxLibre) #nxQue :is(b,em){display:none}
+body.nxh #mis .t{max-height:none!important;opacity:1!important;font:italic 400 19px/1.1 Anton,Impact,sans-serif!important;color:var(--oro)!important;text-shadow:var(--filo1)!important;white-space:normal!important;letter-spacing:0!important}body.nxh #mis{font-weight:600;text-shadow:var(--filo1)!important}
+body.nxh :is(#hint,#prompt){background:none!important;font-size:19px!important;font-weight:700;text-shadow:var(--filo1)!important;color:#fff!important}body.nxh #prompt{color:#ffe2a6!important}
+body.nxh #radioTxt,body.touch #radar40,#radar40{background:none!important;border:0!important;box-shadow:none!important;text-shadow:var(--filo1)!important}
+body.nxh #nxXp{background:none!important;box-shadow:none!important;border:0!important;text-shadow:var(--filo1);top:auto!important;bottom:max(70px,16vh)!important}
+#nxOf{background:radial-gradient(closest-side,#000d 40%,#0008 74%,#0000)!important;border:0!important;box-shadow:none!important;padding:26px 44px 30px!important;text-align:center;width:min(460px,72vw)!important}#nxOf small{font:400 16px/1 Anton,Impact,sans-serif!important;letter-spacing:0!important;text-shadow:var(--filo1)}#nxOf b{font:italic 400 28px/1.05 Anton,Impact,sans-serif!important;text-shadow:var(--filo1)}#nxOf p{font-weight:600;text-shadow:var(--filo1);color:#fff!important}#nxOf div{justify-content:center}#nxOf i{left:50%!important;width:180px!important;margin-left:-90px;bottom:18px!important;border-radius:0!important}
+#nxOf button,#nxGu button,#dlgO button,#call36 button,#ovPause .pb,#ovPause .close,.panel .close{border:0!important;border-radius:0!important;background:#000!important;color:#fff!important;font:400 17px/1.1 Anton,Impact,sans-serif!important;transform:skewX(-6deg);box-shadow:none!important;min-height:44px}#nxOf .si,#ovPause .close,#nxGu li .va,#nxGu nav .es{background:var(--oro)!important;color:#17120a!important}:is(#nxOf,#nxGu,#dlgO,#ovPause) button:is(:hover,:focus-visible){background:#fff!important;color:#17120a!important}
+#nxGu{background:linear-gradient(90deg,#000f,#000c)!important}#nxGu h2{font:400 clamp(30px,5vw,52px)/1 "GTA Gotica",serif!important;color:var(--oro);text-shadow:var(--filo)}#nxGu li{background:none!important;border-radius:0!important;border-bottom:1px solid #ffffff2b}#nxGu li>i{border-radius:0!important;transform:skewX(-8deg)}#nxGu li b{font:italic 400 19px/1.15 Anton,Impact,sans-serif!important;text-shadow:var(--filo1)}#nxGu li span{color:#e4e0d6!important;font-size:16px!important}
+#dlg{background:linear-gradient(0deg,#000f 0,#000c 62%,#0000 100%)!important;border:0!important;border-radius:0!important;left:0!important;right:0;bottom:0!important;transform:none!important;width:auto!important;padding:46px max(20px,calc(50vw - 380px)) max(16px,env(safe-area-inset-bottom))!important}#dlgN{font:italic 400 26px/1 Anton,Impact,sans-serif!important;color:var(--oro)!important;text-shadow:var(--filo1)}#dlgT{font-weight:600;text-shadow:var(--filo1)}
+#call36{background:radial-gradient(closest-side,#000d 45%,#0008 76%,#0000)!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:24px 46px!important;text-shadow:var(--filo1)}
+#ovPause{background:linear-gradient(90deg,#000e,#000a)!important}#ovPause .panel{background:none!important;border:0!important;box-shadow:none!important}#ovPause h2{font:400 clamp(38px,6vw,68px)/1 "GTA Gotica",serif!important;color:var(--oro)!important;text-shadow:var(--filo)}
+#nxMC button{background:#000!important;border:0!important;border-radius:0!important;transform:skewX(-6deg);font:400 16px/1 Anton,Impact,sans-serif!important;min-height:42px!important}#nxMC .pr{background:var(--oro)!important;color:#17120a!important}
+body.nxh.touch.menuopen #menu{background:linear-gradient(270deg,#000e 0,#000c 70%,#0000 100%)!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:10px 12px 14px 60px!important}
+.touch.menuopen #menu .mMain{background:none!important;border:0!important}.touch.menuopen #menu .mMain span{font:400 15px/1 Anton,Impact,sans-serif;text-transform:none;letter-spacing:0;text-shadow:var(--filo1);white-space:nowrap}.touch.menuopen #menu .mMain:active{color:var(--oro)!important}
+body.nxh:not(.touch) #menu .nxA{display:none!important}
+@media (orientation:portrait){body.nxh.touch #mis:not(:empty){top:calc(max(12px,env(safe-area-inset-top)) + 158px)!important}#nxOf{width:94vw!important;padding:26px 30px 30px!important}body.nxh.touch.incar #speed{bottom:calc(env(safe-area-inset-bottom) + 262px)!important}body.nxh.touch.incar #fuel36{bottom:calc(env(safe-area-inset-bottom) + 254px)!important}body.nxh #nxXp{bottom:32vh!important}}
+@media (orientation:landscape) and (max-height:520px){body.nxh.touch #radioTxt{left:auto!important;right:calc(max(12px,env(safe-area-inset-right)) + 150px)!important;transform:none!important}}
+body.nxh #banner{font:italic 400 clamp(26px,4.6vw,50px)/1.02 Anton,Impact,sans-serif!important;letter-spacing:0!important;color:var(--oro)!important;text-shadow:var(--filo)!important;-webkit-text-stroke:0!important}body.nxh #banner small{display:block;font:600 19px/1.2 "Barlow Condensed",sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important;text-shadow:var(--filo1)!important;margin-top:4px}
+body.touch:not(.cine) #banner{bottom:84px!important;max-width:52vw}@media (orientation:portrait){body.touch:not(.cine) #banner{max-width:92vw;bottom:240px!important}}
+@media (orientation:landscape){body.touch:not(.cine) #banner{left:22vw!important;right:32vw!important;max-width:none!important;padding:0!important;text-align:center}}
+@media (orientation:portrait){body.nxh.touch #radioTxt{top:calc(env(safe-area-inset-top) + 236px)!important;bottom:auto!important}body.touch:not(.cine) #banner{bottom:auto!important;top:300px!important}}
+body.nxh #feed{color:#fff!important;background:none!important;border:0!important;box-shadow:none!important;text-shadow:var(--filo1)!important;font-weight:600}body:has(.gta.on) #feed,body:has(#nxGu.on) :is(#feed,#hint),body:has(#dlg.on) :is(#feed,#hint){visibility:hidden}
+/* el rótulo de «siguiente misión» cabe debajo del radar también en PC */
+body.nxh:not(.touch) #radarw{bottom:84px}
+/* la fiesta de la noche, sin recuadro rosa */
+body.nxh #party{background:none!important;border:0!important;text-shadow:var(--filo1)!important;font:600 15px/1.25 "Barlow Condensed",sans-serif;color:#fff}body.nxh #party .pt b,body.nxh #party .pm{color:var(--oro)}body.nxh #party .pb,body.nxh #party .bb{border-radius:0;background:#000a}body.nxh #party .pb i{background:var(--oro)}body.nxh #party .live{background:#c9301f;border-radius:0}
+body:is(.nxBa,.nxPod,.nxJu) #party{display:none!important}
+/* minijuegos de ritmo y puntería: mismo lenguaje que el resto, sin marco rosa */
+body.nxh .mbox{background:linear-gradient(180deg,#0000,#000b 30%);border:0;border-radius:0;text-shadow:var(--filo1)}body.nxh .mt{color:var(--oro);font:italic 400 30px/1 Anton,Impact,sans-serif}body.nxh #miniB{background:#000a;border-radius:0;height:26px}body.nxh #miniZ{background:var(--oro)}body.nxh #miniN{box-shadow:none}

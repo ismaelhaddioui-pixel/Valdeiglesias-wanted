@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Valdeiglesias Next</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>body{margin:0;background:#0b0d12;color:#fff;font:18px sans-serif;display:grid;place-items:center;height:100vh}</style>
+</head>
+<body>
+<p id="m">Cargando Valdeiglesias Next…</p>
+<script>
+// Valdeiglesias Next: el mismo juego (index.html + game.js, sin copiarlos) con la capa de next/ encima.
+// Se lee index.html en el momento, así que cualquier cambio del juego llega aquí solo.
+fetch('index.html', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('index.html: ' + r.status); return r.text(); }).then(html => {
+  const antes = html.lastIndexOf('</body>');
+  if (antes < 0) throw new Error('index.html no tiene </body>');
+  html = html.slice(0, antes) + '<script type="module" src="next/main.js"><\/script>' + html.slice(antes);
+  html = html.replace('<script src="game.js"', '<script src="next/comarca-previa.js"><\/script><script src="game.js"');
+  html = html.replace(/<link rel="preload" href="assets\/title[^>]*>/, '').replace('</head>', '<link rel="stylesheet" href="next/interfaz.css"></head>');
+  html = html.replace(/<title>[^<]*<\/title>/, '<title>Valdeiglesias Next</title><meta name="robots" content="noindex">');
+  document.open(); document.write(html); document.close();
+}).catch(e => { document.getElementById('m').textContent = 'No se ha podido cargar: ' + e.message; });
+</script>
+</body>
+</html>

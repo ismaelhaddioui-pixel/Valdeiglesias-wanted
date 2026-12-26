@@ -31,6 +31,7 @@ Antes de subir cambios: `npm run test:humo` arranca el juego y recorre los inter
 | `errores.js`, `errores.html` | Recogida de errores de los jugadores |
 | `nube/` | Reglas y configuración de Firebase |
 | `scripts/`, `tests/`, `.github/` | Pruebas y herramientas |
+| `docs/` | Guía completa, auditoría, decisiones y relevos entre personas e IA |
 | `motor.html`, `src/` | Motor nuevo de pruebas (Babylon.js), aparte del juego |
 
-Más detalle para programar: [CLAUDE.md](CLAUDE.md). Recursos de fuera y licencias: [CREDITOS.md](CREDITOS.md).
+Más detalle para programar: [AGENTS.md](AGENTS.md) (lo básico) y [docs/GUIA.md](docs/GUIA.md) (todo). Recursos de fuera y licencias: [CREDITOS.md](CREDITOS.md).

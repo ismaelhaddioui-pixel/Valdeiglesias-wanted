@@ -1,0 +1,28 @@
+// El mapa grande: puntos gordos con su color, filtros de un toque y el sitio elegido siempre señalado. Lo dibuja el juego; aquí se decide qué sale.
+const D = globalThis.document, g0 = (id) => D.getElementById(id);
+export const CLASES = { casa: ['Tus casas', '#4bbf5b', '⌂'], sitio: ['Sitios', '#e8e2d2', '★'], jugar: ['Actividades', '#ff8a1f', '▶'], tienda: ['Tiendas', '#4fb4e8', '€'], curro: ['Trabajos', '#ffd23f', '!'], zona: ['Zonas', '#b46cff', '⚑'], solar: ['Solares', '#4fc36b', '▦'], amigo: ['Amigos', '#ff5fa2', '●'] };
+const JUGAR = /^(tiro|lanzadera|ladera|skate|espacio|airsoft|coto|parkour|derrapes|buceo_|escalada|rave|costa|clandestino|colector|toros|romeria|cubil|damaso)/;
+/** En qué grupo cae un sitio del juego. */
+export const clase = (id, p) => /^solar_/.test(id) ? 'solar' : p.kind === 'shop' ? 'tienda' : JUGAR.test(id) ? 'jugar' : /^d_/.test(id) ? 'tienda' : 'sitio';
+/** Quita los que se pisan: se queda el primero (vienen por importancia). L: [{x, y}] en píxeles. */
+export function aclara(L, r) { const F = []; for (const q of L) if (!F.some((o) => Math.abs(o.x - q.x) < r && Math.abs(o.y - q.y) < r)) F.push(q); return F; }
+
+export function creaMapa(g, op, { guia, salas, desc }) {
+  const st = D.createElement('style'), B = D.createElement('div'); let ver = '', ultimos = []; st.textContent = '#nxMC{display:none!important}#nxMf .pr{background:#ffd23f;color:#000}#ovMap::before{display:none!important}#ovMap:not(.hasSel) #mapSel{display:none!important}#ovMap #mside{top:112px!important;bottom:auto!important;max-height:min(46vh,330px)}#ovMap:not(.search) #mside{display:none!important}#ovMap #mside:not(:focus-within):not(:hover) #mapRes{display:none}#ovMap #mapTools{top:112px!important}#mapSel .mbtn{min-height:44px!important;font-size:16px!important}#nxMf{position:absolute;left:0;right:0;top:54px;z-index:6;display:flex;gap:6px;overflow-x:auto;padding:4px 12px;scrollbar-width:none}#nxMf button{flex:none;min-height:44px;padding:0 14px;border:2px solid #000;background:#17120aee;color:#fff;font:700 17px "Barlow Condensed","Arial Narrow",sans-serif;cursor:pointer}#nxMf button i{font-style:normal;color:var(--c);margin-right:6px}#nxMf button[aria-pressed=true]{background:var(--c);color:#000}#nxMf button[aria-pressed=true] i{color:#000}@media(max-height:520px),(max-width:760px){#nxMf{top:48px;padding-left:max(10px,env(safe-area-inset-left))}#ovMap #mside{top:104px!important}body.touch #ovMap #mapTools{top:auto!important}}'; D.head.append(st); B.id = 'nxMf'; g0('ovMap').append(B);
+  const busca = D.querySelector('#nxMC .pr'); // «¿A dónde vamos?» va la primera; el resto de atajos ya son filtros
+  const chips = () => { B.replaceChildren(...(busca ? [busca] : []), ...[['', ['Todo', '#ffd23f', '◎']], ...Object.entries(CLASES)].map(([k, q]) => { const b = D.createElement('button'); b.style.setProperty('--c', q[1]); b.innerHTML = '<i></i>'; b.firstChild.textContent = q[2]; b.append(q[0]); b.setAttribute('aria-pressed', ver === k); b.onclick = (e) => { e.stopPropagation(); ver = k; chips(); g.drawBigMap?.(); }; return b; })); }; chips();
+  const orden = ['casa', 'amigo', 'curro', 'jugar', 'solar', 'tienda', 'sitio', 'zona'];
+  function lista() {
+    const L = []; for (const id in g.POI) { const p = g.POI[id]; if (!p?.name || id.startsWith('q_')) continue; const c = clase(id, p); L.push({ n: p.name, c, x: p.x, z: p.z, t: desc?.(id) ?? { sitio: 'Lugar', jugar: 'Actividad', tienda: 'Local', solar: 'Solar' }[c], menor: id.startsWith('d_') }); }
+    for (const q of guia.enMapa()) L.push({ ...q, c: q.zona ? 'zona' : /casa/i.test(q.t) ? 'casa' : 'curro' }); if (!g.S.mission) for (const id in g.markers) L.push({ n: g.nombreMision(id), c: 'curro', x: g.markers[id].x, z: g.markers[id].z, t: 'Misión' }); for (const q of salas.puntos) if (q.x !== undefined) L.push({ n: q.n, c: 'amigo', x: q.x, z: q.z, t: 'Amigo' }); return L.filter((q) => !ver || q.c === ver).sort((a, b) => orden.indexOf(a.c) - orden.indexOf(b.c));
+  }
+  return {
+    get ver() { return ver; }, set ver(v) { ver = v; chips(); }, lista,
+    cand: () => ultimos.length ? ultimos : lista(),
+    pinta(c, W2S, dentro, pill, u, s) {
+      const el = g0('ovMap').classList.contains('hasSel') ? g0('mapDest').querySelector('b')?.textContent : '', cerca = s > .42 * u; let L = lista().filter((q) => ver || cerca || !q.menor).map((q) => { const [x, y] = W2S(q.x, q.z); return { q, x, y }; }).filter((o) => dentro(o.x, o.y)); const sel = L.find((o) => o.q.n === el); if (sel) L = [sel, ...L.filter((o) => o !== sel)]; const F = aclara(L, (cerca ? 25 : 21) * u); ultimos = F.map((o) => o.q); const R = 12.5 * u;
+      for (const o of L) if (!F.includes(o)) { c.fillStyle = CLASES[o.q.c][1]; c.globalAlpha = .75; c.beginPath(); c.arc(o.x, o.y, 3 * u, 0, 7); c.fill(); c.globalAlpha = 1; }
+      const rot = [], luego = []; for (const o of F) { const k = CLASES[o.q.c], e = o === sel, r = e ? R * 1.35 : R; c.fillStyle = k[1]; c.strokeStyle = e ? '#fff' : '#000'; c.lineWidth = (e ? 4 : 2.5) * u; c.beginPath(); c.arc(o.x, o.y, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#000'; c.font = `900 ${Math.round(r * 1.05)}px Arial`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k[2], o.x, o.y + .5 * u); c.textBaseline = 'alphabetic'; if (e || ver || s > .55 * u || ['casa', 'jugar', 'amigo'].includes(o.q.c)) { const w = o.q.n.length * 7.2 * u; if (e || !rot.some((t) => Math.abs(t[0] - o.x) < (t[2] + w) / 2 && Math.abs(t[1] - o.y) < 26 * u)) { rot.push([o.x, o.y, w]); luego.push([o.q.n, o.x, o.y - r - 7 * u, (e ? 16 : 13) * u]); } } } for (const q of luego) pill(c, q[0], q[1], q[2], '#fff', '#000c', q[3]);
+    },
+  };
+}
