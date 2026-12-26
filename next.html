@@ -20,6 +20,7 @@ fetch('index.html', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Erro
   html = html.replace('<script src="game.js"', '<script src="next/comarca-previa.js"><\/script><script src="game.js"');
   html = html.replace(/<link rel="preload" href="assets\/title[^>]*>/, '').replace('</head>', '<link rel="stylesheet" href="next/interfaz.css"></head>');
   html = html.replace(/<title>[^<]*<\/title>/, '<title>Valdeiglesias Next</title><meta name="robots" content="noindex">');
+  html = html.replace('href="manifest.webmanifest"', 'href="next.webmanifest"');
   document.open(); document.write(html); document.close();
 }).catch(e => { document.getElementById('m').textContent = 'No se ha podido cargar: ' + e.message; });
 </script>

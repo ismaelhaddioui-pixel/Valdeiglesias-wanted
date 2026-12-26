@@ -54,7 +54,7 @@ export function creaAccion(g, op, { arsenal, sonido, prog }) {
       salta(); desploma(); policia(dt);
       if ((tI -= dt) <= 0) { tI = 2; const n = prog.nx(); if (!n.arma && !g.cine && !S.inside && !S.mission && S.over <= 0) { n.arma = 1; if (!S.weap.pistola) { arsenal.da('pistola', 60); g.banner('PISTOLA Y 60 BALAS', 'Toca el dibujo del arma para cambiar a los puños', 3.6); } } }
       if (S.ammo < balas) { tiro = 0; apunta = 2.6; susto(); } balas = S.ammo; tiro += dt; apunta -= dt;
-      if (gun && apunta > 0 && !salto && !u.accion) encara(p.g, tiro);
+      if (gun && (apunta > 0 || window.__next?.vista?.apunta) && !salto && !u.accion) encara(p.g, tiro);
       for (const b of g.brawlers) if (b.tira && b.st === 'fight' && b.g.visible && !b.g.userData.accion) { const d = Math.hypot(b.x - p.x, b.z - p.z); b.nxT = b.punchT > .2 ? 0 : (b.nxT ?? 9) + dt; if (d < 40) encara(b.g, b.nxT); }
       for (const o of g.peds) if (o.g.userData.accion?.mira && !(o.mira > 0)) o.g.userData.accion = null;
       // la vista

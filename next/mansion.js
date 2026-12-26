@@ -1,12 +1,14 @@
 // La mansión de Ismajaki: recinto amurallado con casa de dos plantas y azotea, porche de arcos, fachada quebrada, rotonda con cúpula,
 // piscina fuera y dentro, dos trampolines, garaje de seis plazas y jardín.
 // El estilo y las reformas se guardan con la partida (S.nx.casa) y se vuelven a dibujar al momento.
+import { entera, hazPalacio, tumido } from './palacio.js';
 const NEG = '#22262b', TAU = Math.PI * 2;
 export const ESTILOS = {
-  oro: { n: 'Mármol y oro', p: 0, W: '#f6eedb', S: '#eee2c6', P: '#241b10', t: '#8c1f2b', M: '#5a3a22', oro: 1, C: '#fffaf0' },
-  toda: { n: 'Entera de oro', p: 25000, W: 'oro', S: '#f3e6c4', P: '#1a120a', t: '#6b1020', M: '#3a2412', oro: 1, C: '#fff4d6' },
-  negra: { n: 'Negra y oro', p: 9000, W: '#202126', S: '#34353b', P: '#0d0d10', t: '#7a5a12', M: '#141416', oro: 1, C: '#e9e4d8' },
-  blanca: { n: 'Blanca moderna', p: 4000, W: '#f4f3ef', S: '#e7e3d9', P: '#3a3f45', t: '#2f5f7d', M: '#8a6440', oro: 0, C: '#ffffff' },
+  neon: { n: 'Palacio de neón', p: 0, W: '#3d3856', S: '#a8a0b8', P: '#191627', t: '#4a1f7d', M: '#2a1d2e', oro: 1, C: '#d8cfe2', N: ['#ff2bd0', '#08b8ff', '#8f55ff'] },
+  oro: { n: 'Mármol y oro', p: 0, W: '#f6eedb', S: '#eee2c6', P: '#241b10', t: '#8c1f2b', M: '#5a3a22', oro: 1, C: '#fffaf0', N: ['#ffb52e', '#ff7a3d', '#ffe08a'] },
+  toda: { n: 'Entera de oro', p: 25000, W: 'oro', S: '#f3e6c4', P: '#1a120a', t: '#6b1020', M: '#3a2412', oro: 1, C: '#fff4d6', N: ['#ffd23f', '#ff9a2e', '#fff0b0'] },
+  negra: { n: 'Negra y oro', p: 9000, W: '#202126', S: '#34353b', P: '#0d0d10', t: '#7a5a12', M: '#141416', oro: 1, C: '#e9e4d8', N: ['#ff3b3b', '#ffb52e', '#ff7ad9'] },
+  blanca: { n: 'Blanca moderna', p: 4000, W: '#f4f3ef', S: '#e7e3d9', P: '#3a3f45', t: '#2f5f7d', M: '#8a6440', oro: 0, C: '#ffffff', N: ['#39c6ff', '#7dffcf', '#ffffff'] },
 };
 /** Reformas: [nombre, precio, para qué]. */
 export const REFORMAS = {
@@ -20,16 +22,20 @@ export const PLAZAS = [0, 1, 2, 3, 4, 5].map((i) => [27.8 + i * 4.3, -11.6]);
 export const ALTO = { y1: .32, y2: 4.2, y3: 8.66 };
 
 export function hazMansion(k, { g, N, extra, sofa, cipres, arbol, farola }) {
-  const casa = extra.casa?.() ?? {}, e = ESTILOS[casa.estilo] ?? ESTILOS.oro, tengo = casa.ref ?? {}, cz = -8, { y1, y2, y3 } = ALTO, S = e.S, P = e.P, T = window.THREE;
+  const casa = extra.casa?.() ?? {}, e = ESTILOS[casa.estilo] ?? ESTILOS.neon, tengo = casa.ref ?? {}, cz = -8, { y1, y2, y3 } = ALTO, S = e.S, P = e.P, T = window.THREE;
   const W = e.W === 'oro' ? '#f2d492' : e.W, mW = e.W === 'oro' ? 'oro' : '', A = e.oro ? 'oro' : '', cA = e.oro ? '#fff' : '#c8a03c', C = e.C, B = (m, x, y, z, w, h, d, c, ry) => k.mol(m).caja(x, y, z, w, h, d, c, ry);
   const muro = (x, z, w, d, y, h, m = mW, c = W) => k.caja(m, x, y, z, w, h, d, c, { ch: true });
   /** Arco de medio punto: pieza entera de y a y+alto con el hueco recortado. ry = 0 mira al frente. */
-  const arco = (x, y, z, ancho, alto, ry = 0, m = '', c = C, fondo = .34, hueco = ancho - .5) => { const q = new T.Shape(), r = hueco / 2, h = Math.max(.02, alto - .3 - r); q.moveTo(-ancho / 2, 0); q.lineTo(-ancho / 2, alto); q.lineTo(ancho / 2, alto); q.lineTo(ancho / 2, 0); q.lineTo(r, 0); q.lineTo(r, h); q.absarc(0, h, r, 0, Math.PI, false); q.lineTo(-r, 0); k.mol(m).pon(new T.ExtrudeGeometry(q, { depth: fondo, bevelEnabled: false, curveSegments: 7 }).translate(0, 0, -fondo / 2), c, x, y, z, ry); };
+  const arco = (x, y, z, ancho, alto, ry = 0, m = '', c = C, fondo = .34, hueco = ancho - .5) => { // túmido: herradura apuntada con dovelas a dos colores
+    if (hueco < 1) { k.mol(m).caja(x, y, z, ancho, alto, fondo, c, ry); return; } const R = hueco * .56, e1 = Math.min(1, (alto - .3) / (1.43 * R)), L = tumido(hueco, e1), y0 = alto - .24 - L[L.length - 1][1], P = entera(L).map(([a, b]) => [a, b + y0]), q = new T.Shape(), X = Math.cos(ry), Z = -Math.sin(ry); q.moveTo(-ancho / 2, 0); q.lineTo(-ancho / 2, alto); q.lineTo(ancho / 2, alto); q.lineTo(ancho / 2, 0); q.lineTo(P[0][0], 0); for (const [a, b] of P) q.lineTo(a, Math.max(.001, b)); q.lineTo(-P[0][0], 0);
+    k.mol(m).pon(new T.ExtrudeGeometry(q, { depth: fondo, bevelEnabled: false }).translate(0, 0, -fondo / 2), c, x, y, z, ry); for (let i = 0; i + 1 < P.length; i++) { const [a, b] = P[i], [u, v] = P[i + 1], l = Math.hypot(u - a, v - b), nx = (v - b) / l, ny = -(u - a) / l, mx = (a + u) / 2 + nx * .1, my = Math.max(.05, (b + v) / 2 + ny * .1); if (i % 2 === 0) k.mol('').pon(new T.BoxGeometry(l * .96, .2, fondo + .05), DOV, x + mx * X, y + my, z + mx * Z, ry, 0, Math.atan2(v - b, u - a)); k.mol('neon').barra([x + a * X, y + b, z + a * Z], [x + u * X, y + v, z + u * Z], .028, i % 4 < 2 ? e.N[0] : e.N[1], 3); }
+  };
+  const DOV = e.oro ? '#a5382f' : '#5f8fb0';
   /** Pretil calado: zócalo, machones y pasamanos, con bolas en las esquinas. Es lo que le da la silueta a la casa. */
   const pretil = (x0, z0, x1, z1, y, bolas = true) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, n = Math.max(1, Math.round(L / 1.25)); B('', mx, y, mz, L, .24, .26, C, ry); B(A, mx, y + .84, mz, L + .1, .16, .36, A ? cA : C, ry); for (let i = 0; i <= n; i++) { const u = i / n, gordo = i === 0 || i === n; B('', x0 + (x1 - x0) * u, y, z0 + (z1 - z0) * u, gordo ? .46 : .4, gordo ? 1.12 : .86, gordo ? .46 : .24, C, ry); } if (bolas) for (const [x, z] of [[x0, z0], [x1, z1]]) k.mol(A).bola(x, y + 1.3, z, .2, cA, 1, 8); k.muro(mx, mz, L, .3, y + 1, ry, y); };
   const columna = (x, y, z, h, r = .24) => { k.tubo(A, x, y, z, r, r * .82, h, A ? cA : C, 12); B('', x, y, z, r * 3, .24, r * 3, C); k.mol(A).tubo(x, y + h - .34, z, r * .9, r * 1.6, .34, cA, 0, 0, 0, 12); };
   // ---- suelo y jardín ----
-  B('acera', 0, 0, 0, 118, .12, 98, '#b5ad99'); for (const [x, z, w, d] of [[0, -36, 116, 22], [-49, -4, 14, 38], [2, 37, 40, 9], [-22, 34, 18, 14], [42, 27, 26, 34], [27.5, 42, 3, 10]]) { B('hierba', x, .05, z, w, .1, d, '#557a3e'); for (const s of [-1, 1]) { B('acera', x, .05, z + s * d / 2, w + .3, .18, .3, '#e2d8c0'); B('acera', x + s * w / 2, .05, z, .3, .18, d + .3, '#e2d8c0'); } }
+  B('acera', 0, 0, 0, 118, .12, 98, '#b5ad99'); for (const [x, z, w, d] of [[0, -36, 116, 22], [-49, -4, 14, 38], [2, 37, 40, 9], [-22, 36.5, 18, 11], [42.5, 30.4, 25, 27.6]]) { B('hierba', x, .05, z, w, .1, d, '#557a3e'); for (const s of [-1, 1]) { B('acera', x, .05, z + s * d / 2, w + .3, .18, .3, '#e2d8c0'); B('acera', x + s * w / 2, .05, z, .3, .18, d + .3, '#e2d8c0'); } }
   // ---- planta baja: porche de arcos ----
   k.caja('acera', 0, 0, cz, 34, y1, 17, S, { ch: false }); k.planta(0, y1, cz, 34, 17.4); B('luz', 0, 3.755, -7.5, 33, .02, 16, '#6d6455');
   for (const [x, z, w, d] of [[-3.5, -6.5, 31, 20], [17, -6.5, 4, 20], [13.5, .5, 3, 6], [13.5, -13.5, 3, 6]]) { B(mW, x, y2 - .4, z, w, .4, d, W); k.planta(x, y2, z, w + .05, d + .05); }
@@ -86,12 +92,13 @@ export function hazMansion(k, { g, N, extra, sofa, cipres, arbol, farola }) {
   for (let i = 0; i < 8; i++) k.mol('').caja(29 + i * 2.7, y2 + .35, -16.4, 2.5, .06, 2.2, i % 2 ? '#16233f' : '#1a2a4b', 0, .32); k.mol('').tubo(38.5, y2 + .01, -10, 3.6, 3.6, .02, '#2f5f7d', 0, 0, 0, 24); for (const s of [-1, 1]) sofa(k, 38.5 + s * 5.4, -10, 3.4, -s * Math.PI / 2, '#efe6d2', y2);
   // ---- helipuerto, árboles y recinto amurallado ----
   k.mol('').tubo(-42, .1, 32, 8.5, 8.5, .06, '#4a4d4f', 0, 0, 0, 30); for (const [a, b, w, d] of [[-44.8, 32, .9, 6.4], [-39.2, 32, .9, 6.4], [-42, 32, 5.6, .9]]) B('raya', a, .17, b, w, .02, d, '#f1c40f'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; B('luz', -42 + Math.sin(a) * 8.3, .16, 32 + Math.cos(a) * 8.3, .2, .08, .2, '#39e06a'); }
-  for (let i = 0; i < 10; i++) cipres(k, -54 + i * 5, -43, 7); for (const [a, b] of [[24, 36], [32, 38], [-26, -30], [22, -34], [-50, -26]]) arbol(k, a, b, 5.5); for (const [a, b] of [[-54, 6], [54, 40], [20, 42], [-54, 44]]) farola(k, a, b, 4);
+  for (let i = 0; i < 10; i++) cipres(k, -54 + i * 5, -43, 7); for (const [a, b] of [[24, 36], [32, 38], [-26, -30], [22, -34], [-50, -26]]) arbol(k, a, b, 5.5); for (const [a, b] of [[-54, 24], [54, 40], [20, 42], [-54, 44]]) farola(k, a, b, 4);
   const tapia = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0), n = Math.round(L / 8); B(mW, (x0 + x1) / 2, 0, (z0 + z1) / 2, L, 2.7, .4, W, ry); B('', (x0 + x1) / 2, 2.7, (z0 + z1) / 2, L, .18, .62, C, ry); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; B('', x, 0, z, .9, 3.2, .9, C, ry); if (i % 2 === 0) k.mol(A).bola(x, 3.45, z, .28, cA, 1, 8); } k.muro((x0 + x1) / 2, (z0 + z1) / 2, L, .5, 3, ry); };
-  tapia(-58, 6, -58, -48); tapia(-58, -48, 58, -48); tapia(58, -48, 58, 46); tapia(58, 46, 20, 46);
-  for (const q of [7, 17]) { k.caja('', -58, 0, q, 1.6, 4.4, 1.6, C); B(A, -58, 4.4, q, 1.8, .16, 1.8, cA); k.mol(A).bola(-58, 5, q, .55, cA, 1, 12); } arco(-58, 4.4, 12, 10.6, 1.5, Math.PI / 2, '', C, .7, 0.1); B(A, -58.4, 5.86, 12, .1, .12, 10.6, cA); k.cartel(N.banda.toUpperCase(), -58.42, 5.15, 12, 5, '#140f08', '#ffd76a', -Math.PI / 2); k.caja('', -54.6, 0, 19.2, 2.4, 2.6, 2.4, C); B('', -54.6, 2.6, 19.2, 2.9, .2, 2.9, P); B('cristal', -55.82, 1.1, 19.2, .05, 1.1, 1.8, '#9cc3d3'); // puerta y garita
+  tapia(-58, 5.6, -58, -48); tapia(-58, 18.4, -58, 30); tapia(-58, -48, 58, -48); tapia(58, -48, 58, .1); tapia(58, 15.9, 58, 46); tapia(58, 46, 20, 46);
+  k.caja('', 54.4, 0, 18.6, 2.4, 2.6, 2.4, C); B('', 54.4, 2.6, 18.6, 2.9, .2, 2.9, P); B('cristal', 55.62, 1.1, 18.6, .05, 1.1, 1.8, '#9cc3d3'); // garita
   for (const [x, z, y, c, r] of [[47, 41, 0, '#a3201d', 0], [47, 41, 2.6, '#1f4f8f', .06], [39.5, 42, 0, '#c96a1c', -.04]]) { k.caja('', x, y, z, 7, 2.55, 2.5, c, { ry: r }); for (let i = 0; i < 12; i++) for (const s of [-1, 1]) k.mol('').caja(x - 3.2 + i * .58, y + .12, z + s * 1.27, .12, 2.3, .05, c, r); } // contenedores del merchandising
-  for (const [x, z] of [[-6, 30], [6, 24], [22, 4], [-46, 18]]) palmera(k, x, z, A, cA);
+  for (const [x, z] of [[-10, 34], [8, 36], [21.4, 2], [-52, 4]]) palmera(k, x, z, A, cA);
+  hazPalacio(k, { e, A, cA, mW, W, C, N, columna });
   if (tengo.estatua) k.nuevo('estatua', () => estatua(k, 6, 12.5)); if (tengo.fuente) k.nuevo('fuente', () => fuente(k, 7, 33, A, cA)); if (tengo.palmeras) k.nuevo('palmeras', () => { for (let i = 0; i < 6; i++) { palmera(k, -30 + i * 10.5, 35, A, cA); palmera(k, -42.5, -14 + i * 6, A, cA); } });
   if (tengo.focos) k.nuevo('focos', () => { for (const [x, z, f] of [[-41, -20, 0], [22, 14, 2]]) { k.caja('', x, 0, z, 1.2, .7, 1.2, NEG); const m = new k.Molde(); m.tubo(0, 0, 0, .5, 5.5, 120, '#fff0c0', 0, 0, 0, 14); const o = k.suelto(m, 'luz', x, .8, z, (q, dt, t) => { const no = extra.noche ?? 0; q.visible = no > .35; q.rotation.set(Math.sin(t * .35 + f) * .5, 0, Math.cos(t * .28 + f) * .5); }); o.material = haz(); o.castShadow = false; } });
   if (tengo.jacuzzi) k.nuevo('jacuzzi', () => { k.tubo(A, 10, y2, -.6, 1.7, 1.7, .8, cA, 24); k.mol('luz').tubo(10, y2 + .72, -.6, 1.5, 1.5, .1, '#6fdcf2', 0, 0, 0, 24); k.puerta(10, -.6, 2.9, 'Meterte en el jacuzzi', 'JACUZZI', () => extra.jacuzzi?.(k.W(10, -.6), k.Y0 + y2), y2); });

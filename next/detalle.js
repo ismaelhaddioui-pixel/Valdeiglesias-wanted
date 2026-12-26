@@ -54,7 +54,7 @@ export function creaDetalle(g, op, tejados) {
   }
   function casa(b) {
     if (Math.hypot(b.x - casas.x, b.z - casas.z) > 900 || !b.fl || b.top === undefined || (b.hw === .65 && b.hd === .5)) return; const R = b.real || [[-b.hw, -b.hd], [b.hw, -b.hd], [b.hw, b.hd], [-b.hw, b.hd]].map(([u, v]) => [b.x + u * b.c - v * b.s, b.z + u * b.s + v * b.c]);
-    const suelo = g.footMinMax(b.x, b.z, b.hw, b.hd, b.c, b.s)[1], alto = suelo + b.fl * 3.1 + .3; let vista = false;
+    const suelo = g.footMinMax(b.x, b.z, b.hw, b.hd, b.c, b.s)[1], alto = suelo + b.fl * 3.45 + .35; let vista = false;
     for (let k = 0; k < R.length; k++) {
       const A = R[k], B = R[(k + 1) % R.length], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 3) continue; const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L; let nx = uz, nz = -ux; const mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2; if (dentro(b, mx + nx * .3, mz + nz * .3)) { nx = -nx; nz = -nz; }
       if (casaEn(mx + nx * 1.3, mz + nz * 1.3, b) || !g.roadHitEx(mx + nx * 3, mz + nz * 3, 2.2)) continue; vista = true; const en = (t, o) => [A[0] + ux * t + nx * o, A[1] + uz * t + nz * o], giro = Math.atan2(nx, nz);
@@ -62,8 +62,8 @@ export function creaDetalle(g, op, tejados) {
       if (esquina && !puerta && az(b.x, k, 1) < .7) { const [x, z] = en(.28, .1), y0 = g.hgt(x, z) + .15; pon('bajante', x, y0, z, 0, 1, alto - y0 - .1, 1); }
       if (az(b.z, k, 2) < .4 && L > 4 && !g.shopWall(b, [A[0], 0, A[1]], [B[0], 0, B[1]])) { const [x, z] = en(L - .55, .04); pon('contador', x, Math.max(suelo, g.hgt(x, z)) + 1.35, z, giro); }
       if (az(b.x, k, 31) < .45 && L > 3.4) for (let t = .9; t < L - .7; t += 1.5 + az(t, b.x, 32)) if (az(t, b.z, 33) < .4 && !puerta) { const [x, z] = en(t, .15); pon('tiesto', x, Math.max(suelo, g.hgt(x, z)) + 1.7 + az(t, b.x, 34) * .5, z, giro); }
-      if (b.fl >= 2 && L > 4 && az(b.z, k, 35) < .16) { const [x, z] = en(L * (.3 + .4 * az(b.x, k, 36)), .48); pon('tendal', x, suelo + 4.1, z, giro); }
-      if (b.fl >= 2) for (const [dy, o, q] of [[3.02, .06, .85], [3.09, .06, .5]]) if (az(b.x, k + dy, 3) < q) { const n = Math.max(1, Math.round(L / 2.6)); let a = null; for (let j = 0; j <= n * 2; j++) { const [x, z] = en(L * j / n / 2, o), c = [x, suelo + dy - (j % 2 ? .05 : 0), z]; if (a) barra('cable', a, c); a = c; } }
+      if (b.fl >= 2 && L > 4 && az(b.z, k, 35) < .16) { const [x, z] = en(L * (.3 + .4 * az(b.x, k, 36)), .48); pon('tendal', x, suelo + 4.5, z, giro); }
+      if (b.fl >= 2) for (const [dy, o, q] of [[3.36, .06, .85], [3.43, .06, .5]]) if (az(b.x, k + dy, 3) < q) { const n = Math.max(1, Math.round(L / 2.6)); let a = null; for (let j = 0; j <= n * 2; j++) { const [x, z] = en(L * j / n / 2, o), c = [x, suelo + dy - (j % 2 ? .05 : 0), z]; if (a) barra('cable', a, c); a = c; } }
     }
     if (vista && az(b.x, b.z, 9) < .5) pon('antena', b.x, alto + (b.real ? .9 : 1), b.z, az(b.x, b.z, 4) * 6.28);
   }

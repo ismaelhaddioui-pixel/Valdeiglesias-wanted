@@ -29,6 +29,8 @@ Misiones, partida guardada y controles son los de siempre. **O** abre los ajuste
 | `ladera.js`, `skate.js`, `mandos.js`, `ajenos.js` | Traje de alas, bola gigante, monopatín y skatepark; sus botones, y cómo se ven en los amigos |
 | `app/` | Manifiesto y service worker para instalarlo, también en iPhone (`docs/iphone.md`) |
 | `hud.js` | Iconos translúcidos en los botones y datos que solo salen cuando cambian |
+| `vista.js` | Desde dónde se mira: al hombro al apuntar, mira del rifle de precisión y primera persona en todo (tecla C o botón del ojo). También a qué da la bala (`rayo`) |
+| `../presenta/` | Página de presentación con descargas. Ver el final de este documento |
 | `interfaz.css` | Portada y avisos en pantallas pequeñas |
 
 Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/gente/*.glb` `scripts/next-texturas.py` y `scripts/next-horizonte.py`.
@@ -162,9 +164,29 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Mínima, durante la batalla**: hasta 121 órdenes y 163.000 triángulos en vertical, en las dos vistas medidas.
 - Las reglas nuevas (`b`, `g` y el plan `batalla`) también esperan a que Said las despliegue.
 
+## Conducción, sonido, palacio y campo (tanda I, app 0.7)
+
+- **Conducción** (`fisica.js`): aceleración y topes más bajos, la cámara más cerca y golpes menos dañinos. La policía (`carPhys` en `game.js`, detrás de `window.__next`) acelera como tú, y aprieta (`car.tiron`) solo cuando se queda atrás.
+- **Motores** (`motor.js`): ocho grabaciones reales a cuatro alturas de vueltas, que se funden según revoluciones y carga. `DE` dice qué motor lleva cada coche.
+- **Armas** (`disparos.js`, `arsenal.js`): chasquido, cuerpo y cola de grabaciones reales, disparados en el mismo fotograma que el fogonazo.
+- **Mansión** (`palacio.js`): estilo «Palacio de neón» por defecto. Carretera de puerta a puerta (`CARRIL`, `PUERTAS`) y torre desde la que saltar. Los otros estilos siguen en Reformas.
+- **Saltar** (`salto.js`): desde un borde o ladera se elige paracaídas o ala delta. En el aire: Espacio, paracaídas; E, ala delta; X, traje.
+- **Riscos y secretos** (`cumbres.js`): ocho riscos sobre cimas reales (los nombres son inventados), con cofre y dianas, y doce secretos que se buscan de oído.
+- **Encargos** (`guia.js`): quien ofrece trabajo está en la calle y te llama; y suena el móvil de vez en cuando.
+- **Neones** (`neones.js`): un marco de neón en cada comercio real (`ATTACH39.signs`). Todo el pueblo son dos órdenes de dibujo.
+- **Zaeta 3.0 Biturbo**: deportivo japonés de los noventa, con modelo de licencia libre y nombre propio.
+
 ## Límites conocidos
 - Las alturas y alzados de los monumentos son estimados: hacen falta fotos de las cuatro caras.
 - La ortofoto trae coches y sombras pintados en el suelo; de cerca (0,4 m por píxel) se ve borrosa.
 - Las fachadas tienen relieve y ventanas con fondo, pero salen de cuatro tipos: no son la fachada real de cada casa.
 - El protagonista nuevo no enseña la ropa ni el corte de pelo comprados; se puede apagar en los ajustes.
 - La velocidad en una tarjeta gráfica real está sin medir: se ha hecho en un servidor sin tarjeta. Referencia de la primera versión, misma vista del castillo en calidad alta: 840 llamadas de dibujo y 3,4 millones de triángulos por fotograma, frente a 718 y 2,3 del juego normal. Los vecinos nuevos y el pueblo cuestan unos 0,25 ms de procesador por fotograma.
+
+## Página de presentación (`presenta/`, 26-12)
+- Se abre en `/presenta/`. Son tres archivos sin librerías: `index.html`, `presenta.css` y `presenta.js`. Los vídeos están grabados del propio juego, fotograma a fotograma.
+- Cada vídeo se pide al acercarse. En el móvil se usa la versión pequeña (`-m.mp4`). Con ahorro de datos o movimiento reducido solo salen las fotos.
+- **Descargas:** apuntan a la última versión de GitHub (`releases/latest/download/`). Los nombres no cambian nunca: `ValdeiglesiasWanted.apk` y `ValdeiglesiasWanted-PC.zip`. Con cada versión hay que cambiar en la página el tamaño y la huella SHA-256.
+- **iPhone y ordenador:** se instala desde el navegador (`next.webmanifest`).
+- **Ponerla de portada:** hoy la raíz sigue siendo el juego. Para que sea la presentación, en el Vercel del dominio: `"redirects": [{ "source": "/", "destination": "/presenta/", "permanent": false }]`. El juego de siempre queda en `/index.html`. Quien lo tenga instalado abre la raíz, así que también pasaría por la presentación.
+- Seguridad: `docs/seguridad-web.md`.
