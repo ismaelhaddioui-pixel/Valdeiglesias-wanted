@@ -2,6 +2,7 @@
 // tejado, patio, huerto y calle, y los materiales escaneados (Poly Haven, CC0) ponen el relieve de cerca.
 // Las ventanas tienen hueco, marco, visillo y una habitación detrás que se calcula en el sombreado (interior mapping).
 import { CERCA } from './foto.js';
+import { RELIEVE, brillo, conRelieve } from './ultra.js';
 const T = window.THREE;
 // trozo de pueblo que cubre cada foto: x, z de la esquina noroeste y lado, en metros
 export const LEJOS = [-1800, -1800, 3600];
@@ -65,7 +66,7 @@ if (nxOn) {
   vec4 hu[NH]; float cl[NH]; ${h.lista.map((l, i) => `hu[${i}] = vec4(${l.slice(0, 4).map(f).join(', ')}); cl[${i}] = ${l[4]}.;`).join(' ')}
   for (int i = 0; i < NH; i++) { vec4 R = hu[i]; if (SOLOBAJO && id.y != 0.) break; if (t.x > R.x - ${f(h.borde[0])} && t.x < R.z + ${f(h.borde[0])} && t.y > R.y - ${f(h.borde[1])} && t.y < R.w + ${f(h.borde[1])}) pared = false;
     if (t.x < R.x || t.x > R.z || t.y < R.y || t.y > R.w) continue;
-    vec2 esq = vec2(mW, 3.1), ce = (R.xy + R.zw) * .5, hs = (R.zw - R.xy) * .5 * esq, p = (t - ce) * esq; float D = cl[i] > .5 ? .2 : .17; vec2 q = p + d.xy / d.z * D;
+    vec2 esq = vec2(mW, 3.45), ce = (R.xy + R.zw) * .5, hs = (R.zw - R.xy) * .5 * esq, p = (t - ce) * esq; float D = cl[i] > .5 ? .2 : .17; vec2 q = p + d.xy / d.z * D;
     if (cerca > 0.) {
       if (abs(q.x) > hs.x || abs(q.y) > hs.y) { // se ve el canto del muro
         vec2 k = (sign(d.xy) * hs - p) / (d.xy + vec2(1e-5)); k = mix(k, vec2(1e3), lessThan(k, vec2(0.))); bool lado = k.x < k.y; nxW = lado ? -sign(d.x) * s * X : vec3(0., -sign(d.y), 0.); float hondo = min(k.x, k.y) * d.z / D;
@@ -152,17 +153,17 @@ export function creaPueblo(g, op) {
   if (g.COM) { pedidas++; u.tCom.value = Object.assign(ca.load(`next/comarca/orto${tactil ? '-m' : ''}.webp`, () => { listas++; }, undefined, () => { listas++; console.warn('Next: falta la foto de la comarca'); }), { flipY: false, colorSpace: T.SRGBColorSpace, anisotropy: 4 }); }
   const tx = {}, escaneo = (n, s) => (media[n] ??= new T.Vector3(.2, .2, .2), tx[n + s] ??= (pedidas++, Object.assign(ca.load(`next/materiales/${n}-${s}${tactil ? '-m' : ''}.webp`, (t) => { listas++; if (s === 'c') medio(t.image, media[n]); }), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: tactil ? 2 : 8, colorSpace: s === 'c' ? T.SRGBColorSpace : T.NoColorSpace })));
   function pon(m, tipo, nombres = MAT[tipo], defs = null) {
-    const antes = m.onBeforeCompile, clave = m.customProgramCacheKey(), mio = { ...u }; puestos.add(m); const conRelieve = !['copa', 'piedra'].includes(tipo);
+    const antes = m.onBeforeCompile, clave = m.customProgramCacheKey(), mio = { ...u }; puestos.add(m); const conRel = !['copa', 'piedra'].includes(tipo);
     (nombres || []).forEach((n, i) => { escaneo(n, 'c'); mio['mMc' + (i ? '2' : '')] = { value: media[n] }; mio['tMc' + (i ? '2' : '')] = { value: escaneo(n, 'c') }; mio['tMn' + (i ? '2' : '')] = { value: escaneo(n, 'n') }; });
     const D = defs ? Object.entries({ ...defs, NH: HUECOS[tipo].lista.length, SOLOBAJO: String(tipo !== 'arriba') }).map(([k, v]) => `#define ${k} ${v}\n`).join('') : '';
     m.onBeforeCompile = (sh, r) => {
-      const min = op.directo, relieve = conRelieve && !min; antes.call(m, sh, r); Object.assign(sh.uniforms, mio);
+      const min = op.directo, relieve = conRel && !min; antes.call(m, sh, r); Object.assign(sh.uniforms, mio);
       sh.vertexShader = 'varying vec3 vNx; uniform vec3 kPar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (tipo === 'suelo' ? '#ifdef USE_COLOR\nif (color.r > .01 && max(abs(position.x - kPar.x), abs(position.z - kPar.y)) < kPar.z) transformed.y -= 4.;\n#endif\n' : '') + 'vec4 nxP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nnxP = instanceMatrix * nxP;\n#endif\nvNx = (modelMatrix * nxP).xyz;');
-      let s = D + sh.fragmentShader.replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + COMUN).replace('#include <color_fragment>', '#include <color_fragment>\n' + (min ? TROZO_MIN[tipo] : tactil ? aligera(TROZO[tipo]) : TROZO[tipo]).replace('IGX', f(g.POI.iglesia.x)).replace('IGZ', f(g.POI.iglesia.z)).replace('OLDX', f((g.POI.castillo.x + g.POI.iglesia.x) / 2)).replace('OLDZ', f((g.POI.castillo.z + g.POI.iglesia.z) / 2)));
-      if (relieve) s = s.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (nxOn) normal = normalize((viewMatrix * vec4(nxW, 0.)).xyz);').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, nxG, nxV);\n#include <opaque_fragment>');
+      let s = D + sh.fragmentShader.replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + COMUN + (op.ultra && conRel ? RELIEVE : '')).replace('#include <color_fragment>', '#include <color_fragment>\n' + (min ? TROZO_MIN[tipo] : tactil ? aligera(TROZO[tipo]) : op.ultra ? conRelieve(tipo, TROZO[tipo]) : TROZO[tipo]).replace('IGX', f(g.POI.iglesia.x)).replace('IGZ', f(g.POI.iglesia.z)).replace('OLDX', f((g.POI.castillo.x + g.POI.iglesia.x) / 2)).replace('OLDZ', f((g.POI.castillo.z + g.POI.iglesia.z) / 2)));
+      if (relieve) s = s.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (nxOn) normal = normalize((viewMatrix * vec4(nxW, 0.)).xyz);').replace('#include <opaque_fragment>', (op.ultra ? 'if (nxOn) ' + brillo(tipo) + '\n' : '') + 'outgoingLight = mix(outgoingLight, nxG, nxV);\n#include <opaque_fragment>');
       sh.fragmentShader = s;
     };
-    m.customProgramCacheKey = () => clave + '|next-' + tipo + (nombres || '') + (op.directo ? '-min' : ''); m.needsUpdate = true;
+    m.customProgramCacheKey = () => clave + '|next-' + tipo + (nombres || '') + (op.directo ? '-min' : op.ultra ? '-ul' : ''); m.needsUpdate = true;
   }
   return {
     u, tipos: {}, mTeja: null, get listo() { return hecho && listas === pedidas; },

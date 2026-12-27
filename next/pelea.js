@@ -144,7 +144,8 @@ export function creaPelea(g, op) {
       if (!ri) H.classList.remove('ojo'); if (ri && !yo.suelo && !ri.suelo && !combo) $('.q').textContent = '';
     },
     camara(cam, dt) {
-      const p = g.player, bx = ri ? ri.c.x : sala.saco[0], bz = ri ? ri.c.z : sala.saco[1], dx = bx - p.x, dz = bz - p.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, y = suelo(p.x, p.z), v = innerWidth < innerHeight, at = v ? 2.5 : 1.75, la = v ? .75 : 1.15; let x = p.x - ux * at - uz * la, z = p.z - uz * at + ux * la;
+      const p = g.player, bx = ri ? ri.c.x : sala.saco[0], bz = ri ? ri.c.z : sala.saco[1], dx = bx - p.x, dz = bz - p.z, d = Math.hypot(dx, dz) || 1, vi = window.__next?.vista; if (vi?.primera) { vi.sinCabeza(); sacude = Math.max(0, sacude - dt * 4); const q = sacude * .05; return vi.ojos(cam, p.x + dx / d * .27 + (Math.random() - .5) * q, suelo(p.x, p.z) + (yo.dz ?? 0) + (yo.suelo ? .5 : 1.66), p.z + dz / d * .27, Math.atan2(dx, dz), -.12, yo.suelo ? .5 : 0, 70); }
+      const ux = dx / d, uz = dz / d, y = suelo(p.x, p.z), v = innerWidth < innerHeight, at = v ? 2.5 : 1.75, la = v ? .75 : 1.15; let x = p.x - ux * at - uz * la, z = p.z - uz * at + ux * la;
       if (g.S.inside) { x = Math.max(sala.ox - 7.7, Math.min(sala.ox + 7.7, x)); z = Math.max(sala.oz - 5.2, Math.min(sala.oz + 5.2, z)); }
       const k = 1 - Math.exp(-dt * 5); cam0 ??= [x, z, (p.x + bx) / 2, (p.z + bz) / 2]; cam0[0] += (x - cam0[0]) * k; cam0[1] += (z - cam0[1]) * k; cam0[2] += ((p.x + bx * 1.4) / 2.4 - cam0[2]) * k; cam0[3] += ((p.z + bz * 1.4) / 2.4 - cam0[3]) * k; sacude = Math.max(0, sacude - dt * 4); const s = sacude * .05;
       cam.position.set(cam0[0] + (Math.random() - .5) * s, y + 1.72 + (Math.random() - .5) * s, cam0[1]); cam.lookAt(cam0[2], y + (v ? .5 : 1.12), cam0[3]); if (!v) cam.translateX(.42); cam.updateMatrixWorld();

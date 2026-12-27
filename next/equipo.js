@@ -6,7 +6,7 @@
 export function clase(gpu = '', mem = 0, tactil = true) {
   const s = gpu.toLowerCase(), n = (re) => { const m = s.match(re); return m ? +m[1] : 0; };
   if (/swiftshader|llvmpipe|software|basic render/.test(s)) return tactil ? 'bajo' : 'medio'; // sin gráfica: lo ajusta solo la medida
-  if (!tactil) return 'medio';
+  if (!tactil) return /rtx|radeon rx [5-9]\d{3}|radeon pro w|arc\W+(\(tm\)\s*)?[ab][57]|apple m\d+ (pro|max|ultra)|gtx 1(08|07)0/.test(s) ? 'ultra' : /gtx 1\d{3}|apple m\d|radeon rx \d{3}|arc/.test(s) ? 'alto' : 'medio';
   if (/powervr|imagination/.test(s)) return /dxt|dxtp/.test(s) ? 'medio' : 'minimo'; // las GE, GM y BXM de los móviles baratos
   const ma = n(/mali-g(\d+)/); if (/immortalis|xclipse/.test(s)) return 'medio';
   if (ma) return [77, 78, 615, 710, 715, 720, 725, 925].includes(ma) ? 'medio' : [31, 51, 52].includes(ma) ? 'minimo' : 'bajo';

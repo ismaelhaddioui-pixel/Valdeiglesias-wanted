@@ -83,7 +83,7 @@ export function creaSkate(g, op, { obrador: O, prog, mandos: H, cohete, ladera }
   }
   return {
     monta, baja, salta, truco, suelo, mallaTabla, get on() { return !!K; }, get K() { return K; }, dispara: () => !!K && (truco(), true),
-    camara(cam) { const d = 4.6 + lim(K.v * .07, 0, 1.3); K.cy = K.cy === undefined ? K.yaw : K.cy + Math.atan2(Math.sin(K.yaw - K.cy), Math.cos(K.yaw - K.cy)) * .07; K.ch = K.ch === undefined ? K.y : K.ch + (K.y - K.ch) * .12; const x = K.x - Math.sin(K.cy) * d, z = K.z - Math.cos(K.cy) * d; tmp = [K.x, K.ch + 1, K.z]; cam.position.set(x, Math.max(K.ch + 2.1, suelo(x, z, K.ch + 2) + .7), z); cam.lookAt(V.set(...tmp)); cam.fov = 58 + lim(K.v * .7, 0, 14); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); },
+    camara(cam, vi) { if (vi?.primera) { vi.oculta(p.g); return vi.ojos(cam, K.x, K.y + 1.55, K.z, K.yaw, -.24, 0, 72 + lim(K.v * .5, 0, 10)); } const d = 4.6 + lim(K.v * .07, 0, 1.3); K.cy = K.cy === undefined ? K.yaw : K.cy + Math.atan2(Math.sin(K.yaw - K.cy), Math.cos(K.yaw - K.cy)) * .07; K.ch = K.ch === undefined ? K.y : K.ch + (K.y - K.ch) * .12; const x = K.x - Math.sin(K.cy) * d, z = K.z - Math.cos(K.cy) * d; tmp = [K.x, K.ch + 1, K.z]; cam.position.set(x, Math.max(K.ch + 2.1, suelo(x, z, K.ch + 2) + .7), z); cam.lookAt(V.set(...tmp)); cam.fov = 58 + lim(K.v * .7, 0, 14); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); },
     antes(dt) { const ve = nx().tabla && !K && !p.car && !p.ocupado && !S.inside ? '' : 'none'; if (bt.style.display !== ve) bt.style.display = ve; if (!K || !(dt > 0)) return; if (S.over > 0 || S.inside || p.car) { K.L = []; K.tot = 0; return baja(); } const n = Math.ceil(dt / .02); for (let i = 0; i < n && K; i++) rueda(dt / n); },
   };
 }

@@ -3,7 +3,7 @@
 // veinte) que se rellenan solo con los ejemplares que hay delante de la cámara.
 import { canto, granito } from './granito.js';
 const T = globalThis.window?.THREE;
-const LEJOS = { minimo: 240, bajo: 420, medio: 900, alto: 1800 }, FINO = { minimo: 22, bajo: 50, medio: 120, alto: 240 };
+const LEJOS = { minimo: 240, bajo: 420, medio: 900, alto: 1800, ultra: 2200 }, FINO = { minimo: 22, bajo: 50, medio: 120, alto: 240, ultra: 320 };
 
 /** ¿Cae dentro de la cuña de vista? (dx, dz) desde la cámara, (fx, fz) hacia dónde mira, c = coseno del medio ángulo. */
 export const enCuna = (dx, dz, fx, fz, c, margen = 30) => { const d = Math.hypot(dx, dz); return d < margen || dx * fx + dz * fz > d * c; };

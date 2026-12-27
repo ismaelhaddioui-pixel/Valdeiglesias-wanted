@@ -29,8 +29,8 @@ export function creaCoches(g, op) {
     P.needsUpdate = true; if (N) N.needsUpdate = true;
   }
 
-  return {
-    est,
+  const api = {
+    est, /** Aviso de golpe fuerte (coche, estado, dirección en el coche, cambio de velocidad). Lo usa next/solidos.js. */ alGolpe: null,
     antes(dt, cam) {
       tocados.length = 0;
       if (dt <= 0) return;
@@ -43,7 +43,7 @@ export function creaCoches(g, op) {
         const dvx = car.vx - e.vx, dvz = car.vz - e.vz, dv = Math.hypot(dvx, dvz), f0 = Math.sin(car.yaw), f1 = Math.cos(car.yaw);
         const lejos = Math.hypot(car.x - cam.position.x, car.z - cam.position.z) > 90;
         // golpe: la velocidad cambia mucho más de lo que puede frenar un coche
-        if (op.abolladuras && !lejos && dv > 5 + 30 * dt && dv < 60 && car.hp < e.hp) abolla(car, e, (dvx * f1 - dvz * f0) / -dv, (dvx * f0 + dvz * f1) / -dv, dv);
+        if (op.abolladuras && !lejos && dv > 5 + 30 * dt && dv < 60 && car.hp < e.hp) { const lx = (dvx * f1 - dvz * f0) / -dv, lz = (dvx * f0 + dvz * f1) / -dv; abolla(car, e, lx, lz, dv); api.alGolpe?.(car, e, lx, lz, dv); }
         if (e.geo && ((car.hp >= 100 && e.hp < 100) || m.geometry !== e.geo)) { if (m.geometry === e.geo) m.geometry = e.orig; e.geo.dispose(); e.geo = null; } // taller, o el juego le ha cambiado el modelo
         e.hp = car.hp;
         const ax = limita((car.vx - e.vx) / dt, -22, 22), az = limita((car.vz - e.vz) / dt, -22, 22); e.vx = car.vx; e.vz = car.vz;
@@ -62,4 +62,5 @@ export function creaCoches(g, op) {
     },
     despues() { for (const [m, x, z, y] of tocados) { m.rotation.x = x; m.rotation.z = z; m.position.y = y; } },
   };
+  return api;
 }

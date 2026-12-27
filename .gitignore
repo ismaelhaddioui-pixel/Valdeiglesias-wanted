@@ -18,3 +18,7 @@ android/local.properties
 android/firma.properties
 *.jks
 *.apk
+
+# lo que generan los scripts de unreal/
+unreal/salida/
+__pycache__/

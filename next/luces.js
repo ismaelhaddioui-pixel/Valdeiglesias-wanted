@@ -15,7 +15,7 @@ export function creaLuces(g) {
   const pos = Array.from({ length: MAX_L }, () => new T.Vector4()), col = Array.from({ length: MAX_L }, () => new T.Vector4());
   const fPos = Array.from({ length: MAX_F }, () => new T.Vector4()), fDir = Array.from({ length: MAX_F }, () => new T.Vector3());
   let farolas = null, foco = null, cerca = [], t = 0, frenoV = 0;
-  const L = { pos, col, fPos, fDir, n: 0, nf: 0, noche: 0,
+  const vec = []; const L = { extra: null, pos, col, fPos, fDir, n: 0, nf: 0, noche: 0,
     busca() { // las farolas son una nube de puntos del juego; el foco, los faros de tu coche
       for (const o of g.scene.children) { if (o.isPoints && o.material.size === 7 && o.material.sizeAttenuation) farolas = o; if (o.isSpotLight) foco = o; }
       if (foco && !foco.castShadow) { foco.castShadow = true; foco.shadow.mapSize.set(1024, 1024); foco.shadow.camera.near = .6; foco.shadow.bias = -.002; foco.shadow.normalBias = .05; foco.shadow.autoUpdate = false; foco.shadow.needsUpdate = true; }
@@ -40,8 +40,9 @@ export function creaLuces(g) {
       if ((t -= dt) <= 0) {
         t = .2; cerca.length = 0; const p = farolas.geometry.attributes.position, c = cam.position;
         for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x - c.x, z - c.z); if (d < 78) cerca.push([d, x, p.getY(i), z]); }
-        cerca.sort((u, v) => u[0] - v[0]);
+        cerca.sort((u, v) => u[0] - v[0]); vec.length = 0; for (const q of L.extra ?? []) if (q.s.g?.visible) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < 95) vec.push([d, q]); } vec.sort((u, v) => u[0] - v[0]); if (vec.length > 9) vec.length = 9;
       }
+      for (const [, q] of vec) { const d = Math.hypot(q.x - cam.position.x, q.z - cam.position.z), k = noche * Math.min(1, Math.max(0, (95 - d) / 25)); pon(q.x, q.y, q.z, q.r, q.c[0] * k, q.c[1] * k, q.c[2] * k, 0); } // neones
       for (const [, x, y, z] of cerca) { const d = Math.hypot(x - cam.position.x, z - cam.position.z), k = noche * Math.min(1, Math.max(0, (78 - d) / 20)); pon(x, y, z, 19, 5.2 * k, 3.1 * k, 1.35 * k, 1); }
     } };
   return L;

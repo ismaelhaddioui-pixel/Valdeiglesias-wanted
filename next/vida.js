@@ -44,7 +44,7 @@ export function creaVida(g, op, detalle, sonido) {
     antes(dt, noche) {
       const A = detalle.ajuar, p = g.player; if (!A || dt <= 0) return; if (!aves) monta(); ruido += dt; pajaros(dt, noche);
       const susto = !g.S.inside && (p.punchT > 0 || g.S.wanted > 1);
-      for (const [s, L] of puestos) { const d = Math.hypot(s.x - p.x, s.z - p.z); if ((susto && d < 9) || (d < 30 && g.cars.some((c) => Math.abs(c.vx) + Math.abs(c.vz) > 6 && Math.hypot(c.x + c.vx * .35 - s.x, c.z + c.vz * .35 - s.z) < 2.6))) { huye(s); continue; }
+      for (const [s, L] of puestos) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (s.ido || (susto && d < 9) || (d < 30 && g.cars.some((c) => Math.abs(c.vx) + Math.abs(c.vz) > 6 && Math.hypot(c.x + c.vx * .35 - s.x, c.z + c.vz * .35 - s.z) < 2.6))) { huye(s); continue; }
         for (const q of L) if (q.cambia !== undefined && s.n && (q.cambia -= dt) < 0) { q.cambia = 3 + Math.random() * 6; q.g.userData.accion = { n: de(CORRO), bucle: true, v: .8 + Math.random() * .4, t: 0 }; } }
       for (const q of g.peds) if (q.nxSusto > 0 && (q.nxSusto -= dt) <= 0) q.sp = 1.1 + Math.random() * .4;
       for (const [q, e] of parados) if ((e.t -= dt) < 0 || q.st !== 'walk') { q.sp = e.sp; if (q.g.userData.accion?.n === e.n) q.g.userData.accion = null; parados.delete(q); }
@@ -53,7 +53,7 @@ export function creaVida(g, op, detalle, sonido) {
       const lejos = tactil ? 42 : 62, h = g.hora, abierto = g.S.rain ? .08 : h < 1 ? .5 : h < 8 ? 0 : h < 12 ? .45 : h < 16 ? .8 : h < 19 ? .6 : .9, ya = performance.now(), dentro = !!g.S.inside;
       for (const s of [...puestos.keys()]) if (dentro || Math.hypot(s.x - p.x, s.z - p.z) > lejos + 14 || s.k > abierto) quita(s); if (dentro) return;
       let n = [...puestos.values()].reduce((a, L) => a + L.length, 0); const max = cupo();
-      const cerca = [...A.asientos, ...A.corros].filter((s) => !puestos.has(s) && s.k < abierto && !(s.vacio > ya)).map((s) => [Math.hypot(s.x - p.x, s.z - p.z), s]).filter((q) => q[0] < lejos && q[0] > 5).sort((a, b) => a[0] - b[0]);
+      const cerca = [...A.asientos, ...A.corros].filter((s) => !puestos.has(s) && !s.ido && s.k < abierto && !(s.vacio > ya)).map((s) => [Math.hypot(s.x - p.x, s.z - p.z), s]).filter((q) => q[0] < lejos && q[0] > 5).sort((a, b) => a[0] - b[0]);
       let k = 0; for (const [, s] of cerca) { if (n + (s.n ?? 1) > max || k++ > 1) break; if (s.n) reune(s); else sienta(s); n += s.n ?? 1; }
     },
   };
